@@ -1,0 +1,19 @@
+{
+  "displayName": "Motion Blur",
+  "name": "com.occasoftware.motion-blur",
+  "version": "3.3.0",
+  "unity": "2022.3",
+  "packageType": "package",
+  "description": "Motion Blur is a better motion blur post process effect for Unity URP.",
+  "author": {
+    "name": "OccaSoftware",
+    "url": "https://www.occasoftware.com/",
+    "email": "hello@occasoftware.com"
+  },
+  "documentationUrl": "https://occasoftware.com/manual/motion-blur",
+  "unityRelease": "0f1",
+  "hideInEditor": false,
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "14.0.7"
+  }
+}

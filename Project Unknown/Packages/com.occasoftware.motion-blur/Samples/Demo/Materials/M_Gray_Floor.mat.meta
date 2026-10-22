@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 881376cef136571438621b19ad185c46
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 248129
+  packageName: Motion Blur - Object Motion Blur, Camera Motion Blur, Cinematic Motion Blur
+  packageVersion: 3.3.0
+  assetPath: Packages/com.occasoftware.motion-blur/Samples/Demo/Materials/M_Gray_Floor.mat
+  uploadId: 976314

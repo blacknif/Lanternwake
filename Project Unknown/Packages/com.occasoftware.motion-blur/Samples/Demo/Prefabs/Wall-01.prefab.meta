@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 7752cdc04d820ce4dbf85e21dfae1a1b
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 248129
+  packageName: Motion Blur - Object Motion Blur, Camera Motion Blur, Cinematic Motion Blur
+  packageVersion: 3.3.0
+  assetPath: Packages/com.occasoftware.motion-blur/Samples/Demo/Prefabs/Wall-01.prefab
+  uploadId: 976314

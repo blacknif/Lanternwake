@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 4da8df3098439c441a26b79c67c64010
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 248129
+  packageName: Motion Blur - Object Motion Blur, Camera Motion Blur, Cinematic Motion Blur
+  packageVersion: 3.3.0
+  assetPath: Packages/com.occasoftware.motion-blur/Samples/Demo/Materials/M_Asphalt.mat
+  uploadId: 976314

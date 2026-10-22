@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 8d10d4114a9e68749b270ead127ef6b8
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 248129
+  packageName: Motion Blur - Object Motion Blur, Camera Motion Blur, Cinematic Motion Blur
+  packageVersion: 3.3.0
+  assetPath: Packages/com.occasoftware.motion-blur/CHANGELOG.md
+  uploadId: 976314

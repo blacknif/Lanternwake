@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 4de70b4a6b15d694182be6cd3fc0393b
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 112000000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 248129
+  packageName: Motion Blur - Object Motion Blur, Camera Motion Blur, Cinematic Motion Blur
+  packageVersion: 3.3.0
+  assetPath: Packages/com.occasoftware.motion-blur/Samples/Demo/Levels/CameraRotationDemo/LightingData.asset
+  uploadId: 976314

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 308f52c65316dd548bb186a147853e0e
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 248129
+  packageName: Motion Blur - Object Motion Blur, Camera Motion Blur, Cinematic Motion Blur
+  packageVersion: 3.3.0
+  assetPath: Packages/com.occasoftware.motion-blur/Samples/Demo/Levels/CameraRotationDemo/Global Volume Profile.asset
+  uploadId: 976314
