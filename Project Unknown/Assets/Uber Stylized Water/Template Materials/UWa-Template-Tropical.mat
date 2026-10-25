@@ -30,6 +30,7 @@ Material:
   - _ENABLEPLANERREFLECTION
   - _ENABLEREFRACTION
   - _ENABLESHORELINE
+  - _ENABLE_UNDERWATERLAYER
   m_InvalidKeywords: []
   m_LightmapFlags: 2
   m_EnableInstancingVariants: 0
@@ -242,7 +243,7 @@ Material:
     - _ENABLESURFACEFOAM: 0
     - _ENABLEUNDERWATERLAYER: 0
     - _ENABLEWAVE: 0
-    - _ENABLE_UNDERWATERLAYER: 0
+    - _ENABLE_UNDERWATERLAYER: 1
     - _ENVIRONMENTREFLECTIONS_OFF: 1
     - _Enable_Intersection: 1
     - _Enable_SurfaceFoam: 0
