@@ -185,7 +185,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _1st_Wave_Height: 0.01
-    - _1st_Wave_Length: 3
+    - _1st_Wave_Length: 2.85
     - _1st_Wave_Sharpness: 0.3
     - _1st_Wave_Speed: 1
     - _2nd_Wave_Height: 0.015
@@ -228,8 +228,8 @@ Material:
     - _Depth_Distance: 1.26
     - _DistanceMaskFade: 10
     - _DistanceMaskStart: 15
-    - _DistanceMask_Fade: 10
-    - _DistanceMask_Start: 5
+    - _DistanceMask_Fade: 50
+    - _DistanceMask_Start: 20
     - _DistanceNormalStrength: 0
     - _DistanceNormalTile: 5.54
     - _DistortionScale: 2
@@ -271,10 +271,10 @@ Material:
     - _InterSec_Edge_Dissolve: 1
     - _InterSec_Edge_Fade: 1
     - _InterSec_Foam_Distortion: 3
-    - _InterSec_Foam_Invert: 0
+    - _InterSec_Foam_Invert: 1
     - _InterSec_Foam_Scale: 4.41
-    - _InterSec_Foam_Smooth: 0
-    - _InterSec_GradientDissolve: 0
+    - _InterSec_Foam_Smooth: 0.318
+    - _InterSec_GradientDissolve: 1
     - _InterSec_Width: 1.17
     - _IntersectionDistanceCutoff: 2.5
     - _IntersectionDistanceDepth: 0.5
@@ -382,7 +382,7 @@ Material:
     - _Underwater_Fade: 15
     - _WORLDSPACEDEPTH: 1
     - _WaterDepth: 0.3
-    - _Water_Depth: 0.3
+    - _Water_Depth: 1
     - _WaveHeight: 0.01
     - _WaveHeight2nd: 0.01
     - _WaveLength: 10
