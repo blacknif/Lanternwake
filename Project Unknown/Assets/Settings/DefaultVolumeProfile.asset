@@ -299,6 +299,48 @@ MonoBehaviour:
   cropToFit:
     m_OverrideState: 1
     m_Value: 1
+--- !u!114 &-3522926446178521229
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b442bed6e4a76eb408c2102d033d814d, type: 3}
+  m_Name: BetterMotionBlur
+  m_EditorClassIdentifier: OccaSoftware.MotionBlur.Runtime::OccaSoftware.MotionBlur.Runtime.BetterMotionBlur
+  active: 1
+  mode:
+    m_OverrideState: 1
+    m_Value: 0
+  qualityLevel:
+    m_OverrideState: 1
+    m_Value: 1
+  shutterSpeed:
+    m_OverrideState: 1
+    m_Value: 0.01
+  depthSeparationMode:
+    m_OverrideState: 1
+    m_Value: 1
+  depthSeparationDistance:
+    m_OverrideState: 1
+    m_Value: 1
+  maskMode:
+    m_OverrideState: 1
+    m_Value: 0
+  preferStrictMasks:
+    m_OverrideState: 1
+    m_Value: 1
+  invertMask:
+    m_OverrideState: 1
+    m_Value: 0
+  layerMask:
+    m_OverrideState: 1
+    m_Value:
+      serializedVersion: 2
+      m_Bits: 0
 --- !u!114 &-1410297666881709256
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -468,6 +510,7 @@ MonoBehaviour:
   - {fileID: -6288072647309666549}
   - {fileID: 7518938298396184218}
   - {fileID: -1410297666881709256}
+  - {fileID: -3522926446178521229}
 --- !u!114 &853819529557874667
 MonoBehaviour:
   m_ObjectHideFlags: 3
