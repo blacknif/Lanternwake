@@ -5881,7 +5881,7 @@ MonoBehaviour:
   atmosphereModule: {fileID: 0}
   windModule: {fileID: 1397282963}
   events:
-    timeToCheckFor: 0.875
+    timeToCheckFor: 0.5416667
     currentMinute: 532
     currentHour: 8
   cozyTriggerTag: FX Block Zone
@@ -5889,7 +5889,6 @@ MonoBehaviour:
   - {fileID: 0}
   systems:
   - {fileID: 662382563}
-  - {fileID: 0}
   audioFXParent: {fileID: 1951444949}
   particleFXParent: {fileID: 1318310439}
   thunderFXParent: {fileID: 942780578}
@@ -5918,7 +5917,7 @@ Transform:
   m_GameObject: {fileID: 662382562}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000037252899, y: -0, z: -0.0000000074505797, w: 1}
-  m_LocalPosition: {x: -6.663309, y: 25.280067, z: 14.543098}
+  m_LocalPosition: {x: -162.97946, y: 138.27527, z: -49.126785}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -6166,7 +6165,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 84.51069, y: 84.51069, z: 84.51069}
+  m_LocalScale: {x: 162.04126, y: 162.04126, z: 162.04126}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2076916891}
@@ -6267,7 +6266,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1004122544}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.0000000014850197, y: -0.59950244, z: 0.0000000081965625, w: 0.80037296}
+  m_LocalRotation: {x: -0.0000000064773205, y: 0.9766927, z: -0.000000005237675, w: -0.21464263}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
