@@ -1,0 +1,61 @@
+/* Lanternwake theme — change a colour here and every menu updates.
+   Navy #0F1B26 · Card #16293A / #1D3448 · Lantern amber #F5A623 · Teal #4FC1B6 · Cream #F4EFE4 · Sky #9FB3C2 */
+
+/* ---------- Main menu ---------- */
+.screen {
+    flex-grow: 1;
+    justify-content: center;
+    padding-left: 96px;
+    background-color: #0F1B26;
+    -unity-background-scale-mode: scale-and-crop;
+}
+.menu-panel {
+    width: 440px;
+    padding: 32px;
+    background-color: rgba(15, 27, 38, 0.88);
+    border-radius: 16px;
+}
+.title { font-size: 56px; color: #F4EFE4; -unity-font-style: bold; }
+.tagline { font-size: 20px; color: #F5A623; -unity-font-style: italic; margin-bottom: 24px; }
+
+/* Text fields */
+.field { margin: 0 0 12px 0; }
+.field .unity-base-field__label { color: #9FB3C2; font-size: 16px; min-width: 110px; -unity-text-align: middle-left; }
+.field .unity-base-text-field__input {
+    background-color: #1D3448; color: #F4EFE4;
+    border-width: 0; border-radius: 8px;
+    font-size: 20px; padding: 8px 12px;
+}
+.join-row { flex-direction: row; margin-bottom: 4px; }
+.code-field { flex-grow: 1; margin: 0 8px 0 0; }
+.code-field .unity-base-text-field__input { -unity-font-style: bold; letter-spacing: 4px; }
+.join-button { width: 110px; margin-top: 0; }
+
+/* Buttons */
+.btn {
+    height: 52px; margin: 8px 0 0 0;
+    font-size: 20px; -unity-font-style: bold; color: #F4EFE4;
+    background-color: #1D3448; border-width: 0; border-radius: 10px;
+    transition-duration: 0.15s;
+}
+.btn:hover { background-color: #2A4560; scale: 1.02 1.02; }
+.btn:active { background-color: #16293A; scale: 0.98 0.98; }
+.btn:disabled { opacity: 0.45; }
+.btn-primary { background-color: #F5A623; color: #0F1B26; }
+.btn-primary:hover { background-color: #FFBE4D; }
+.btn-ghost { background-color: rgba(0, 0, 0, 0); color: #9FB3C2; }
+.btn-ghost:hover { background-color: rgba(255, 255, 255, 0.08); color: #F4EFE4; }
+
+.status { color: #4FC1B6; font-size: 16px; margin-top: 16px; white-space: normal; }
+.version { position: absolute; right: 24px; bottom: 16px; color: #9FB3C2; font-size: 14px; }
+
+/* ---------- In-game HUD ---------- */
+.hud { flex-grow: 1; }
+.hud-panel {
+    position: absolute; top: 16px; right: 16px;
+    flex-direction: row; align-items: center;
+    padding: 8px 12px; border-radius: 12px;
+    background-color: rgba(15, 27, 38, 0.8);
+}
+.hud-code { color: #F4EFE4; font-size: 18px; -unity-font-style: bold; margin-right: 4px; }
+.btn-small { height: 36px; font-size: 16px; margin: 0 0 0 8px; padding: 0 14px; }

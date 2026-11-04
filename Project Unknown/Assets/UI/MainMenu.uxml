@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Lanternwake.uss" />
+    <ui:VisualElement name="screen" class="screen">
+        <ui:VisualElement class="menu-panel">
+            <ui:Label text="LANTERNWAKE" class="title" />
+            <ui:Label text="Turn a fog-swallowed sea bright." class="tagline" />
+            <ui:TextField name="name-field" label="Your name" max-length="16" class="field" />
+            <ui:Button name="host-button" text="Host a voyage" class="btn btn-primary" />
+            <ui:VisualElement class="join-row">
+                <ui:TextField name="code-field" max-length="6" class="field code-field" />
+                <ui:Button name="join-button" text="Join" class="btn join-button" />
+            </ui:VisualElement>
+            <ui:Button name="solo-button" text="Play solo" class="btn" />
+            <ui:Button name="settings-button" text="Settings" class="btn btn-ghost" />
+            <ui:Button name="quit-button" text="Quit" class="btn btn-ghost" />
+            <ui:Label name="status-label" class="status" />
+        </ui:VisualElement>
+        <ui:Label name="version-label" class="version" />
+    </ui:VisualElement>
+</ui:UXML>

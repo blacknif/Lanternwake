@@ -42,7 +42,7 @@ public class PlayerMovement : NetworkBehaviour
 
     private void Update()
     {
-        if (!IsOwner) return;                                   // never move other players
+        if (!base.IsOwner) return;                              // never move other players
         Keyboard kb = Keyboard.current; Mouse mouse = Mouse.current;
         if (kb == null || mouse == null) return;
 
