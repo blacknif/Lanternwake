@@ -6,6 +6,7 @@ using UnityEngine.UIElements;
 public class GameHud : MonoBehaviour
 {
     private PanelRenderer panelRenderer;
+    private int uiVersion;
     private Label codeLabel;
     private Button copyButton, hideButton, leaveButton;
 
@@ -20,8 +21,11 @@ public class GameHud : MonoBehaviour
         if (panelRenderer != null) panelRenderer.UnregisterUIReloadCallback(OnUIReload);
     }
 
-    private void OnUIReload(PanelRenderer renderer, VisualElement root)
+    private void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
     {
+        if (version == uiVersion) return;            // UI already wired for this version (e.g. after disable/re-enable)
+        uiVersion = version;
+
         codeLabel = root.Q<Label>("code-label");
         copyButton = root.Q<Button>("copy-button");
         hideButton = root.Q<Button>("hide-button");

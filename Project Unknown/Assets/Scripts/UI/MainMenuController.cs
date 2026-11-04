@@ -1,5 +1,5 @@
 // Lanternwake - MainMenuController (UI Toolkit, Panel Renderer). Lives in the MainMenu scene on the object with the Panel Renderer.
-// Panel Renderer calls OnUIReload whenever the UI is (re)built — on enable and on live reload — so all element lookups happen there.
+// Panel Renderer calls OnUIReload (versioned) when the UI is built or live-reloaded; all element lookups happen there.
 using System;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -12,6 +12,7 @@ public class MainMenuController : MonoBehaviour
     private const string NameKey = "Lanternwake.PlayerName";
 
     private PanelRenderer panelRenderer;
+    private int uiVersion;
     private TextField nameField, codeField;
     private Button hostButton, joinButton, soloButton, settingsButton, quitButton;
     private Label statusLabel;
@@ -37,8 +38,11 @@ public class MainMenuController : MonoBehaviour
     }
 
     // Called with a fresh root every time the UI is built, so we look everything up and wire it here.
-    private void OnUIReload(PanelRenderer renderer, VisualElement root)
+    private void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
     {
+        if (version == uiVersion) return;            // UI already wired for this version (e.g. after disable/re-enable)
+        uiVersion = version;
+
         nameField = root.Q<TextField>("name-field");
         codeField = root.Q<TextField>("code-field");
         hostButton = root.Q<Button>("host-button");
