@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Lanternwake.uss" />
+    <ui:VisualElement name="hud-root" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="code-panel" class="hud-panel">
+            <ui:Label name="code-label" class="hud-code" />
+            <ui:Button name="copy-button" text="Copy" class="btn btn-small" />
+            <ui:Button name="hide-button" text="Hide" class="btn btn-small btn-ghost" />
+            <ui:Button name="leave-button" text="Leave" class="btn btn-small btn-ghost" />
+        </ui:VisualElement>
+        <ui:Label name="hud-version" class="version" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

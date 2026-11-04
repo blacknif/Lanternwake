@@ -18,7 +18,7 @@ public class PlayerSetup : NetworkBehaviour
     public override void OnStartClient()
     {
         base.OnStartClient();
-        if (!IsOwner)
+        if (!base.IsOwner)
         {
             ownerObjects.SetActive(false);        // other players' cameras stay off
             return;
@@ -42,7 +42,7 @@ public class PlayerSetup : NetworkBehaviour
     public override void OnStopClient()
     {
         base.OnStopClient();
-        if (!IsOwner) return;
+        if (!base.IsOwner) return;
         if (sceneCamera != null) sceneCamera.gameObject.SetActive(true);   // back to the scene view
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
