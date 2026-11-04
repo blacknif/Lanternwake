@@ -85,7 +85,7 @@ public class MainMenuController : MonoBehaviour
 #endif
     }
 
-    private void OnMessage(string message) { SetStatus(message); SetBusy(false); }
+    private void OnMessage(string message) { LoadingScreen.HideLoadingScreen(); SetStatus(message); SetBusy(false); }
 
     private async Task Run(string working, string failMessage, Func<Task> action)
     {
@@ -93,9 +93,11 @@ public class MainMenuController : MonoBehaviour
         SaveName();
         SetBusy(true);
         SetStatus(working);
+        LoadingScreen.ShowLoadingScreen(working.TrimEnd('…'));
         try { await action(); }                         // on success, FishNet's DefaultScene loads the Game scene
         catch (Exception e)
         {
+            LoadingScreen.HideLoadingScreen();
             SetStatus($"{failMessage}.\n({e.Message})");
             Debug.LogException(e);
             SetBusy(false);

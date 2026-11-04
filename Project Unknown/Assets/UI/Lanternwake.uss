@@ -59,3 +59,25 @@
 }
 .hud-code { color: #F4EFE4; font-size: 18px; -unity-font-style: bold; margin-right: 4px; }
 .btn-small { height: 36px; font-size: 16px; margin: 0 0 0 8px; padding: 0 14px; }
+
+/* ---------- Loading screen ---------- */
+.loading-screen {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background-color: #0F1B26;
+    -unity-background-scale-mode: scale-and-crop;
+    justify-content: flex-end; align-items: flex-start;
+    padding: 0 0 80px 96px;
+}
+.loading-box {
+    flex-direction: row; align-items: center;
+    padding: 16px 24px; border-radius: 12px;
+    background-color: rgba(15, 27, 38, 0.85);
+}
+.loading-lantern {
+    width: 20px; height: 20px; border-radius: 10px; margin-right: 16px;
+    background-color: #F5A623;
+    transition-duration: 0.35s;
+}
+.loading-lantern.dim { opacity: 0.25; scale: 0.8 0.8; }
+.loading-message { font-size: 26px; color: #F4EFE4; -unity-font-style: bold; }
+.loading-dots { font-size: 26px; color: #F5A623; -unity-font-style: bold; width: 40px; }
