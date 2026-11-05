@@ -27,6 +27,10 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float jumpBufferTime = 0.12f;    // a jump pressed just before landing still counts
     [SerializeField] private float groundStickForce = -2f;    // keeps you on slopes and steps
 
+    [Header("Fall safety")]
+    [SerializeField] private float fallResetHeight = -20f;    // fell out of the world? put the player back on solid ground
+    [SerializeField] private float maxStepTime = 0.05f;       // cap one frame's movement after a loading hitch
+
     [Header("Mouse look")]
     [SerializeField] private float lookSensitivity = 0.12f;
     [SerializeField] private float maxLookAngle = 85f;
@@ -34,11 +38,28 @@ public class PlayerMovement : NetworkBehaviour
     private CharacterController controller;
     private Vector3 horizontalVelocity;
     private float verticalVelocity, pitch, lastGroundedTime = -1f, lastJumpPressedTime = -1f;
+    private Vector3 lastSafePosition;
 
     public bool IsGrounded { get; private set; }
     public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;   // for animations later
 
     private void Awake() => controller = GetComponent<CharacterController>();
+
+    public override void OnStartClient()
+    {
+        base.OnStartClient();
+        if (base.IsOwner) lastSafePosition = transform.position;   // the spawner already placed us on the ground
+    }
+
+    // Moving a CharacterController directly needs it switched off for a moment, or it snaps back.
+    private void Teleport(Vector3 position)
+    {
+        controller.enabled = false;
+        transform.position = position;
+        controller.enabled = true;
+        horizontalVelocity = Vector3.zero;
+        verticalVelocity = 0f;
+    }
 
     private void Update()
     {
@@ -47,15 +68,24 @@ public class PlayerMovement : NetworkBehaviour
         if (kb == null || mouse == null) return;
 
         HandleCursor(kb, mouse);
-        if (Cursor.lockState == CursorLockMode.Locked) Look(mouse);
+        if (!uiMode) Look(mouse);
         Move(kb);
     }
 
+    // Esc toggles between "playing" (cursor locked, look around) and "UI mode" (cursor free, click the HUD).
+    // We keep our OWN mode flag instead of reading Cursor.lockState, because the Unity Editor unlocks the cursor
+    // by itself when Esc is pressed — reading lockState there made our toggle immediately lock it again.
+    // Clicking does NOT re-lock the cursor, otherwise the lock would steal the click from HUD buttons.
+    private bool uiMode;
+    public bool InUIMode => uiMode;
+
     private void HandleCursor(Keyboard kb, Mouse mouse)
     {
-        if (kb.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
-        else if (mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
-        { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+        if (kb.escapeKey.wasPressedThisFrame) uiMode = !uiMode;
+
+        CursorLockMode wanted = uiMode ? CursorLockMode.None : CursorLockMode.Locked;
+        if (Cursor.lockState != wanted) Cursor.lockState = wanted;
+        if (Cursor.visible != uiMode) Cursor.visible = uiMode;
     }
 
     private void Look(Mouse mouse)
@@ -68,8 +98,8 @@ public class PlayerMovement : NetworkBehaviour
 
     private void Move(Keyboard kb)
     {
-        float dt = Time.deltaTime;
-        bool locked = Cursor.lockState == CursorLockMode.Locked;
+        float dt = Mathf.Min(Time.deltaTime, maxStepTime);
+        bool locked = !uiMode;
 
         // --- Input (WASD, Shift to sprint, Space to jump). Rebindable controls come with the settings menu.
         Vector2 input = Vector2.zero;
@@ -108,5 +138,13 @@ public class PlayerMovement : NetworkBehaviour
 
         CollisionFlags hit = controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
         if ((hit & CollisionFlags.Above) != 0 && verticalVelocity > 0f) verticalVelocity = 0f;   // bonk your head, start falling
+
+        // Safety net: remember where we last stood, and return there if we ever fall out of the world.
+        if (controller.isGrounded) lastSafePosition = transform.position;
+        if (transform.position.y < fallResetHeight)
+        {
+            Debug.LogWarning($"Lanternwake: fell out of the world at {transform.position}, returning to {lastSafePosition}");
+            Teleport(lastSafePosition + Vector3.up * 0.5f);
+        }
     }
 }

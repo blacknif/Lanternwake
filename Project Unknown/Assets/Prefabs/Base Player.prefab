@@ -498,6 +498,8 @@ MonoBehaviour:
   coyoteTime: 0.12
   jumpBufferTime: 0.12
   groundStickForce: -2
+  fallResetHeight: -20
+  maxStepTime: 0.05
   lookSensitivity: 0.12
   maxLookAngle: 85
 --- !u!114 &5352303139928585745

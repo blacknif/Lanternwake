@@ -109,3 +109,7 @@ InitTestScene*.unity*
 /[Aa]ssets/[Ss]ceneDependencyCache*
 
 /Assets/Scripts/graphify-out/
+
+# Lanternwake: local notes for Claude/Chu (CLAUDE.md, handover, backlog) stay out of git.
+# Only .md files directly in this folder; Markdown inside Assets/ and Packages/ is unaffected.
+/*.md

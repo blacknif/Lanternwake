@@ -30,6 +30,7 @@ public class GameHud : MonoBehaviour
         copyButton = root.Q<Button>("copy-button");
         hideButton = root.Q<Button>("hide-button");
         leaveButton = root.Q<Button>("leave-button");
+        codeLabel.selection.isSelectable = true;      // backup: highlight the code and press Ctrl+C
         root.Q<Label>("hud-version").text = $"Lanternwake v{GameInfo.VERSION}";
 
         copyButton.clicked += Copy;
