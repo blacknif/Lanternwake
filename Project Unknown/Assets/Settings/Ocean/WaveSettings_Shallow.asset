@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed2e00912a974b74d84e335924467f36, type: 3}
+  m_Name: WaveSettings_Shallow
+  m_EditorClassIdentifier: Assembly-CSharp::WaveSettings
+  seaLevel: -8
+  waves:
+  - direction: 0
+    wavelength: 40
+    height: 0.6
+    sharpness: 0.6
+    speed: 0.7
+  - direction: 35
+    wavelength: 70
+    height: 0.72
+    sharpness: 0.6
+    speed: 0.75
+  - direction: 310
+    wavelength: 28
+    height: 0.6
+    sharpness: 0.4
+    speed: 0.8
+  - direction: 75
+    wavelength: 16
+    height: 0.12
+    sharpness: 0.9
+    speed: 0.9
