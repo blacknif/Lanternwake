@@ -1,0 +1,70 @@
+// Lanternwake - PlayerInteractor
+// Lets your player use things: a short ray from your eyes finds what you're looking at, the HUD shows "E  Take the helm",
+// and E uses it. Runs only for your own player.
+using FishNet.Object;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(PlayerMovement))]
+public class PlayerInteractor : NetworkBehaviour
+{
+    [Tooltip("How far you can reach, in metres.")]
+    [SerializeField, Min(0.5f)] private float reach = 2.5f;
+    [Tooltip("What the look ray can hit. Untick the Player layer so you never target yourself or other players.")]
+    [SerializeField] private LayerMask interactMask = ~0;
+
+    // Your own player on this PC (null until you've spawned).
+    public static PlayerInteractor Local { get; private set; }
+
+    public PlayerMovement Movement { get; private set; }
+
+    // Something (like the helm) has taken over your controls: stop looking for other things to use.
+    public bool Busy { get; set; }
+
+    private Camera view;
+
+    private void Awake() => Movement = GetComponent<PlayerMovement>();
+
+    public override void OnStartClient()
+    {
+        base.OnStartClient();
+        if (!IsOwner) return;
+        Local = this;
+        view = GetComponentInChildren<Camera>(true);   // Player/OwnerObjects/Camera
+    }
+
+    public override void OnStopClient()
+    {
+        base.OnStopClient();
+        if (Local != this) return;
+        Local = null;
+        GameHud.SetPrompt(null, false);
+    }
+
+    private void Update()
+    {
+        if (!IsOwner || view == null) return;
+
+        IInteractable target = null;
+        string prompt = null;
+        bool usable = false;
+        if (!Busy && !Movement.InUIMode)
+        {
+            Ray ray = new Ray(view.transform.position, view.transform.forward);
+            if (Physics.Raycast(ray, out RaycastHit hit, reach, interactMask, QueryTriggerInteraction.Collide))
+            {
+                target = hit.collider.GetComponentInParent<IInteractable>();
+                if (target != null)
+                {
+                    prompt = target.GetPrompt(this);
+                    usable = prompt != null && target.CanInteract(this);
+                }
+            }
+        }
+        GameHud.SetPrompt(prompt, usable);
+
+        Keyboard kb = Keyboard.current;
+        if (usable && kb != null && kb.eKey.wasPressedThisFrame)
+            target.Interact(this);
+    }
+}

@@ -14,6 +14,11 @@ public class BoatBuoyancy : NetworkBehaviour
     [Tooltip("Points deeper than this push no harder, so a big wave can't launch the boat into the air.")]
     [SerializeField, Min(0.1f)] private float maxDepth = 1.2f;
 
+    [Header("Rocking")]
+    [Tooltip("How much the waves tilt the boat. 1 = follows every wave (realistic), 0 = stays level and only bobs up and down. "
+           + "0.5 keeps the deck steady enough to walk on.")]
+    [SerializeField, Range(0f, 1f)] private float rocking = 0.5f;
+
     [Header("Settling (how quickly bobbing and rocking calm down)")]
     [SerializeField, Min(0f)] private float verticalDamping = 2.5f;
     [SerializeField, Min(0f)] private float angularDamping = 1.5f;
@@ -29,9 +34,14 @@ public class BoatBuoyancy : NetworkBehaviour
     [SerializeField] private Vector3 centerOfMassOffset = new Vector3(0f, -0.4f, 0f);
 
     private Rigidbody rb;
+    private float[] waterHeights;   // reused every physics step, no garbage
 
     // 0 = fully out of the water, 1 = every float point under. The engine uses it (no thrust while airborne).
     public float SubmergedFraction { get; private set; }
+
+    // The engine cancels these so its speeds and turn rates come out exactly as set, whatever the drag tuning.
+    public float ForwardDrag => forwardDrag;
+    public float AngularDamping => angularDamping;
 
     private void Awake()
     {
@@ -68,11 +78,26 @@ public class BoatBuoyancy : NetworkBehaviour
         float liftPerPoint = Physics.gravity.magnitude / count;
         int under = 0;
 
-        foreach (Transform point in floatPoints)
+        // Calmer rocking: pull each point's water height toward the average under the whole boat. The boat still
+        // rises and falls with the waves, but tilts only `rocking` as much as the real wave slope.
+        if (waterHeights == null || waterHeights.Length != count) waterHeights = new float[count];
+        float sum = 0f;
+        int valid = 0;
+        for (int i = 0; i < count; i++)
         {
+            if (floatPoints[i] == null) continue;
+            waterHeights[i] = ocean.GetHeight(floatPoints[i].position);
+            sum += waterHeights[i];
+            valid++;
+        }
+        float average = valid > 0 ? sum / valid : 0f;
+
+        for (int i = 0; i < count; i++)
+        {
+            Transform point = floatPoints[i];
             if (point == null) continue;
             Vector3 pos = point.position;
-            float depth = ocean.GetHeight(pos) - pos.y;
+            float depth = Mathf.Lerp(average, waterHeights[i], rocking) - pos.y;
             if (depth <= 0f) continue; // this corner is out of the water
 
             under++;

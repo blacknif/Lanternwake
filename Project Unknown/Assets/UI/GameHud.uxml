@@ -7,6 +7,20 @@
             <ui:Button name="hide-button" text="Hide" class="btn btn-small btn-ghost" />
             <ui:Button name="leave-button" text="Leave" class="btn btn-small btn-ghost" />
         </ui:VisualElement>
+        <ui:VisualElement name="crosshair" class="hud-crosshair" picking-mode="Ignore" />
+        <ui:VisualElement name="prompt-row" class="hud-prompt-row" picking-mode="Ignore">
+            <ui:VisualElement name="prompt" class="hud-pill" picking-mode="Ignore">
+                <ui:Label name="prompt-key" text="E" class="hud-key" picking-mode="Ignore" />
+                <ui:Label name="prompt-text" class="hud-prompt-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="gauge-row" class="hud-gauge-row" picking-mode="Ignore">
+            <ui:VisualElement name="gauge" class="hud-pill hud-gauge" picking-mode="Ignore">
+                <ui:Label name="gauge-gear" class="hud-gauge-gear" picking-mode="Ignore" />
+                <ui:Label name="gauge-speed" class="hud-gauge-speed" picking-mode="Ignore" />
+                <ui:Label name="gauge-help" text="W / S  speed    A / D  steer    E  let go" class="hud-gauge-help" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:Label name="hud-version" class="version" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>
