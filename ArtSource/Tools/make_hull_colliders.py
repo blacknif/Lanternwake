@@ -13,13 +13,19 @@
 #   --cuts -2,0,2          where the bottom is sliced along its length (Unity Z); more slices = closer fit to the curved keel
 #   --visual-offset-y 0.5  where the hull model sits under the boat (Boat_Hull local Y), only used for the printed advice
 #   --rest-depth 0.35      BoatBuoyancy restDepth, only used for the printed advice
+#   --waterline -0.55      height of the teal/navy paint line below the deck (model space); float points put the water there
+#   --fp-spacing 2.8       distance from the centre of mass to the front/back float points (about a third of the length)
+#   --deck auto            auto = follow the real deck height along the length (decks that rise towards the bow);
+#                          flat = deck is the plane z 0 everywhere
 import bpy, bmesh, sys, os, math
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out_fbx = argv[0], argv[1]
 opts = {"--wall-height": "match", "--wall-thickness": "0.35", "--wall-bottom": "-0.1", "--wall-chunk": "0.8",
-        "--cuts": "-2,0,2", "--grid": "0.12", "--max-tris": "240", "--visual-offset-y": "0.5", "--rest-depth": "0.35"}
+        "--cuts": "-2,0,2", "--grid": "0.12", "--max-tris": "240", "--visual-offset-y": "0.5", "--rest-depth": "0.35",
+        "--waterline": "-0.55", "--fp-spacing": "2.8", "--deck": "auto"}
 i = 2
 while i < len(argv):
     opts[argv[i]] = argv[i + 1]; i += 2
@@ -50,7 +56,31 @@ verts = [v.co.copy() for v in bm.verts]
 edges = [(e.verts[0].co.copy(), e.verts[1].co.copy()) for e in bm.edges]
 bm.free()
 
-def flat_top(p): return Vector((p.x, p.y, min(p.z, 0.0)))  # everything above the deck is pressed down onto the deck plane
+bvh = BVHTree.FromObject(hull, bpy.context.evaluated_depsgraph_get())
+
+# Deck height along the length (Blender Y). A flat deck is z 0 everywhere, but some hulls rise towards the bow.
+# Rays straight down at x = -0.5, 0, +0.5; a sample only counts where all three agree (that's deck, not the bow post
+# or a hole); gaps take the nearest good sample.
+y_lo, y_hi, DY = min(v.y for v in verts), max(v.y for v in verts), 0.25
+deck_ys = [y_lo + k * DY for k in range(int((y_hi - y_lo) / DY) + 2)]
+deck_zs = []
+for y in deck_ys:
+    hits = [bvh.ray_cast(Vector((x, y, 50.0)), Vector((0, 0, -1)))[0] for x in (-0.5, 0.0, 0.5)]
+    zs = [h.z for h in hits if h is not None]
+    ok = len(zs) == 3 and max(zs) - min(zs) < 0.06 and abs(sum(zs) / 3) < 1.0
+    deck_zs.append(sum(zs) / 3 if ok else None)
+good = [k for k, z in enumerate(deck_zs) if z is not None]
+deck_zs = [z if z is not None else deck_zs[min(good, key=lambda g: abs(g - k))] for k, z in enumerate(deck_zs)]
+
+def deck_z(y):
+    if opts["--deck"] == "flat": return 0.0
+    t = min(max((y - y_lo) / DY, 0.0), len(deck_zs) - 1.001)
+    k = int(t); f = t - k
+    return deck_zs[k] * (1 - f) + deck_zs[k + 1] * f
+
+print("DECK PROFILE (Unity z: height):", " ".join(f"{-y:+.1f}:{deck_z(y):+.2f}" for y in deck_ys[::4]))
+
+def flat_top(p): return Vector((p.x, p.y, min(p.z, deck_z(p.y))))  # everything above the deck is pressed down onto it
 
 def farthest_per_cell(points, key, centre):
     cells = {}
@@ -139,7 +169,7 @@ def simplify(poly, tol):
 
 outline = simplify(hull2d(verts), 0.03)
 walls = 0
-above = [v for v in verts if v.z > 0.0]  # rim, rails, bow post
+above = [v for v in verts if v.z > deck_z(v.y)]  # rim, rails, bow post
 for k in range(len(outline)):
     p0, p1 = Vector(outline[k]), Vector(outline[(k + 1) % len(outline)])
     d = p1 - p0
@@ -149,7 +179,7 @@ for k in range(len(outline)):
         # Fixed-height invisible railing.
         ring = [p0, p1, p1 + inward * wall_t, p0 + inward * wall_t]
         walls += 1
-        pieces.append(convex_object(f"Col_Wall_{walls:02d}", [Vector((q.x, q.y, z)) for q in ring for z in (wall_b, wall_h)]))
+        pieces.append(convex_object(f"Col_Wall_{walls:02d}", [Vector((q.x, q.y, deck_z(q.y) + z)) for q in ring for z in (wall_b, wall_h)]))
         continue
     # Match the model: cut the edge into short stretches; each piece wraps the real rim/rail/post geometry in its strip,
     # extended down to just below the deck so it joins the bottom pieces without a gap.
@@ -157,14 +187,14 @@ for k in range(len(outline)):
     for s in range(steps):
         a, b = p0 + d * (s / steps), p0 + d * ((s + 1) / steps)
         seg = b - a
-        pts = [Vector((q.x, q.y, wall_b)) for q in (a, b, a + inward * wall_t, b + inward * wall_t)]
+        pts = [Vector((q.x, q.y, deck_z(q.y) + wall_b)) for q in (a, b, a + inward * wall_t, b + inward * wall_t)]
         for v in above:
             rel = Vector((v.x, v.y)) - a
             t = rel.dot(seg) / seg.length_squared
             depth = rel.dot(inward)  # how far inside the outer edge
             if -0.01 <= t <= 1.01 and -0.05 <= depth <= wall_t:
                 pts.append(v.copy())
-                pts.append(Vector((v.x, v.y, wall_b)))
+                pts.append(Vector((v.x, v.y, deck_z(v.y) + wall_b)))
         # Exact rim profile where this piece ends, so neighbouring pieces meet without a V-shaped dip between them.
         dirn = seg.normalized()
         for end in (a, b):
@@ -173,12 +203,12 @@ for k in range(len(outline)):
                 s1 = (Vector((e1.x, e1.y)) - end).dot(dirn)
                 if s0 * s1 >= 0: continue
                 q = e0.lerp(e1, s0 / (s0 - s1))
-                if q.z <= 0.0: continue
+                if q.z <= deck_z(q.y): continue
                 depth = (Vector((q.x, q.y)) - a).dot(inward)
                 if -0.05 <= depth <= wall_t:
                     pts.append(q)
-                    pts.append(Vector((q.x, q.y, wall_b)))
-        if all(p.z <= wall_b + 1e-6 for p in pts):
+                    pts.append(Vector((q.x, q.y, deck_z(q.y) + wall_b)))
+        if all(p.z <= deck_z(p.y) + wall_b + 1e-6 for p in pts):
             continue  # nothing above the deck here
         walls += 1
         pieces.append(convex_object(f"Col_Wall_{walls:02d}", pts))
@@ -193,14 +223,16 @@ for ob, tris, vol, cen in pieces:
 print(f"COM (model space, Unity axes): x {ucom[0]:+.2f}  y {ucom[1]:+.2f}  z {ucom[2]:+.2f}")
 
 off_y, rest = float(opts["--visual-offset-y"]), float(opts["--rest-depth"])
-waterline_model = -0.55  # teal/navy paint line, measured on Boat_Hull
+waterline_model = float(opts["--waterline"])  # teal/navy paint line below the deck
 fp_y_model = waterline_model - rest
 U = [to_unity(v) for v in verts]
 def halfwidth(z):
-    xs = [abs(u[0]) for u in U if abs(u[1] - fp_y_model) < 0.1 and abs(u[2] - z) < 0.3]
-    return max(xs) if xs else 0
+    # ray from the side at the float-point height (z = Unity z, Blender y = -z): how wide the hull is there
+    hit = bvh.ray_cast(Vector((50.0, -z, fp_y_model)), Vector((-1, 0, 0)))[0]
+    return abs(hit.x) if hit is not None else 0
 print(f"FLOAT POINTS (Boat space, y = {fp_y_model + off_y:+.2f} puts the water on the teal/navy line):")
-for label, z in (("Front", ucom[2] + 2.8), ("Mid", ucom[2]), ("Back", ucom[2] - 2.8)):
+sp = float(opts["--fp-spacing"])
+for label, z in (("Front", ucom[2] + sp), ("Mid", ucom[2]), ("Back", ucom[2] - sp)):
     x = round(0.75 * halfwidth(z), 1)
     print(f"  FP_{label}Left ({-x:+.1f}, {fp_y_model + off_y:+.2f}, {z:+.2f})   FP_{label}Right ({x:+.1f}, {fp_y_model + off_y:+.2f}, {z:+.2f})")
 

@@ -1,83 +1,191 @@
-/* Lanternwake theme — change a colour here and every menu updates.
-   Navy #0F1B26 · Card #16293A / #1D3448 · Lantern amber #F5A623 · Teal #4FC1B6 · Cream #F4EFE4 · Sky #9FB3C2 */
+/* Lanternwake theme. Change a colour or font here and every screen updates.
+   Navy #0F1B26 · Card #16293A / #1D3448 · Lantern amber #F5A623 · Teal #4FC1B6 · Cream #F4EFE4 · Sky #9FB3C2
+   Fonts: TT Trailers (trial licence: testing only, buy a licence or swap before any public release).
+   To swap the font, find-and-replace the four font url(...) values: Black = titles, Bold = menu items and numbers,
+   DemiBold = prompts, Medium = small text. */
 
-/* ---------- Main menu ---------- */
+/* ---------- Main menu: no box, just the title and a list of options over the picture ---------- */
 .screen {
     flex-grow: 1;
-    justify-content: center;
-    padding-left: 96px;
     background-color: #0F1B26;
     -unity-background-scale-mode: scale-and-crop;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Medium.ttf?fileID=12800000&guid=827236b5788b0ca48bb58cef836224ab&type=3");
 }
-.menu-panel {
-    width: 440px;
-    padding: 32px;
-    background-color: rgba(15, 27, 38, 0.88);
-    border-radius: 16px;
+/* Soft dark fade on the left so the text reads over any background picture. */
+.menu-fade {
+    position: absolute; left: -12px; top: 0; bottom: 0; width: 70%;
+    background-image: url("project://database/Assets/UI/menu_fade.png");
+    -unity-background-scale-mode: stretch-to-fill;
 }
-.title { font-size: 56px; color: #F4EFE4; -unity-font-style: bold; }
-.tagline { font-size: 20px; color: #F5A623; -unity-font-style: italic; margin-bottom: 24px; }
+.menu { position: absolute; left: 120px; bottom: 100px; align-items: flex-start; }
 
-/* Text fields */
-.field { margin: 0 0 12px 0; }
-.field .unity-base-field__label { color: #9FB3C2; font-size: 16px; min-width: 110px; -unity-text-align: middle-left; }
-.field .unity-base-text-field__input {
-    background-color: #1D3448; color: #F4EFE4;
-    border-width: 0; border-radius: 8px;
-    font-size: 20px; padding: 8px 12px;
+.title {
+    margin: 0; padding: 0;
+    font-size: 88px; letter-spacing: 2px; color: #F4EFE4;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Black.ttf?fileID=12800000&guid=d476a2f3a9afa2646a825d0fdfd88c51&type=3");
 }
-.join-row { flex-direction: row; margin-bottom: 4px; }
-.code-field { flex-grow: 1; margin: 0 8px 0 0; }
-.code-field .unity-base-text-field__input { -unity-font-style: bold; letter-spacing: 4px; }
-.join-button { width: 110px; margin-top: 0; }
 
-/* Buttons */
-.btn {
-    height: 52px; margin: 8px 0 0 0;
-    font-size: 20px; -unity-font-style: bold; color: #F4EFE4;
-    background-color: #1D3448; border-width: 0; border-radius: 10px;
+/* "Sailing as [ Sailor ]": a clear box you can click to change your name (saved when you click away). */
+.sailing-as { flex-direction: row; align-items: center; margin: 4px 0 40px 4px; }
+.sailing-as-label { margin: 0 12px 0 0; padding: 0; font-size: 28px; color: rgba(244, 239, 228, 0.75); }
+.name-field { margin: 0; padding: 0; width: 260px; }
+.name-field .unity-base-text-field__input {
+    margin: 0; padding: 4px 14px; height: 50px;
+    background-color: rgba(244, 239, 228, 0.12);
+    border-width: 2px; border-radius: 6px; border-color: rgba(244, 239, 228, 0.4);
+    font-size: 28px; color: #F4EFE4;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+    --unity-cursor-color: #F5A623; --unity-selection-color: rgba(245, 166, 35, 0.35);
     transition-duration: 0.15s;
 }
-.btn:hover { background-color: #2A4560; scale: 1.02 1.02; }
-.btn:active { background-color: #16293A; scale: 0.98 0.98; }
+.name-field:hover .unity-base-text-field__input { border-color: rgba(244, 239, 228, 0.75); background-color: rgba(244, 239, 228, 0.18); }
+.name-field:focus .unity-base-text-field__input { border-color: #F5A623; background-color: rgba(15, 27, 38, 0.6); }
+
+/* Options: plain words, one row each. Hovering a row lights the small lantern beside it and nudges it right.
+   The row is pulled 36 px left so the words line up with the title while the lantern hangs in the margin. */
+.menu-list { align-items: flex-start; }
+.menu-row {
+    flex-direction: row; align-items: center;
+    margin: 0 0 2px -36px;
+    transition-property: translate; transition-duration: 0.15s;
+}
+.menu-row:hover, .menu-row.selected { translate: 10px 0; }
+.menu-item {
+    margin: 0; padding: 2px 4px;
+    background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 0;
+    font-size: 44px; letter-spacing: 1px; color: rgba(244, 239, 228, 0.82);
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+    transition-property: color; transition-duration: 0.15s;
+}
+.menu-row:hover > .menu-item, .menu-row.selected > .menu-item { color: #F5A623; background-color: rgba(0, 0, 0, 0); }
+.menu-item:focus { background-color: rgba(0, 0, 0, 0); }
+.menu-item:active { color: #FFBE4D; background-color: rgba(0, 0, 0, 0); }
+.menu-item:disabled { opacity: 0.35; }
+.menu-marker {
+    width: 22px; height: 22px; margin: 0 14px 0 0; flex-shrink: 0;
+    border-radius: 11px; border-width: 5px; border-color: rgba(245, 166, 35, 0.3);
+    background-color: #F5A623;
+    opacity: 0; scale: 0.4 0.4;
+    transition-property: opacity, scale; transition-duration: 0.15s;
+}
+.menu-row:hover > .menu-marker, .menu-row.selected > .menu-marker { opacity: 1; scale: 1 1; }
+
+/* Join a crew: a little cream ticket to write the code on. */
+.ticket {
+    display: none;
+    width: 460px; margin: 6px 0 16px 4px; padding: 12px 16px 16px 16px;
+    background-color: #F4EFE4; border-radius: 6px;
+    border-left-width: 6px; border-left-color: #F5A623;
+}
+.ticket.open { display: flex; }
+.ticket-label { margin: 0 0 8px 0; padding: 0; font-size: 20px; letter-spacing: 3px; color: rgba(15, 27, 38, 0.7); }
+.ticket-row { flex-direction: row; align-items: center; }
+/* The code goes in a white box with a clear border, so it's obvious where to type. */
+.code-field { flex-grow: 1; margin: 0; }
+.code-field .unity-base-text-field__input {
+    margin: 0; padding: 4px 14px; height: 60px;
+    background-color: #FFFFFF;
+    border-width: 2px; border-radius: 6px; border-color: rgba(15, 27, 38, 0.35);
+    font-size: 40px; letter-spacing: 8px; color: #0F1B26;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Black.ttf?fileID=12800000&guid=d476a2f3a9afa2646a825d0fdfd88c51&type=3");
+    --unity-cursor-color: #0F1B26; --unity-selection-color: rgba(245, 166, 35, 0.45);
+}
+.code-field:focus .unity-base-text-field__input { border-color: #F5A623; }
+.ticket-button {
+    width: 110px; height: 60px; margin: 0 0 0 14px;
+    background-color: #0F1B26; color: #F4EFE4; border-width: 0; border-radius: 4px;
+    font-size: 26px; letter-spacing: 1px;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+}
+.ticket-button:hover { background-color: #1D3448; }
+.ticket-button:active { background-color: #16293A; }
+.ticket-button:disabled { opacity: 0.45; }
+
+.status { margin: 28px 0 0 6px; padding: 0; max-width: 560px; font-size: 22px; color: #9FB3C2; white-space: normal; }
+.version { position: absolute; right: 28px; bottom: 20px; font-size: 18px; color: rgba(159, 179, 194, 0.7); }
+
+/* ---------- Buttons still used by the in-game HUD (Copy / Hide / Leave) ---------- */
+.btn {
+    height: 52px; margin: 8px 0 0 0;
+    font-size: 20px; color: #F4EFE4;
+    background-color: #1D3448; border-width: 0; border-radius: 10px;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+    transition-duration: 0.15s;
+}
+.btn:hover { background-color: #2A4560; }
+.btn:active { background-color: #16293A; }
 .btn:disabled { opacity: 0.45; }
-.btn-primary { background-color: #F5A623; color: #0F1B26; }
-.btn-primary:hover { background-color: #FFBE4D; }
 .btn-ghost { background-color: rgba(0, 0, 0, 0); color: #9FB3C2; }
 .btn-ghost:hover { background-color: rgba(255, 255, 255, 0.08); color: #F4EFE4; }
 
-.status { color: #4FC1B6; font-size: 16px; margin-top: 16px; white-space: normal; }
-.version { position: absolute; right: 24px; bottom: 16px; color: #9FB3C2; font-size: 14px; }
-
 /* ---------- In-game HUD ---------- */
-.hud { flex-grow: 1; }
+.hud {
+    flex-grow: 1;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Medium.ttf?fileID=12800000&guid=827236b5788b0ca48bb58cef836224ab&type=3");
+}
 .hud-panel {
     position: absolute; top: 16px; right: 16px;
     flex-direction: row; align-items: center;
     padding: 8px 12px; border-radius: 12px;
     background-color: rgba(15, 27, 38, 0.8);
 }
-.hud-code { color: #F4EFE4; font-size: 18px; -unity-font-style: bold; margin-right: 4px; }
-.btn-small { height: 36px; font-size: 16px; margin: 0 0 0 8px; padding: 0 14px; }
+.hud-code {
+    color: #F4EFE4; font-size: 22px; margin-right: 4px;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+}
+.btn-small { height: 36px; font-size: 18px; margin: 0 0 0 8px; padding: 0 14px; }
 
-/* ---------- Loading screen ---------- */
+/* In-game prompt ("E  Take the helm"), crosshair dot and helm gauge */
+.hud-crosshair {
+    position: absolute; left: 50%; top: 50%;
+    width: 6px; height: 6px; margin-left: -3px; margin-top: -3px;
+    border-radius: 3px; background-color: rgba(244, 239, 228, 0.85);
+}
+.hud-prompt-row { position: absolute; left: 0; right: 0; top: 56%; flex-direction: row; justify-content: center; }
+.hud-gauge-row { position: absolute; left: 0; right: 0; bottom: 28px; flex-direction: row; justify-content: center; }
+.hud-pill {
+    flex-direction: row; align-items: center;
+    padding: 6px 16px 6px 6px; border-radius: 20px;
+    background-color: rgba(15, 27, 38, 0.8);
+}
+.hud-key {
+    min-width: 30px; height: 30px; padding: 0 8px; margin-right: 10px;
+    border-radius: 8px; background-color: #F5A623; color: #0F1B26;
+    font-size: 20px; -unity-text-align: middle-center;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+}
+.hud-prompt-text {
+    font-size: 24px; color: #F4EFE4;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+}
+.hud-gauge { padding: 8px 18px; }
+.hud-gauge-gear {
+    font-size: 30px; color: #F5A623; min-width: 110px;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+}
+.hud-gauge-speed {
+    font-size: 28px; color: #F4EFE4; min-width: 100px; margin-right: 18px;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+}
+.hud-gauge-help { font-size: 19px; color: #9FB3C2; }
+
+/* ---------- Loading screen: same picture and fade as the menu, a lantern blinking beside the message ---------- */
 .loading-screen {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0;
     background-color: #0F1B26;
     -unity-background-scale-mode: scale-and-crop;
     justify-content: flex-end; align-items: flex-start;
-    padding: 0 0 80px 96px;
+    padding: 0 0 100px 120px;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
 }
-.loading-box {
-    flex-direction: row; align-items: center;
-    padding: 16px 24px; border-radius: 12px;
-    background-color: rgba(15, 27, 38, 0.85);
-}
+.loading-box { flex-direction: row; align-items: center; }
 .loading-lantern {
-    width: 20px; height: 20px; border-radius: 10px; margin-right: 16px;
+    width: 22px; height: 22px; border-radius: 11px; margin-right: 18px;
+    border-width: 5px; border-color: rgba(245, 166, 35, 0.3);
     background-color: #F5A623;
     transition-duration: 0.35s;
 }
 .loading-lantern.dim { opacity: 0.25; scale: 0.8 0.8; }
-.loading-message { font-size: 26px; color: #F4EFE4; -unity-font-style: bold; }
-.loading-dots { font-size: 26px; color: #F5A623; -unity-font-style: bold; width: 40px; }
+.loading-message { font-size: 44px; letter-spacing: 1px; color: #F4EFE4; }
+.loading-dots { font-size: 44px; color: #F5A623; width: 50px; }

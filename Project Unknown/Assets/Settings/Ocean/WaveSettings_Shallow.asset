@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ed2e00912a974b74d84e335924467f36, type: 3}
   m_Name: WaveSettings_Shallow
   m_EditorClassIdentifier: Assembly-CSharp::WaveSettings
-  seaLevel: -8
+  seaLevel: 0
   waves:
   - direction: 0
     wavelength: 40

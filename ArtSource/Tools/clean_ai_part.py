@@ -8,27 +8,31 @@
 #   --size <m>          real size of the part along --axis (default 1.0)
 #   --axis length|width|height   which dimension --size refers to (default length)
 #   --rotate <deg>      turn the part around the vertical axis first (default 0)
-#   --pivot deck|bottom|center   where the origin goes (default bottom)
+#   --pivot deck|bottom|base|center|top   where the origin goes (default bottom); top = hanging parts (lanterns)
+#                       base   = centre of the foot (masts, posts with something sticking out sideways)
 #                       deck   = middle of the biggest flat upward surface (hull deck)
 #                       bottom = centre of the base (posts, masts, engines sit on it)
 #                       center = centre of the bounding box (wheel hub etc.)
 #   --smooth <deg>      smooth-by-angle threshold (default 30)
 #   --name <Name>       object/material name (default: output file name)
+#   --max-tex <px>      largest texture side kept (default 2048); JPEG textures (Tripo) are re-saved as PNG
 #
 # Why each step: AI exporters bake in preview lights, random scale, arbitrary facing and a
 # fully metallic material, and ship without normals. Unity's FBX importer wants metres, Y up,
 # and the front of the model on Blender's -Y (which becomes Unity +Z with these export settings).
 import bpy, sys, os, math
+import numpy as np
 from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out_fbx = argv[0], argv[1]
 opts = {"--size": "1.0", "--axis": "length", "--rotate": "0", "--pivot": "bottom",
-        "--smooth": "30", "--name": os.path.splitext(os.path.basename(out_fbx))[0]}
+        "--smooth": "30", "--max-tex": "2048", "--name": os.path.splitext(os.path.basename(out_fbx))[0]}
 i = 2
 while i < len(argv):
     opts[argv[i]] = argv[i + 1]; i += 2
 name = opts["--name"]
+max_tex = int(opts["--max-tex"])
 size, axis = float(opts["--size"]), opts["--axis"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -87,8 +91,17 @@ if opts["--pivot"] == "deck":
             pz = z; break
     zs = [z for z, _ in samples]
     print(f"DECK faces={len(samples)} height range={min(zs):.3f}..{max(zs):.3f} m (median {pz:.3f})")
+elif opts["--pivot"] == "base":
+    # Centre of the foot (lowest 3% of the height), not of the whole box: a mast's arm or a post's axle
+    # sticks out to one side, which would push a bounding-box pivot off the pole.
+    foot = [v.co for v in me.vertices if v.co.z < mn.z + 0.03 * (mx.z - mn.z)]
+    cx = (min(c.x for c in foot) + max(c.x for c in foot)) / 2
+    cy = (min(c.y for c in foot) + max(c.y for c in foot)) / 2
+    pz = mn.z
 elif opts["--pivot"] == "center":
     pz = (mn.z + mx.z) / 2
+elif opts["--pivot"] == "top":   # things that hang (lanterns): origin at the top of the ring
+    pz = mx.z
 else:
     pz = mn.z
 me.transform(Matrix.Translation(Vector((-cx, -cy, -pz))))
@@ -105,18 +118,43 @@ for slot in obj.material_slots:
     if not mat or not mat.use_nodes:
         continue
     mat.name = name
-    for node in mat.node_tree.nodes:
-        if node.type == 'BSDF_PRINCIPLED':
-            node.inputs["Metallic"].default_value = 0.0
-            node.inputs["Roughness"].default_value = 0.9
-        if node.type == 'TEX_IMAGE' and node.image:
-            img = node.image
-            if img.packed_file:
-                with open(tex_path, "wb") as f:
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    for bsdf in [n for n in nodes if n.type == 'BSDF_PRINCIPLED']:
+        # Only the painted colour is kept. PBR maps (metal/roughness/normal) from the AI are unplugged:
+        # they make painted wood look plastic, and our Unity material is matte by design.
+        for socket in ("Metallic", "Roughness", "Normal"):
+            for link in list(bsdf.inputs[socket].links):
+                links.remove(link)
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.9
+        colour_links = bsdf.inputs["Base Color"].links
+        src_node = colour_links[0].from_node if colour_links else None
+        if src_node is not None and src_node.type == 'TEX_IMAGE' and src_node.image:
+            img = src_node.image
+            w, h = img.size
+            if img.packed_file and img.file_format == 'PNG' and max(w, h) <= max_tex:
+                with open(tex_path, "wb") as f:   # already a PNG of a sensible size: keep the exact bytes
                     f.write(img.packed_file.data)
+                img.filepath = tex_path
             else:
-                img.save(filepath=tex_path)
-            img.filepath = tex_path
+                # Tripo ships JPEG (often 4096²). Our pipeline and Git LFS expect PNG, and a 1 m part
+                # doesn't need more than 2048², so copy the pixels into a fresh PNG, scaled down if needed.
+                px = np.empty(w * h * 4, dtype=np.float32)
+                img.pixels.foreach_get(px)
+                png = bpy.data.images.new(f"{name}_BaseColor", w, h, alpha=False)
+                png.pixels.foreach_set(px)
+                if max(w, h) > max_tex:
+                    s = max_tex / max(w, h)
+                    png.scale(max(1, round(w * s)), max(1, round(h * s)))
+                png.filepath_raw = tex_path
+                png.file_format = 'PNG'
+                png.save()
+                src_node.image = png
+            print(f"TEXTURE {img.file_format} {w}x{h} -> {tex_path} ({src_node.image.size[0]}x{src_node.image.size[1]})")
+        else:
+            print(f"WARNING {name}: no colour texture plugged into Base Color")
+    for n in [n for n in nodes if n.type == 'TEX_IMAGE' and not n.outputs["Color"].links]:
+        nodes.remove(n)   # unplugged PBR images: don't let the FBX reference them
 obj.name = name; me.name = name
 
 bpy.ops.export_scene.fbx(

@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Lanternwake.uss" />
     <ui:VisualElement name="loading-screen" class="loading-screen">
+        <ui:VisualElement class="menu-fade" picking-mode="Ignore" />
         <ui:VisualElement class="loading-box">
             <ui:VisualElement name="lantern" class="loading-lantern" />
             <ui:Label name="loading-message" text="Setting sail" class="loading-message" />
