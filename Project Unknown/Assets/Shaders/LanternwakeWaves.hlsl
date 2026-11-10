@@ -64,4 +64,38 @@ void LanternwakeWaves_float(float3 PositionWS, out float3 PositionOS, out float3
 #endif
 }
 
+// How far the waves move the water that started at calm-sea point restXZ. Same as WaveMath.GetDisplacement (no fade:
+// this is used right at the camera, where nothing fades anyway).
+float3 LanternwakeDisplacement(float2 restXZ)
+{
+    float3 d = float3(0, 0, 0);
+    [unroll]
+    for (int i = 0; i < 4; i++)
+    {
+        if (i < (int)_LW_WaveCount)
+        {
+            float4 a = _LW_WaveA[i];
+            float4 b = _LW_WaveB[i];
+            float f = a.z * (a.x * restXZ.x + a.y * restXZ.y) - b.y;
+            float s, c;
+            sincos(f, s, c);
+            d.x += b.x * a.x * c;
+            d.y += a.w * s;
+            d.z += b.x * a.y * c;
+        }
+    }
+    return d;
+}
+
+// World height of the water surface exactly above world point xz. Same as WaveMath.GetHeight: the waves push water
+// sideways, so first walk back (4 small steps) to where the water above xz started.
+float LanternwakeWaveHeight(float2 xz)
+{
+    float2 rest = xz;
+    [unroll]
+    for (int step = 0; step < 4; step++)
+        rest = xz - LanternwakeDisplacement(rest).xz;
+    return _LW_SeaLevel + LanternwakeDisplacement(rest).y;
+}
+
 #endif

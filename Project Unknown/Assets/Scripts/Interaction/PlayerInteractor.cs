@@ -61,10 +61,19 @@ public class PlayerInteractor : NetworkBehaviour
                 }
             }
         }
-        GameHud.SetPrompt(prompt, usable);
+        // Swum far from the boat with nothing to use: offer the way back (PlayerMovement handles holding R).
+        string key = "E";
+        if (prompt == null && !Busy && !Movement.InUIMode && Movement.CanReturnToBoat)
+        {
+            prompt = "Hold to return to the boat";
+            usable = true;
+            key = "R";
+            target = null;
+        }
+        GameHud.SetPrompt(prompt, usable, key);
 
         Keyboard kb = Keyboard.current;
-        if (usable && kb != null && kb.eKey.wasPressedThisFrame)
+        if (usable && target != null && kb != null && kb.eKey.wasPressedThisFrame)
             target.Interact(this);
     }
 }

@@ -2,8 +2,10 @@
 // Client-authoritative first-person movement (FishNet "Moving Your Player Around" pattern):
 // only the owner reads input and moves; NetworkTransform (Client Authoritative) syncs it to everyone.
 // Physics: gravity, jumping with coyote time and jump buffering, ground snapping, smooth acceleration, reduced air control.
-// Boats: standing on a BoatDeck makes you its child so it carries you (and everyone sees you on its deck); fall
-// overboard and you're put back on deck after a couple of seconds (no swimming yet).
+// Boats: standing on a BoatDeck makes you its child so it carries you (and everyone sees you on its deck).
+// Water: deeper than chest height you swim. You ride the waves at the surface; Ctrl/C dives, Space swims up, W follows
+// your view underwater, and letting go floats you back up (no drowning). Climb a boat's ladder with E, or hold R to
+// return to the boat when you've drifted far away.
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -33,11 +35,30 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float fallResetHeight = -20f;    // fell out of the world? put the player back on solid ground
     [SerializeField] private float maxStepTime = 0.05f;       // cap one frame's movement after a loading hitch
 
-    [Header("Riding boats")]
-    [Tooltip("Seconds in the water before you're put back on the boat's deck (no swimming yet).")]
-    [SerializeField] private float overboardRespawnDelay = 2f;
-    [Tooltip("How fast you sink while in the water, m/s.")]
-    [SerializeField] private float sinkSpeed = 1f;
+    [Header("Swimming")]
+    [Tooltip("Your feet must be this far under the surface before you swim instead of wading (m).")]
+    [SerializeField] private float swimDepth = 1.3f;
+    [Tooltip("Where your feet float at rest, below the wave height (m). 1.25 keeps your eyes 0.35 m above the water.")]
+    [SerializeField] private float floatDepth = 1.25f;
+    [Tooltip("How tightly you ride the waves at the surface. Higher = your head stays above even fast waves.")]
+    [SerializeField] private float surfaceFollow = 10f;
+    [SerializeField] private float swimSpeed = 3f;
+    [SerializeField] private float swimSprintSpeed = 4.5f;
+    [Tooltip("How quickly you reach swimming speed and slow down again, m/s².")]
+    [SerializeField] private float swimAcceleration = 6f;
+    [Tooltip("Underwater with nothing pressed, you float back up this fast (m/s).")]
+    [SerializeField] private float floatUpSpeed = 1.2f;
+    [Tooltip("Seconds you can hold yourself under before the water lifts you anyway. No drowning.")]
+    [SerializeField] private float maxUnderwaterTime = 20f;
+    [Tooltip("Deepest you can dive, metres below the surface.")]
+    [SerializeField] private float maxDiveDepth = 9f;
+
+    [Header("Getting back aboard")]
+    [Tooltip("Swim further than this from the boat and 'Hold R to return to the boat' appears (m).")]
+    [SerializeField] private float returnToBoatDistance = 40f;
+    [SerializeField] private float returnHoldTime = 1f;
+    [Tooltip("How fast you climb a boat's ladder, m/s.")]
+    [SerializeField] private float climbSpeed = 1.6f;
 
     [Header("Mouse look")]
     [SerializeField] private float lookSensitivity = 0.12f;
@@ -47,12 +68,18 @@ public class PlayerMovement : NetworkBehaviour
     private Vector3 horizontalVelocity;
     private float verticalVelocity, pitch, lastGroundedTime = -1f, lastJumpPressedTime = -1f;
     private Vector3 lastSafePosition;
-    private float offDeckTime, inWaterTime;
-    private bool inWater;
+    private float offDeckTime, underwaterTime, returnHeld;
+    private bool surfacing;
     private BoatDeck lastDeck;
     private Vector3 lastDeckPosition, deckVelocity;
+    private Vector3[] climbPath;   // boat-local waypoints while climbing a ladder
+    private int climbIndex;
+    private BoatDeck climbDeck;
 
     public bool IsGrounded { get; private set; }
+    public bool IsSwimming { get; private set; }
+    public bool IsClimbing => climbPath != null;
+    public bool CanReturnToBoat { get; private set; }               // swimming far from the boat: "Hold R" shows
     public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;   // for animations later
 
     private void Awake()
@@ -85,13 +112,23 @@ public class PlayerMovement : NetworkBehaviour
         if (!base.IsOwner) return;                              // never move other players
         Keyboard kb = Keyboard.current; Mouse mouse = Mouse.current;
         if (kb == null || mouse == null) return;
+        float dt = Mathf.Min(Time.deltaTime, maxStepTime);
 
         HandleCursor(kb, mouse);
         if (!uiMode) Look(mouse);
-        if (!MovementLocked && controller.enabled)
+        if (IsClimbing)
         {
-            Move(kb);
-            UpdateBoatRiding(Mathf.Min(Time.deltaTime, maxStepTime));
+            Climb(dt);
+        }
+        else if (!MovementLocked && controller.enabled)
+        {
+            Move(kb, dt);
+            UpdateBoatRiding(dt);
+            UpdateReturnToBoat(kb, dt);
+        }
+        else
+        {
+            CanReturnToBoat = false;
         }
     }
 
@@ -112,11 +149,11 @@ public class PlayerMovement : NetworkBehaviour
         }
     }
 
-    // The CharacterController is only off while something else places you (the helm). A CharacterController has its
-    // own physics body, so riding as the boat's child doesn't add your capsule to the boat's weight or balance.
+    // The CharacterController is only off while something else places you (the helm, climbing a ladder).
+    // A CharacterController has its own physics body, so riding as the boat's child doesn't change the boat's balance.
     private void LateUpdate()
     {
-        bool wantController = !MovementLocked;
+        bool wantController = !MovementLocked && !IsClimbing;
         if (controller.enabled != wantController) controller.enabled = wantController;
 
         // Stay upright on a rolling deck: turn with the boat, but don't tilt with it (kinder to everyone's stomach).
@@ -161,7 +198,7 @@ public class PlayerMovement : NetworkBehaviour
         }
 
         // Board when you land on a boat; stay aboard while you're above it (jumping keeps you moving with it).
-        BoatDeck below = DeckBelow(IsGrounded ? 0.3f : 4f);
+        BoatDeck below = IsSwimming ? null : DeckBelow(IsGrounded ? 0.3f : 4f);
         if (below != null)
         {
             offDeckTime = 0f;
@@ -170,14 +207,8 @@ public class PlayerMovement : NetworkBehaviour
         else if (riding != null)
         {
             offDeckTime += dt;
-            if (IsGrounded || offDeckTime > 0.3f) LeaveBoat();   // standing on something else, or off the side
+            if (IsGrounded || IsSwimming || offDeckTime > 0.3f) LeaveBoat();   // on something else, in the water, or off the side
         }
-
-        // Overboard: sink slowly, then get put back on deck. Swimming comes later.
-        Ocean ocean = Ocean.Instance;
-        inWater = ocean != null && transform.position.y < ocean.GetHeight(transform.position) - 0.6f;
-        inWaterTime = inWater ? inWaterTime + dt : 0f;
-        if (inWaterTime > overboardRespawnDelay) PutBackOnDeck();
     }
 
     private void Board(BoatDeck deck)
@@ -196,13 +227,63 @@ public class PlayerMovement : NetworkBehaviour
         deckVelocity = Vector3.zero;
     }
 
-    private void PutBackOnDeck()
+    private void PutBackOnDeck(BoatDeck deck)
     {
-        inWaterTime = 0f;
-        BoatDeck deck = lastDeck != null ? lastDeck : BoatDeck.Nearest(transform.position);
+        if (deck == null) deck = lastDeck != null ? lastDeck : BoatDeck.Nearest(transform.position);
         if (deck == null) { Teleport(lastSafePosition + Vector3.up * 0.5f); return; }
+        IsSwimming = false;
+        underwaterTime = 0f;
+        surfacing = false;
         if (CurrentDeck != deck) Board(deck);
         Teleport(deck.RespawnPosition);
+    }
+
+    // Drifted far from the boat while swimming: "Hold R to return to the boat" (PlayerInteractor shows the prompt).
+    private void UpdateReturnToBoat(Keyboard kb, float dt)
+    {
+        BoatDeck nearest = IsSwimming ? BoatDeck.Nearest(transform.position) : null;
+        CanReturnToBoat = nearest != null && (nearest.transform.position - transform.position).sqrMagnitude
+                          > returnToBoatDistance * returnToBoatDistance;
+        returnHeld = CanReturnToBoat && !uiMode && kb.rKey.isPressed ? returnHeld + dt : 0f;
+        if (returnHeld < returnHoldTime) return;
+        returnHeld = 0f;
+        CanReturnToBoat = false;
+        PutBackOnDeck(nearest);
+    }
+
+    // ============ Ladders (BoatLadder calls this on your own PC when you press E) ============
+
+    public void StartClimb(BoatLadder ladder)
+    {
+        if (IsClimbing || MovementLocked || ladder == null || ladder.Deck == null) return;
+        BoatDeck deck = ladder.Deck;
+        if (CurrentDeck != deck) Board(deck);   // ride the boat while you climb, so the ladder can't sail off without you
+        climbDeck = deck;
+        climbPath = ladder.ClimbPathBoatLocal(transform.position);
+        climbIndex = 0;
+        IsSwimming = false;
+        underwaterTime = 0f;
+        surfacing = false;
+        horizontalVelocity = Vector3.zero;
+        verticalVelocity = 0f;
+        controller.enabled = false;            // we place you along the ladder ourselves
+    }
+
+    private void Climb(float dt)
+    {
+        // Your parent is the boat root (where BoatDeck lives), so localPosition is in the boat's space.
+        if (climbDeck == null || transform.parent != climbDeck.transform) { EndClimb(); return; }
+        Vector3 goal = climbPath[climbIndex];
+        transform.localPosition = Vector3.MoveTowards(transform.localPosition, goal, climbSpeed * dt);
+        if ((transform.localPosition - goal).sqrMagnitude < 0.0001f && ++climbIndex >= climbPath.Length) EndClimb();
+    }
+
+    private void EndClimb()
+    {
+        climbPath = null;
+        climbDeck = null;
+        controller.enabled = !MovementLocked;
+        lastGroundedTime = Time.time;
     }
 
     // Esc toggles between "playing" (cursor locked, look around) and "UI mode" (cursor free, click the HUD).
@@ -229,12 +310,11 @@ public class PlayerMovement : NetworkBehaviour
         cameraPivot.localEulerAngles = new Vector3(pitch, 0f, 0f);   // tilt only your view up/down (local)
     }
 
-    private void Move(Keyboard kb)
+    private void Move(Keyboard kb, float dt)
     {
-        float dt = Mathf.Min(Time.deltaTime, maxStepTime);
         bool locked = !uiMode;
 
-        // --- Input (WASD, Shift to sprint, Space to jump). Rebindable controls come with the settings menu.
+        // --- Input (WASD, Shift to sprint, Space to jump / swim up, Ctrl or C to swim down).
         Vector2 input = Vector2.zero;
         if (locked)
         {
@@ -243,15 +323,28 @@ public class PlayerMovement : NetworkBehaviour
             if (input.sqrMagnitude > 1f) input.Normalize();
             if (kb.spaceKey.wasPressedThisFrame) lastJumpPressedTime = Time.time;
         }
-        float targetSpeed = locked && kb.leftShiftKey.isPressed ? sprintSpeed : walkSpeed;
+        bool sprint = locked && kb.leftShiftKey.isPressed;
 
         // --- Riding a boat: start this step from where the boat carried you (see ReseatOnBoat).
         if (transform.parent != null) ReseatOnBoat();
+
+        // --- Deep water? Swim instead of walking. (Never while standing on a boat's deck.)
+        Ocean ocean = Ocean.Instance;
+        float water = ocean != null ? ocean.GetHeight(transform.position) : float.NegativeInfinity;
+        float feetDepth = water - transform.position.y;
+        if (!IsSwimming && transform.parent == null && feetDepth > swimDepth) StartSwimming();
+        else if (IsSwimming && (transform.parent != null || feetDepth < swimDepth - 0.35f)) IsSwimming = false;
+        if (IsSwimming)
+        {
+            Swim(kb, input, sprint, locked, water, dt);
+            return;
+        }
 
         // --- Ground check (from last step's collision flags, which survive the re-seat)
         if (IsGrounded) lastGroundedTime = Time.time;
 
         // --- Horizontal: accelerate toward the target, with less control in the air
+        float targetSpeed = sprint ? sprintSpeed : walkSpeed;
         Vector3 target = (transform.right * input.x + transform.forward * input.y) * targetSpeed;
         float rate = input.sqrMagnitude > 0.01f ? acceleration : deceleration;
         if (!IsGrounded) rate *= airControl;
@@ -270,7 +363,6 @@ public class PlayerMovement : NetworkBehaviour
             verticalVelocity = groundStickForce;
         }
         verticalVelocity = Mathf.Max(verticalVelocity + gravity * dt, maxFallSpeed);
-        if (inWater) verticalVelocity = Mathf.Max(verticalVelocity, -sinkSpeed);   // water slows your fall
 
         CollisionFlags hit = controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
         IsGrounded = (hit & CollisionFlags.Below) != 0;
@@ -282,8 +374,66 @@ public class PlayerMovement : NetworkBehaviour
         if (transform.position.y < fallResetHeight)
         {
             Debug.LogWarning($"Lanternwake: fell out of the world at {transform.position}, putting you back");
-            if (lastDeck != null) PutBackOnDeck();
+            if (lastDeck != null) PutBackOnDeck(lastDeck);
             else Teleport(lastSafePosition + Vector3.up * 0.5f);
         }
+    }
+
+    // ============ Swimming ============
+
+    private void StartSwimming()
+    {
+        IsSwimming = true;
+        underwaterTime = 0f;
+        surfacing = false;
+        verticalVelocity = Mathf.Max(verticalVelocity * 0.35f, -3f);   // the water catches you instead of letting you plunge
+    }
+
+    private void Swim(Keyboard kb, Vector2 input, bool sprint, bool controls, float water, float dt)
+    {
+        float restY = water - floatDepth;                         // where your feet sit when floating
+        float feetDepth = water - transform.position.y;
+        bool up = controls && kb.spaceKey.isPressed;
+        bool down = controls && (kb.leftCtrlKey.isPressed || kb.cKey.isPressed);
+        float speed = sprint ? swimSprintSpeed : swimSpeed;
+
+        // No drowning: hold yourself under too long and the water lifts you anyway.
+        bool headUnder = water > transform.position.y + 1.65f;   // eyes are at 1.6 m
+        underwaterTime = headUnder ? underwaterTime + dt : 0f;
+        if (underwaterTime > maxUnderwaterTime) surfacing = true;
+        if (!headUnder) surfacing = false;
+        if (surfacing) down = false;
+
+        // Floating on top (or just under it) and not diving: ride the waves.
+        bool onSurface = !down && transform.position.y >= restY - 0.35f;
+
+        // WASD: always level on the surface (looking around never dives you by accident); underwater, W follows your view.
+        Vector3 forward = onSurface ? transform.forward : cameraPivot.forward;
+        Vector3 wish = Vector3.ClampMagnitude(transform.right * input.x + forward * input.y, 1f) * speed;
+        horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, new Vector3(wish.x, 0f, wish.z), swimAcceleration * dt);
+
+        float vy;
+        if (onSurface)
+        {
+            // Follow the wave height closely, worked out fresh from your position every frame, so a fast wave can't
+            // leave you behind under the water (that was the old "always underwater" bug).
+            vy = Mathf.Clamp((restY - transform.position.y) * surfaceFollow, -6f, 6f);
+        }
+        else
+        {
+            // Underwater: Space swims up, Ctrl/C swims down, W goes where you look; with nothing pressed you float up.
+            float target;
+            if (up || surfacing) target = speed;
+            else if (down) target = -speed;
+            else if (wish.y < -0.2f * speed) target = wish.y;            // swimming down on purpose (looking down + W)
+            else target = Mathf.Max(wish.y, floatUpSpeed);
+            if (feetDepth > maxDiveDepth) target = Mathf.Max(target, 0f);  // deep enough
+            vy = Mathf.MoveTowards(verticalVelocity, target, swimAcceleration * 2f * dt);
+            if (dt > 0f && transform.position.y + vy * dt > restY) vy = (restY - transform.position.y) / dt;   // stop at the top
+        }
+        verticalVelocity = vy;
+
+        CollisionFlags hit = controller.Move((horizontalVelocity + Vector3.up * vy) * dt);
+        IsGrounded = (hit & CollisionFlags.Below) != 0;   // touching the sea floor or a rock
     }
 }

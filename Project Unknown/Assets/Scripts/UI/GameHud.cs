@@ -16,7 +16,7 @@ public class GameHud : MonoBehaviour
     private Label promptKey, promptText, gaugeGear, gaugeSpeed;
 
     // Last values asked for, so the UI only changes when something actually changes (and survives a UI reload).
-    private string prompt, gear, speed;
+    private string prompt, promptKeyText = "E", gear, speed;
     private bool promptUsable;
 
     private void OnEnable()
@@ -33,11 +33,13 @@ public class GameHud : MonoBehaviour
     }
 
     // "E  Take the helm". usable = false shows the text without the key (e.g. "Someone is at the helm"). null hides it.
-    public static void SetPrompt(string text, bool usable)
+    // key is the letter on the key cap (E by default; R for "Hold to return to the boat").
+    public static void SetPrompt(string text, bool usable, string key = "E")
     {
-        if (instance == null || (instance.prompt == text && instance.promptUsable == usable)) return;
+        if (instance == null || (instance.prompt == text && instance.promptUsable == usable && instance.promptKeyText == key)) return;
         instance.prompt = text;
         instance.promptUsable = usable;
+        instance.promptKeyText = key;
         instance.ShowPrompt();
     }
 
@@ -55,6 +57,7 @@ public class GameHud : MonoBehaviour
         if (promptRow == null) return;
         promptRow.style.display = string.IsNullOrEmpty(prompt) ? DisplayStyle.None : DisplayStyle.Flex;
         promptKey.style.display = promptUsable ? DisplayStyle.Flex : DisplayStyle.None;
+        promptKey.text = promptKeyText;
         promptText.text = prompt;
     }
 
@@ -76,7 +79,7 @@ public class GameHud : MonoBehaviour
         hideButton = root.Q<Button>("hide-button");
         leaveButton = root.Q<Button>("leave-button");
         codeLabel.selection.isSelectable = true;      // backup: highlight the code and press Ctrl+C
-        root.Q<Label>("hud-version").text = $"Lanternwake v{GameInfo.VERSION}";
+        root.Q<Label>("hud-version").text = $"v{GameInfo.VERSION}";
 
         copyButton.clicked += Copy;
         hideButton.clicked += ToggleHide;
