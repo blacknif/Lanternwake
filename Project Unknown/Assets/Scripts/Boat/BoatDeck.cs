@@ -39,6 +39,6 @@ public class BoatDeck : MonoBehaviour
     {
         Gizmos.color = new Color(0.31f, 0.76f, 0.71f); // teal: where overboard players come back
         Vector3 p = transform.TransformPoint(respawnLocalPosition);
-        Gizmos.DrawWireCube(p + transform.up * 0.9f, new Vector3(0.7f, 1.8f, 0.7f));
+        Gizmos.DrawWireCube(p + transform.up * 0.8f, new Vector3(0.6f, 1.6f, 0.6f));   // the 1.6 m Keeper's capsule
     }
 }

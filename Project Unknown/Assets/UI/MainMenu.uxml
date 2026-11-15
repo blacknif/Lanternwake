@@ -7,6 +7,8 @@
             <ui:VisualElement class="sailing-as">
                 <ui:Label text="Sailing as" class="sailing-as-label" />
                 <ui:TextField name="name-field" max-length="16" class="name-field" />
+                <!-- Crew colour swatches (Default, Yellow, Green, Red) are added by MainMenuController. -->
+                <ui:VisualElement name="crew-colours" class="crew-colours" />
             </ui:VisualElement>
             <!-- Each option is a row: the lantern dot sits BESIDE the button. A Button with a child element
                  stops measuring its own text and collapses to zero height, so nothing goes inside the buttons. -->

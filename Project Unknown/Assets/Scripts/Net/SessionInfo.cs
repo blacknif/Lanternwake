@@ -7,6 +7,7 @@ public static class SessionInfo
     public static bool IsSolo;
     public static bool CodeHidden;
     public static string PlayerName = "Sailor";
+    public static int PreferredCrewColour = -1;   // CrewColours slot picked in the menu; -1 = no pick (host uses join order)
 
     public static event Action<string> MessageChanged;
     public static string PendingMessage { get; private set; }

@@ -7,10 +7,14 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider))]
 public class BoatLadder : MonoBehaviour, IInteractable
 {
-    [Tooltip("How far behind the ladder your body is while you climb (m), so you don't climb inside the hull.")]
-    [SerializeField] private float standOff = 0.6f;   // the Tripo ladder: rails stick out 0.23 m, your capsule is 0.35 m
+    [Tooltip("How far behind the ladder your body is while you climb (m). Close enough that the Keeper's hands reach the rungs; " +
+             "your capsule is switched off while climbing, so it can't snag.")]
+    [SerializeField] private float standOff = 0.35f;   // the Tripo ladder: rails stick out 0.23 m
     [Tooltip("How high your feet go above the rail before you step over it (m).")]
     [SerializeField] private float overHeight = 0.15f;
+    [Tooltip("How far past the top of the ladder your feet go (still at rail height) before you step down onto the deck (m). " +
+             "Just enough to clear the rail, so your feet are back on the deck quickly.")]
+    [SerializeField] private float stepOver = 0.35f;
     [Tooltip("Where you end up, in this object's space: on the deck, inside the rail.")]
     [SerializeField] private Vector3 exitLocal = new Vector3(0f, -0.31f, 1.1f);   // port-side ladder: rim 0.32 m above the deck
 
@@ -33,8 +37,8 @@ public class BoatLadder : MonoBehaviour, IInteractable
     public string GetPrompt(PlayerInteractor who) => who.Movement.IsSwimming ? "Climb aboard" : null;
     public void Interact(PlayerInteractor who) => who.Movement.StartClimb(this);
 
-    // Waypoints in the BOAT's space (the boat root is the climber's parent): line up behind the ladder at your
-    // current height, climb until your feet clear the rail, step over it, and drop onto the deck.
+    // Waypoints in the BOAT's space (the boat root is the climber's parent). The first two are "on the ladder"
+    // (PlayerMovement.IsOnLadder: climbing animation); the rest are stepping over the rail and walking in.
     public Vector3[] ClimbPathBoatLocal(Vector3 climberWorldPosition)
     {
         Transform boat = Deck.transform;
@@ -42,10 +46,11 @@ public class BoatLadder : MonoBehaviour, IInteractable
         Vector3 BoatLocal(Vector3 ladderLocal) => boat.InverseTransformPoint(transform.TransformPoint(ladderLocal));
         return new[]
         {
-            BoatLocal(new Vector3(0f, startY, -standOff)),
-            BoatLocal(new Vector3(0f, overHeight, -standOff)),
-            BoatLocal(new Vector3(0f, overHeight, exitLocal.z * 0.6f)),
-            BoatLocal(exitLocal),
+            BoatLocal(new Vector3(0f, startY, -standOff)),                       // line up behind the ladder
+            BoatLocal(new Vector3(0f, overHeight, -standOff)),                   // climb until your feet clear the rail
+            BoatLocal(new Vector3(0f, overHeight, stepOver)),                    // step over the rail (short)
+            BoatLocal(new Vector3(0f, exitLocal.y, Mathf.Min(stepOver + 0.2f, exitLocal.z))),   // step down onto the deck
+            BoatLocal(exitLocal),                                                // walk in, feet on the deck
         };
     }
 
@@ -54,9 +59,10 @@ public class BoatLadder : MonoBehaviour, IInteractable
         Gizmos.color = new Color(0.31f, 0.76f, 0.71f);   // teal: the climb path and where you step off
         Vector3 a = transform.TransformPoint(new Vector3(0f, -2.2f, -standOff));
         Vector3 b = transform.TransformPoint(new Vector3(0f, overHeight, -standOff));
-        Vector3 c = transform.TransformPoint(new Vector3(0f, overHeight, exitLocal.z * 0.6f));
+        Vector3 c = transform.TransformPoint(new Vector3(0f, overHeight, stepOver));
+        Vector3 e = transform.TransformPoint(new Vector3(0f, exitLocal.y, Mathf.Min(stepOver + 0.2f, exitLocal.z)));
         Vector3 d = transform.TransformPoint(exitLocal);
-        Gizmos.DrawLine(a, b); Gizmos.DrawLine(b, c); Gizmos.DrawLine(c, d);
-        Gizmos.DrawWireCube(d + transform.up * 0.9f, new Vector3(0.7f, 1.8f, 0.7f));
+        Gizmos.DrawLine(a, b); Gizmos.DrawLine(b, c); Gizmos.DrawLine(c, e); Gizmos.DrawLine(e, d);
+        Gizmos.DrawWireCube(d + transform.up * 0.8f, new Vector3(0.6f, 1.6f, 0.6f));
     }
 }

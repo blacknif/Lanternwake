@@ -99,6 +99,6 @@ public class ScenePlayerSpawner : NetworkBehaviour
         if (spawnPoints == null) return;
         Gizmos.color = new Color(0.96f, 0.65f, 0.14f);   // lantern amber
         foreach (Transform p in spawnPoints)
-            if (p != null) { Gizmos.DrawWireSphere(p.position + Vector3.up * 0.9f, 0.35f); Gizmos.DrawRay(p.position + Vector3.up * 0.9f, p.forward * 0.8f); }
+            if (p != null) { Gizmos.DrawWireSphere(p.position + Vector3.up * 0.8f, 0.3f); Gizmos.DrawRay(p.position + Vector3.up * 0.8f, p.forward * 0.8f); }
     }
 }

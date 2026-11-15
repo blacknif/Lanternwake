@@ -11,6 +11,7 @@ public class MainMenuController : MonoBehaviour
 {
     [SerializeField] private Texture2D background;
     private const string NameKey = "Lanternwake.PlayerName";
+    private const string ColourKey = "Lanternwake.CrewColour";   // CrewColours slot, -1 = no pick
 
     private PanelRenderer panelRenderer;
     private int uiVersion;
@@ -18,6 +19,8 @@ public class MainMenuController : MonoBehaviour
     private Button hostButton, joinButton, joinToggle, soloButton, settingsButton, quitButton;
     private VisualElement joinTicket;
     private Label statusLabel;
+    private readonly Button[] swatches = new Button[CrewColours.Count];
+    private int crewColour = -1;
 
     private string status = "";
     private bool busy;
@@ -62,6 +65,7 @@ public class MainMenuController : MonoBehaviour
         nameField.value = PlayerPrefs.GetString(NameKey, "Sailor");
         nameField.textEdition.placeholder = "Sailor";
         nameField.RegisterCallback<FocusOutEvent>(_ => SaveName());   // the name is saved as soon as you click away
+        BuildColourSwatches(root.Q<VisualElement>("crew-colours"));
         codeField.textEdition.placeholder = "······";
         // Codes are 6 capitals with no spaces: tidy whatever gets typed or pasted.
         codeField.RegisterValueChangedCallback(evt =>
@@ -84,6 +88,41 @@ public class MainMenuController : MonoBehaviour
 
         SetStatus(status);
         SetBusy(busy);
+    }
+
+    // Four round swatches beside your name: Default (the Keeper's own blue jacket), Yellow, Green, Red.
+    private void BuildColourSwatches(VisualElement row)
+    {
+        crewColour = PlayerPrefs.GetInt(ColourKey, -1);
+        SessionInfo.PreferredCrewColour = crewColour;
+        if (row == null) return;
+        row.Clear();
+        for (int i = 0; i < CrewColours.Count; i++)
+        {
+            int slot = i;
+            var swatch = new Button(() => PickColour(slot)) { name = $"crew-colour-{slot}", tooltip = CrewColours.Names[slot] };
+            swatch.AddToClassList("crew-swatch");
+            swatch.style.backgroundColor = CrewColours.Swatch[slot];
+            row.Add(swatch);
+            swatches[slot] = swatch;
+        }
+        ShowColourPick();
+    }
+
+    // Click a colour to pick it; click it again to go back to "no pick" (the host then gives colours by join order).
+    // If someone in the crew already has your colour, the host gives you the next free one.
+    private void PickColour(int slot)
+    {
+        crewColour = crewColour == slot ? -1 : slot;
+        SessionInfo.PreferredCrewColour = crewColour;
+        PlayerPrefs.SetInt(ColourKey, crewColour);
+        ShowColourPick();
+        SetStatus(crewColour < 0 ? "Crew colour: given out by join order." : $"Crew colour: {CrewColours.Names[crewColour]}.");
+    }
+
+    private void ShowColourPick()
+    {
+        for (int i = 0; i < swatches.Length; i++) swatches[i]?.EnableInClassList("selected", i == crewColour);
     }
 
     private void OnHost() => _ = Run("Opening the harbour…", "Couldn't open a voyage", () => RelayConnector.Instance.HostAsync(solo: false));
@@ -153,5 +192,6 @@ public class MainMenuController : MonoBehaviour
         if (hostButton == null) return;
         hostButton.SetEnabled(!busy); joinButton.SetEnabled(!busy); joinToggle.SetEnabled(!busy); soloButton.SetEnabled(!busy);
         nameField.SetEnabled(!busy); codeField.SetEnabled(!busy);
+        foreach (Button swatch in swatches) swatch?.SetEnabled(!busy);
     }
 }

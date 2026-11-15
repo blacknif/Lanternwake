@@ -29,6 +29,14 @@
 .sailing-as { flex-direction: row; align-items: center; margin: 4px 0 40px 4px; }
 .sailing-as-label { margin: 0 12px 0 0; padding: 0; font-size: 28px; color: rgba(244, 239, 228, 0.75); }
 .name-field { margin: 0; padding: 0; width: 260px; }
+/* Crew colour swatches beside the name (built by MainMenuController; buttons with no children, see Gotchas) */
+.crew-colours { flex-direction: row; align-items: center; margin: 0 0 0 18px; }
+.crew-swatch {
+    width: 26px; height: 26px; min-width: 26px; margin: 0 8px 0 0; padding: 0;
+    border-radius: 13px; border-width: 2px; border-color: rgba(244, 239, 228, 0.35);
+}
+.crew-swatch:hover { border-color: rgba(244, 239, 228, 0.9); }
+.crew-swatch.selected { border-width: 3px; border-color: #F4EFE4; scale: 1.15 1.15; }
 .name-field .unity-base-text-field__input {
     margin: 0; padding: 4px 14px; height: 50px;
     background-color: rgba(244, 239, 228, 0.12);
