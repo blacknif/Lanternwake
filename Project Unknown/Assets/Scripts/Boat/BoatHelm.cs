@@ -182,6 +182,6 @@ public class BoatHelm : NetworkBehaviour, IInteractable
         if (e == null) return;
         Gizmos.color = new Color(0.96f, 0.65f, 0.14f); // lantern amber: where the helmsman stands
         Vector3 feet = e.transform.TransformPoint(standLocalPosition);
-        Gizmos.DrawWireCube(feet + e.transform.up * 0.9f, new Vector3(0.7f, 1.8f, 0.7f));
+        Gizmos.DrawWireCube(feet + e.transform.up * 0.8f, new Vector3(0.6f, 1.6f, 0.6f));
     }
 }

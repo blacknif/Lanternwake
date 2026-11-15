@@ -17,8 +17,8 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private Transform cameraPivot;          // Player/OwnerObjects/Camera
 
     [Header("Speed (m/s)")]
-    [SerializeField] private float walkSpeed = 4.5f;
-    [SerializeField] private float sprintSpeed = 7f;
+    [SerializeField] private float walkSpeed = 3.5f;     // a jog for the 1.6 m Keeper (was 4.5: legs couldn't keep up)
+    [SerializeField] private float sprintSpeed = 5.5f;   // Shift (was 7)
     [SerializeField] private float acceleration = 20f;        // how fast you reach full speed
     [SerializeField] private float deceleration = 25f;        // how fast you stop
     [SerializeField, Range(0f, 1f)] private float airControl = 0.4f;
@@ -36,10 +36,10 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float maxStepTime = 0.05f;       // cap one frame's movement after a loading hitch
 
     [Header("Swimming")]
-    [Tooltip("Your feet must be this far under the surface before you swim instead of wading (m).")]
-    [SerializeField] private float swimDepth = 1.3f;
-    [Tooltip("Where your feet float at rest, below the wave height (m). 1.25 keeps your eyes 0.35 m above the water.")]
-    [SerializeField] private float floatDepth = 1.25f;
+    [Tooltip("Your feet must be this far under the surface before you swim instead of wading (m). 1.15 = chest-deep on the 1.6 m Keeper.")]
+    [SerializeField] private float swimDepth = 1.15f;
+    [Tooltip("Where your feet float at rest, below the wave height (m). 1.05 keeps the Keeper's eyes (1.40 m) 0.35 m above the water.")]
+    [SerializeField] private float floatDepth = 1.05f;
     [Tooltip("How tightly you ride the waves at the surface. Higher = your head stays above even fast waves.")]
     [SerializeField] private float surfaceFollow = 10f;
     [SerializeField] private float swimSpeed = 3f;
@@ -75,12 +75,19 @@ public class PlayerMovement : NetworkBehaviour
     private Vector3[] climbPath;   // boat-local waypoints while climbing a ladder
     private int climbIndex;
     private BoatDeck climbDeck;
+    private BoatLadder climbLadder;
+    private const float ClimbTurnSpeed = 540f;   // deg/s: how fast you turn to face the ladder
 
     public bool IsGrounded { get; private set; }
     public bool IsSwimming { get; private set; }
     public bool IsClimbing => climbPath != null;
+    public bool IsOnLadder => climbPath != null && climbIndex <= 1;   // hands on the rungs (not stepping over the rail)
     public bool CanReturnToBoat { get; private set; }               // swimming far from the boat: "Hold R" shows
-    public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;   // for animations later
+    public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;   // read by KeeperAnimator
+    /// <summary>Fires on your own PC the moment a jump starts (KeeperAnimator turns it into the Jump animation).</summary>
+    public event System.Action Jumped;
+    /// <summary>Your up/down look in degrees (positive = looking down). KeeperAnimator shares it so others see where you look.</summary>
+    public float LookPitch => pitch;
 
     private void Awake()
     {
@@ -259,6 +266,7 @@ public class PlayerMovement : NetworkBehaviour
         BoatDeck deck = ladder.Deck;
         if (CurrentDeck != deck) Board(deck);   // ride the boat while you climb, so the ladder can't sail off without you
         climbDeck = deck;
+        climbLadder = ladder;
         climbPath = ladder.ClimbPathBoatLocal(transform.position);
         climbIndex = 0;
         IsSwimming = false;
@@ -274,7 +282,22 @@ public class PlayerMovement : NetworkBehaviour
         // Your parent is the boat root (where BoatDeck lives), so localPosition is in the boat's space.
         if (climbDeck == null || transform.parent != climbDeck.transform) { EndClimb(); return; }
         Vector3 goal = climbPath[climbIndex];
-        transform.localPosition = Vector3.MoveTowards(transform.localPosition, goal, climbSpeed * dt);
+        Vector3 before = transform.localPosition;
+        transform.localPosition = Vector3.MoveTowards(before, goal, climbSpeed * dt);
+
+        // Face the ladder: its +Z points into the boat, i.e. at the hull you're climbing. The rotation is synced,
+        // so everyone sees you facing the rungs; your mouse still tilts your view up and down.
+        if (climbLadder != null)
+        {
+            Vector3 facing = Vector3.ProjectOnPlane(climbLadder.transform.forward, Vector3.up);
+            if (facing.sqrMagnitude > 0.001f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(facing), ClimbTurnSpeed * dt);
+        }
+
+        // Stepping over the rail and down onto the deck: report that movement, so the legs walk instead of climbing.
+        horizontalVelocity = IsOnLadder ? Vector3.zero
+            : Vector3.ProjectOnPlane(transform.parent.TransformVector(transform.localPosition - before) / Mathf.Max(dt, 0.0001f), Vector3.up);
+
         if ((transform.localPosition - goal).sqrMagnitude < 0.0001f && ++climbIndex >= climbPath.Length) EndClimb();
     }
 
@@ -282,6 +305,8 @@ public class PlayerMovement : NetworkBehaviour
     {
         climbPath = null;
         climbDeck = null;
+        climbLadder = null;
+        horizontalVelocity = Vector3.zero;
         controller.enabled = !MovementLocked;
         lastGroundedTime = Time.time;
     }
@@ -305,7 +330,7 @@ public class PlayerMovement : NetworkBehaviour
     private void Look(Mouse mouse)
     {
         Vector2 delta = mouse.delta.ReadValue() * lookSensitivity;
-        transform.Rotate(0f, delta.x, 0f);                      // turn the whole body left/right (synced)
+        if (!IsClimbing) transform.Rotate(0f, delta.x, 0f);     // turn the whole body left/right (synced); on a ladder you face the ladder
         pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
         cameraPivot.localEulerAngles = new Vector3(pitch, 0f, 0f);   // tilt only your view up/down (local)
     }
@@ -357,6 +382,7 @@ public class PlayerMovement : NetworkBehaviour
         {
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
             lastJumpPressedTime = lastGroundedTime = -1f;      // use up the jump
+            Jumped?.Invoke();
         }
         else if (IsGrounded && verticalVelocity < 0f)
         {
