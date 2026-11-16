@@ -151,7 +151,7 @@
     border-radius: 3px; background-color: rgba(244, 239, 228, 0.85);
 }
 .hud-prompt-row { position: absolute; left: 0; right: 0; top: 56%; flex-direction: row; justify-content: center; }
-.hud-gauge-row { position: absolute; left: 0; right: 0; bottom: 28px; flex-direction: row; justify-content: center; }
+.hud-gauge-row { position: absolute; left: 0; right: 0; bottom: 156px; flex-direction: row; justify-content: center; }  /* above the hotbar */
 .hud-pill {
     flex-direction: row; align-items: center;
     padding: 6px 16px 6px 6px; border-radius: 20px;
@@ -177,6 +177,35 @@
     -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
 }
 .hud-gauge-help { font-size: 19px; color: #9FB3C2; }
+
+/* Hotbar (3 slots, bottom centre) and the loot / item-name pop-up above it */
+.hud-hotbar-row { position: absolute; left: 0; right: 0; bottom: 24px; flex-direction: row; justify-content: center; }
+.hud-hotbar-row.locked { opacity: 0.35; }   /* put away while carrying something heavy */
+.hud-slot {
+    width: 78px; height: 78px; margin: 0 6px; border-radius: 14px;
+    background-color: rgba(15, 27, 38, 0.72); border-width: 2px; border-color: rgba(244, 239, 228, 0.18);
+    justify-content: center; align-items: center;
+}
+.hud-slot.selected { border-color: #F5A623; background-color: rgba(29, 52, 72, 0.88); scale: 1.08 1.08; }
+.hud-slot-icon { width: 60px; height: 60px; -unity-background-scale-mode: scale-to-fit; }
+.hud-slot-name {
+    position: absolute; left: 4px; right: 4px; top: 0; bottom: 0; margin: 0; padding: 0;
+    font-size: 15px; color: #F4EFE4; -unity-text-align: middle-center; white-space: normal;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+}
+.hud-slot-key {
+    position: absolute; left: 7px; top: 3px; margin: 0; padding: 0; font-size: 16px; color: rgba(244, 239, 228, 0.6);
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+}
+.hud-slot.selected .hud-slot-key { color: #F5A623; }
+.hud-toast-row { position: absolute; left: 0; right: 0; bottom: 116px; flex-direction: row; justify-content: center; }
+.hud-toast {
+    padding: 6px 18px; border-radius: 16px; background-color: rgba(15, 27, 38, 0.82);
+    font-size: 22px; color: #F4EFE4; opacity: 0;
+    transition-property: opacity; transition-duration: 0.25s;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+}
+.hud-toast.show { opacity: 1; }
 
 /* ---------- Loading screen: same picture and fade as the menu, a lantern blinking beside the message ---------- */
 .loading-screen {

@@ -17,13 +17,18 @@ public class PlayerInteractor : NetworkBehaviour
     public static PlayerInteractor Local { get; private set; }
 
     public PlayerMovement Movement { get; private set; }
+    public PlayerInventory Inventory { get; private set; }   // items ask it "is there room?" and "pick me up"
 
     // Something (like the helm) has taken over your controls: stop looking for other things to use.
     public bool Busy { get; set; }
 
     private Camera view;
 
-    private void Awake() => Movement = GetComponent<PlayerMovement>();
+    private void Awake()
+    {
+        Movement = GetComponent<PlayerMovement>();
+        Inventory = GetComponent<PlayerInventory>();
+    }
 
     public override void OnStartClient()
     {

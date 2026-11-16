@@ -62,22 +62,32 @@ public class KeeperLook : MonoBehaviour
         vrm.SpringBone.Springs.RemoveAll(s => s.Name != null && s.Name.Contains("Bust"));
     }
 
+    /// <summary>Also dresses a renderer outside this model that uses the Keeper's materials (your first-person arms).</summary>
+    public void Track(Renderer r)
+    {
+        if (r == null) return;
+        AddSlots(r);
+        Apply();
+    }
+
     private void FindSlots()
     {
         slots.Clear();
-        foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
-        {
-            Material[] materials = r.sharedMaterials;
-            for (int i = 0; i < materials.Length; i++)
-            {
-                if (materials[i] == null) continue;
-                string n = materials[i].name;
-                if (n.StartsWith(coatMaterial)) slots.Add((r, i, true));
-                else if (n.StartsWith(hatMaterial)) slots.Add((r, i, false));
-            }
-        }
+        foreach (Renderer r in GetComponentsInChildren<Renderer>(true)) AddSlots(r);
         if (slots.Count == 0)
             Debug.LogWarning($"[KeeperLook] No '{coatMaterial}' or '{hatMaterial}' material found under {name} — coat/hat won't be tinted.", this);
+    }
+
+    private void AddSlots(Renderer r)
+    {
+        Material[] materials = r.sharedMaterials;
+        for (int i = 0; i < materials.Length; i++)
+        {
+            if (materials[i] == null) continue;
+            string n = materials[i].name;
+            if (n.StartsWith(coatMaterial)) slots.Add((r, i, true));
+            else if (n.StartsWith(hatMaterial)) slots.Add((r, i, false));
+        }
     }
 
     // A property block changes the colour for THIS model only; the shared material (and the other players) stay untouched.
