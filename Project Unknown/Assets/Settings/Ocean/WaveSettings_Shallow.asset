@@ -12,25 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ed2e00912a974b74d84e335924467f36, type: 3}
   m_Name: WaveSettings_Shallow
   m_EditorClassIdentifier: Assembly-CSharp::WaveSettings
-  seaLevel: 0
+  seaLevel: -1
   waves:
-  - direction: 0
-    wavelength: 40
-    height: 0.6
-    sharpness: 0.6
+  - direction: 15
+    wavelength: 55
+    height: 0.38
+    sharpness: 0.45
     speed: 0.7
-  - direction: 35
-    wavelength: 70
-    height: 0.72
-    sharpness: 0.6
+  - direction: 345
+    wavelength: 32
+    height: 0.22
+    sharpness: 0.5
     speed: 0.75
-  - direction: 310
-    wavelength: 28
-    height: 0.6
-    sharpness: 0.4
-    speed: 0.8
-  - direction: 75
-    wavelength: 16
-    height: 0.12
-    sharpness: 0.9
-    speed: 0.9
+  - direction: 55
+    wavelength: 18
+    height: 0.1
+    sharpness: 0.55
+    speed: 0.85
+  - direction: 290
+    wavelength: 9
+    height: 0.04
+    sharpness: 0.6
+    speed: 0.95

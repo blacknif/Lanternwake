@@ -40,6 +40,8 @@ public class BoatEngine : NetworkBehaviour
 
     public float Steer { get; private set; }        // smoothed steering, -1 (left) .. 1 (right). Host only.
     public float ForwardSpeed { get; private set; } // m/s, negative when reversing. Host only.
+    /// <summary>Host only: the helmsman is holding W/S/A/D right now (BoatMooring lets go of the dock).</summary>
+    public bool HasInput => throttleInput != 0f || steerInput != 0f;
 
     // Host-owned wind push (m/s², world space, horizontal). Zero until the Wind system arrives.
     public Vector3 WindPush { get; set; }
