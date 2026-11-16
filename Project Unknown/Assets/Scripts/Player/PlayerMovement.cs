@@ -22,6 +22,8 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float acceleration = 20f;        // how fast you reach full speed
     [SerializeField] private float deceleration = 25f;        // how fast you stop
     [SerializeField, Range(0f, 1f)] private float airControl = 0.4f;
+    [Tooltip("Carrying something heavy (a crate): walk at this share of Walk Speed, with no sprinting or jumping.")]
+    [SerializeField, Range(0.2f, 1f)] private float heavyCarrySpeed = 0.6f;
 
     [Header("Jumping and gravity")]
     [SerializeField] private float jumpHeight = 1.2f;
@@ -65,6 +67,7 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float maxLookAngle = 85f;
 
     private CharacterController controller;
+    private PlayerInventory inventory;   // carrying something heavy slows you down
     private Vector3 horizontalVelocity;
     private float verticalVelocity, pitch, lastGroundedTime = -1f, lastJumpPressedTime = -1f;
     private Vector3 lastSafePosition;
@@ -92,6 +95,7 @@ public class PlayerMovement : NetworkBehaviour
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        inventory = GetComponent<PlayerInventory>();
         // Other bodies don't bump into your capsule. Without this the capsule acts like an immovable wall to the
         // boat's physics: a crewmate standing on deck could stop the boat dead, and players shoved each other.
         // You still walk on the deck and stop at walls (that's your own movement); you just pass through crewmates.
@@ -369,7 +373,8 @@ public class PlayerMovement : NetworkBehaviour
         if (IsGrounded) lastGroundedTime = Time.time;
 
         // --- Horizontal: accelerate toward the target, with less control in the air
-        float targetSpeed = sprint ? sprintSpeed : walkSpeed;
+        bool heavy = inventory != null && inventory.CarryingHeavy;
+        float targetSpeed = heavy ? walkSpeed * heavyCarrySpeed : sprint ? sprintSpeed : walkSpeed;
         Vector3 target = (transform.right * input.x + transform.forward * input.y) * targetSpeed;
         float rate = input.sqrMagnitude > 0.01f ? acceleration : deceleration;
         if (!IsGrounded) rate *= airControl;
@@ -377,7 +382,7 @@ public class PlayerMovement : NetworkBehaviour
 
         // --- Vertical: gravity, jumping, sticking to the ground
         bool canJump = Time.time - lastGroundedTime <= coyoteTime;
-        bool wantsJump = Time.time - lastJumpPressedTime <= jumpBufferTime;
+        bool wantsJump = !heavy && Time.time - lastJumpPressedTime <= jumpBufferTime;   // no jumping with a crate
         if (canJump && wantsJump)
         {
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
@@ -422,6 +427,11 @@ public class PlayerMovement : NetworkBehaviour
         bool up = controls && kb.spaceKey.isPressed;
         bool down = controls && (kb.leftCtrlKey.isPressed || kb.cKey.isPressed);
         float speed = sprint ? swimSprintSpeed : swimSpeed;
+        if (inventory != null && inventory.CarryingHeavy)
+        {
+            down = false;                          // hanging on to a crate: it floats, so you stay at the surface
+            speed = swimSpeed * heavyCarrySpeed;   // and you swim slowly
+        }
 
         // No drowning: hold yourself under too long and the water lifts you anyway.
         bool headUnder = water > transform.position.y + 1.65f;   // eyes are at 1.6 m

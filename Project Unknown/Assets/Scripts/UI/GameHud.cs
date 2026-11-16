@@ -1,5 +1,5 @@
 // Lanternwake - GameHud (UI Toolkit, Panel Renderer). Lives in the Game scene: join code (copy/hide), version, Leave,
-// the crosshair, the "E  Take the helm" prompt and the helm gauge.
+// the crosshair, the "E  Take the helm" prompt, the helm gauge, the 3-slot hotbar and the loot / item-name pop-up.
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -18,6 +18,19 @@ public class GameHud : MonoBehaviour
     // Last values asked for, so the UI only changes when something actually changes (and survives a UI reload).
     private string prompt, promptKeyText = "E", gear, speed;
     private bool promptUsable;
+
+    // Hotbar + pop-up
+    private const int Slots = 3;
+    private const float ToastSeconds = 2.5f;
+    private VisualElement hotbar;
+    private bool hotbarLocked;
+    private readonly VisualElement[] slotRoots = new VisualElement[Slots], slotIcons = new VisualElement[Slots];
+    private readonly Label[] slotNames = new Label[Slots];
+    private Label toast;
+    private ItemData[] hotbarItems;   // null = no hotbar (not in a game yet)
+    private int hotbarSelected = -1;
+    private string toastText;
+    private float toastUntil;
 
     private void OnEnable()
     {
@@ -50,6 +63,54 @@ public class GameHud : MonoBehaviour
         instance.gear = gearText;
         instance.speed = speedText;
         instance.ShowGauge();
+    }
+
+    // The owner's hotbar: one ItemData (or null) per slot and which slot is selected. items = null hides the hotbar.
+    /// <summary>locked = put away while both hands carry something heavy (shown faded, nothing selected).</summary>
+    public static void SetHotbar(ItemData[] items, int selected, bool locked = false)
+    {
+        if (instance == null) return;
+        bool switched = items != null && instance.hotbarItems != null && selected != instance.hotbarSelected;
+        instance.hotbarItems = items;
+        instance.hotbarSelected = selected;
+        instance.hotbarLocked = locked;
+        instance.ShowHotbar();
+        // Switching to a slot with something in it: say what it is for a moment.
+        if (switched && selected >= 0 && selected < items.Length && items[selected] != null) ShowToast(items[selected].displayName);
+    }
+
+    // A short message above the hotbar for a couple of seconds (the name of an item you picked up or switched to).
+    public static void ShowToast(string text)
+    {
+        if (instance == null || string.IsNullOrEmpty(text)) return;
+        instance.toastText = text;
+        instance.toastUntil = Time.time + ToastSeconds;
+        if (instance.toast != null) { instance.toast.text = text; instance.toast.AddToClassList("show"); }
+    }
+
+    private void Update()
+    {
+        if (toast != null && toastUntil > 0f && Time.time > toastUntil)
+        {
+            toastUntil = 0f;
+            toast.RemoveFromClassList("show");   // fades out (USS transition)
+        }
+    }
+
+    private void ShowHotbar()
+    {
+        if (hotbar == null) return;
+        hotbar.style.display = hotbarItems == null ? DisplayStyle.None : DisplayStyle.Flex;
+        if (hotbarItems == null) return;
+        hotbar.EnableInClassList("locked", hotbarLocked);
+        for (int i = 0; i < Slots; i++)
+        {
+            ItemData item = i < hotbarItems.Length ? hotbarItems[i] : null;
+            slotRoots[i].EnableInClassList("selected", i == hotbarSelected);
+            bool hasIcon = item != null && item.icon != null;
+            slotIcons[i].style.backgroundImage = hasIcon ? new StyleBackground(item.icon) : new StyleBackground(StyleKeyword.None);
+            slotNames[i].text = item != null && !hasIcon ? item.displayName : "";   // no icon yet: show the name instead
+        }
     }
 
     private void ShowPrompt()
@@ -94,6 +155,17 @@ public class GameHud : MonoBehaviour
         gaugeSpeed = root.Q<Label>("gauge-speed");
         ShowPrompt();
         ShowGauge();
+
+        hotbar = root.Q<VisualElement>("hotbar");
+        for (int i = 0; i < Slots; i++)
+        {
+            slotRoots[i] = root.Q<VisualElement>($"slot-{i}");
+            slotIcons[i] = root.Q<VisualElement>($"slot-icon-{i}");
+            slotNames[i] = root.Q<Label>($"slot-name-{i}");
+        }
+        toast = root.Q<Label>("toast");
+        ShowHotbar();
+        if (toastUntil > Time.time && toast != null) { toast.text = toastText; toast.AddToClassList("show"); }
     }
 
     private void Refresh()

@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1187003598522414472}
   m_Layer: 0
-  m_Name: ViewSocket
+  m_Name: ViewModel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -178,6 +178,9 @@ GameObject:
   - component: {fileID: 7478149571803321252}
   - component: {fileID: 401587739208412654}
   - component: {fileID: -5499297524883408951}
+  - component: {fileID: -5036786209488409142}
+  - component: {fileID: 2842664397531331519}
+  - component: {fileID: 1661948165424798256}
   m_Layer: 3
   m_Name: Base Player
   m_TagString: Untagged
@@ -498,6 +501,73 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   look: {fileID: 8353262685541334553}
   nameTag: {fileID: 401587739208412654}
+--- !u!114 &-5036786209488409142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6605224599093577351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04761b1f26d99b7498aac8cf0bb7ec74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerInventory
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 8192566354860284824}
+  _networkObjectCache: {fileID: 0}
+  movement: {fileID: 5283259194278142133}
+  keeper: {fileID: 7478149571803321252}
+  viewModel: {fileID: 1187003598522414472}
+  hands: {fileID: 2842664397531331519}
+  tapTime: 0.25
+  fullThrowTime: 1
+  maxThrowSpeed: 11
+  dropDistance: 0.7
+  pickupRange: 4
+  viewOffset: {x: 0.28, y: -0.25, z: 0.55}
+--- !u!114 &2842664397531331519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6605224599093577351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03a27e16fe3a2854c8ae2aab918e5203, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FirstPersonHands
+  movement: {fileID: 5283259194278142133}
+  keeper: {fileID: 7478149571803321252}
+  inventory: {fileID: -5036786209488409142}
+  viewModel: {fileID: 1187003598522414472}
+  shoulderOffset: {x: 0, y: -0.02, z: 0.05}
+  elbowDirection: {x: 0.6, y: -0.8, z: -0.3}
+  forearmTwist: 0.5
+  drawScale: 0.4
+  viewMotion: 1
+  raiseTime: 0.25
+--- !u!114 &1661948165424798256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6605224599093577351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3efc7a4d03ab45b4c8d91e1dd7212c37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeeperHold
+  keeper: {fileID: 7478149571803321252}
+  inventory: {fileID: -5036786209488409142}
+  carryPosition: {x: 0.18, y: -0.4, z: 0.28}
+  carryRotation: {x: 0, y: 0, z: 0}
+  elbowDirection: {x: 0.5, y: -0.6, z: -0.6}
+  followLook: 0.35
+  forearmTwist: 0.5
+  blendTime: 0.2
 --- !u!1 &7242742394113443571
 GameObject:
   m_ObjectHideFlags: 0
@@ -628,7 +698,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: 0.03
   far clip plane: 1000
   field of view: 60
   orthographic: 0

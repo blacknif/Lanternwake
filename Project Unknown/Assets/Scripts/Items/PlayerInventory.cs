@@ -1,0 +1,396 @@
+// Lanternwake - PlayerInventory
+// Your 3-slot hotbar plus one heavy item carried in both hands. The host owns it all (synced, so everyone agrees and
+// saves can store it later); your PC only asks: E picks up (via WorldItem), 1/2/3 or the scroll wheel switch slots,
+// G drops (tap) or throws (hold), left mouse uses the item (ring the bell, light the lantern).
+// The item you hold shows in your view (you) and in your Keeper's hands (everyone else).
+using FishNet.Connection;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+
+/// <summary>One hotbar slot: which item ("" = empty) and whether it's switched on (a lantern's light).</summary>
+public struct ItemSlot
+{
+    public string Id;
+    public bool On;
+}
+
+public class PlayerInventory : NetworkBehaviour
+{
+    public const int SlotCount = 3;
+
+    [Tooltip("Player (PlayerMovement): UI mode (Esc) blocks the keys; your speed is added to throws.")]
+    [SerializeField] private PlayerMovement movement;
+    [Tooltip("Player (KeeperAnimator): its hand sockets are where crewmates see your item.")]
+    [SerializeField] private KeeperAnimator keeper;
+    [Tooltip("Player/OwnerObjects/Camera/ViewModel: where YOU see your item if your first-person hands are missing.")]
+    [SerializeField] private Transform viewModel;
+    [Tooltip("Player (FirstPersonHands): your own view puts the item in these hands. Found by itself if left empty.")]
+    [SerializeField] private FirstPersonHands hands;
+    [Tooltip("Player (KeeperHold): heavy items sit on its carry point. Found by itself if left empty.")]
+    [SerializeField] private KeeperHold hold;
+
+    [Header("Dropping and throwing")]
+    [Tooltip("Tap G shorter than this (s) = put it down; hold longer = throw.")]
+    [SerializeField] private float tapTime = 0.25f;
+    [Tooltip("Holding G this long (s) gives the strongest throw.")]
+    [SerializeField] private float fullThrowTime = 1f;
+    [Tooltip("Speed of the strongest throw (m/s).")]
+    [SerializeField] private float maxThrowSpeed = 11f;
+    [Tooltip("Heavy items are tossed this share of a normal throw.")]
+    [SerializeField, Range(0f, 1f)] private float heavyThrowShare = 0.5f;
+    [Tooltip("How far in front of your eyes a dropped item appears (m).")]
+    [SerializeField] private float dropDistance = 0.7f;
+    [Tooltip("Host check: how far away you may be from an item you pick up (m). A bit more than your reach, for lag.")]
+    [SerializeField] private float pickupRange = 4f;
+    [Tooltip("Host check: the bell can't be rung faster than this (s between rings).")]
+    [SerializeField] private float ringCooldown = 0.35f;
+
+    [Header("Your own view without hands (fallback)")]
+    [Tooltip("Where the held item floats in your view if the first-person hands couldn't be built: right, up, forward (m).")]
+    [SerializeField] private Vector3 viewOffset = new Vector3(0.28f, -0.25f, 0.55f);
+
+    private readonly SyncList<ItemSlot> slots = new SyncList<ItemSlot>();
+    private readonly SyncVar<int> selected = new SyncVar<int>(0);
+    private readonly SyncVar<string> carried = new SyncVar<string>("");   // a heavy item in both hands ("" = none)
+
+    private GameObject handVisual;   // in the Keeper's hands: what crewmates see (on your own PC it only casts your shadow)
+    private GameObject viewVisual;   // your own view (owner only)
+    private string shownId = "";
+    private float throwHeldSince = -1f, lastUseTime = -100f, lastRingServer = -100f;
+    private AudioSource sound;
+    private Camera view;
+    private int dropMask;
+
+    /// <summary>True while at least one hotbar slot is empty.</summary>
+    public bool HasFreeSlot => FreeSlot() >= 0;
+    public int Selected => selected.Value;
+    public string SlotItem(int i) => i >= 0 && i < slots.Count ? slots[i].Id ?? "" : "";
+    /// <summary>Carrying a heavy item in both hands (the hotbar is put away meanwhile).</summary>
+    public bool CarryingHeavy => !string.IsNullOrEmpty(carried.Value);
+    /// <summary>The item in your hands: the heavy one if carrying, else the selected slot's (null = empty). Same on every PC.</summary>
+    public ItemData HeldItem => ItemData.Find(CarryingHeavy ? carried.Value : SlotItem(selected.Value));
+    /// <summary>The held item is switched on (a lit lantern).</summary>
+    public bool HeldOn => !CarryingHeavy && selected.Value < slots.Count && slots[selected.Value].On;
+    /// <summary>Owner only: 0 = not throwing (or still a tap), up to 1 = holding G for the strongest throw.</summary>
+    public float ThrowCharge => throwHeldSince < 0f ? 0f
+        : Mathf.Clamp01((Time.time - throwHeldSince - tapTime) / Mathf.Max(0.01f, fullThrowTime - tapTime));
+    /// <summary>Seconds since this player last used their item (the bell swing plays off this, on every PC).</summary>
+    public float UseAge => Time.time - lastUseTime;
+    /// <summary>The held item is put away right now (same on every PC): small items while swimming or climbing; a heavy
+    /// one only on the ladder — you swim holding on to it, and it's back in your arms once you're aboard.</summary>
+    public bool IsPutAway
+    {
+        get
+        {
+            if (keeper == null) return false;
+            ItemData held = HeldItem;
+            return held != null && held.heavy ? keeper.OnLadder : keeper.HandsBusy;
+        }
+    }
+
+    /// <summary>Why this item can't be picked up right now ("Hands full" / "Hotbar full"), or null if it can.</summary>
+    public string PickupBlocked(ItemData item)
+    {
+        if (CarryingHeavy) return "Hands full";
+        if (item != null && item.heavy) return null;   // heavy items don't need a hotbar slot
+        return HasFreeSlot ? null : "Hotbar full";
+    }
+
+    /// <summary>The bell's swing in the hand (degrees) this long after ringing: a quick flick that dies away.</summary>
+    public static float BellSwing(float age) => age < 0f || age > 0.9f ? 0f : 40f * Mathf.Sin(age * Mathf.PI * 3f) * Mathf.Exp(-age * 5f);
+
+    private void Awake()
+    {
+        if (hands == null) hands = GetComponent<FirstPersonHands>();
+        if (hold == null) hold = GetComponent<KeeperHold>();
+        slots.OnChange += (_, _, _, _, _) => ShowHud();
+        selected.OnChange += (_, _, _) => ShowHud();
+        carried.OnChange += (_, _, _) => ShowHud();
+        dropMask = ~LayerMask.GetMask("Player");   // a dropped item must not stop at your own capsule
+    }
+
+    public override void OnStartServer()
+    {
+        base.OnStartServer();
+        while (slots.Count < SlotCount) slots.Add(new ItemSlot { Id = "" });
+    }
+
+    public override void OnStartClient()
+    {
+        base.OnStartClient();
+        if (!base.IsOwner) return;
+        view = GetComponentInChildren<Camera>(true);   // Player/OwnerObjects/Camera
+        ShowHud();
+    }
+
+    public override void OnStopClient()
+    {
+        base.OnStopClient();
+        if (base.IsOwner) GameHud.SetHotbar(null, -1);
+    }
+
+    private void Update()
+    {
+        RefreshHeldVisual();   // every PC: show the held item in the right place (cheap when nothing changed)
+        if (base.IsOwner) ReadInput();
+    }
+
+    // ============ Your keys (owner only) ============
+    private void ReadInput()
+    {
+        Keyboard kb = Keyboard.current;
+        Mouse mouse = Mouse.current;
+        if (kb == null || mouse == null) return;
+
+        if (movement != null && movement.InUIMode) { throwHeldSince = -1f; return; }
+
+        if (!CarryingHeavy)   // the hotbar is put away while both hands are full
+        {
+            if (kb.digit1Key.wasPressedThisFrame) Select(0);
+            else if (kb.digit2Key.wasPressedThisFrame) Select(1);
+            else if (kb.digit3Key.wasPressedThisFrame) Select(2);
+
+            float scroll = mouse.scroll.ReadValue().y;
+            if (scroll > 0.01f) Select((selected.Value + SlotCount - 1) % SlotCount);   // wheel up = previous slot
+            else if (scroll < -0.01f) Select((selected.Value + 1) % SlotCount);
+        }
+
+        // G: tap = put down, hold = throw (stronger the longer, up to fullThrowTime).
+        if (kb.gKey.wasPressedThisFrame) throwHeldSince = Time.time;
+        if (kb.gKey.wasReleasedThisFrame && throwHeldSince >= 0f)
+        {
+            float held = Time.time - throwHeldSince;
+            throwHeldSince = -1f;
+            if (HeldItem != null)
+            {
+                float strength = held < tapTime ? 0f : Mathf.Clamp01((held - tapTime) / Mathf.Max(0.01f, fullThrowTime - tapTime));
+                DropServerRpc(strength, Aim(), movement != null ? movement.Velocity : Vector3.zero);
+            }
+        }
+
+        // Left mouse: use it. The bell swings and rings on your PC straight away; the host tells everyone else.
+        ItemData item = HeldItem;
+        bool handsFree = keeper == null || !keeper.HandsBusy;   // not while swimming or climbing (it's put away)
+        if (mouse.leftButton.wasPressedThisFrame && item != null && item.use != ItemUse.None && !CarryingHeavy && handsFree)
+        {
+            if (item.use == ItemUse.Ring)
+            {
+                if (UseAge < ringCooldown) return;
+                PlayUse(item);
+            }
+            UseServerRpc();
+        }
+    }
+
+    private Vector3 Aim() => view != null ? view.transform.forward : transform.forward;
+
+    private void Select(int slot)
+    {
+        if (slot != selected.Value) SelectServerRpc(slot);
+    }
+
+    /// <summary>Called by WorldItem when you press E on it.</summary>
+    public void RequestPickup(WorldItem item)
+    {
+        if (item != null && PickupBlocked(item.Data) == null) PickupServerRpc(item.NetworkObject);
+    }
+
+    // ============ Host ============
+    [ServerRpc]
+    private void SelectServerRpc(int slot)
+    {
+        if (slot >= 0 && slot < SlotCount && !CarryingHeavy) selected.Value = slot;
+    }
+
+    [ServerRpc]
+    private void PickupServerRpc(NetworkObject itemObject)
+    {
+        if (itemObject == null || !itemObject.TryGetComponent(out WorldItem item) || item.Data == null) return;
+        if (Vector3.Distance(item.transform.position, transform.position) > pickupRange) return;   // too far: refuse
+        if (PickupBlocked(item.Data) != null) return;                                               // hands / hotbar full
+        int slot = item.Data.heavy ? -1 : FreeSlot();
+        if (!item.TryTake()) return;                                                                 // someone was quicker
+        string id = item.Data.Id;
+        if (item.Data.heavy) carried.Value = id;
+        else slots[slot] = new ItemSlot { Id = id, On = item.Lit };   // a lit lantern stays lit
+        base.ServerManager.Despawn(itemObject);   // gone from the world for everyone (a scene item is just switched off)
+        PickedUpTargetRpc(base.Owner, id);
+    }
+
+    // strength 0 = put down in front of you; 1 = the strongest throw. aim = where your camera looks.
+    [ServerRpc]
+    private void DropServerRpc(float strength, Vector3 aim, Vector3 ownVelocity)
+    {
+        bool heavy = CarryingHeavy;
+        int slot = selected.Value;
+        ItemData data = ItemData.Find(heavy ? carried.Value : SlotItem(slot));
+        if (data == null || data.worldPrefab == null) return;
+        bool on = !heavy && slots[slot].On;
+
+        aim = aim.sqrMagnitude > 0.01f ? aim.normalized : transform.forward;
+        Vector3 flat = Vector3.ProjectOnPlane(aim, Vector3.up);
+        if (flat.sqrMagnitude < 0.001f) flat = transform.forward;
+        flat.Normalize();
+        // Small items appear in front of your eyes; a heavy one in front of your chest, straight ahead (not in the floor).
+        Vector3 from = transform.position + Vector3.up * (heavy ? 0.9f : 1.35f);
+        Vector3 dir = heavy ? flat : aim;
+        float reach = heavy ? dropDistance + 0.15f : dropDistance;
+        // Never put it inside a wall: stop short of anything right in front of you.
+        float distance = reach;
+        if (Physics.Raycast(from, dir, out RaycastHit hit, reach + 0.25f, dropMask, QueryTriggerInteraction.Ignore))
+            distance = Mathf.Max(0.05f, hit.distance - 0.25f);
+        Vector3 at = from + dir * distance;
+
+        GameObject go = Instantiate(data.worldPrefab, at, Quaternion.LookRotation(flat));
+        base.ServerManager.Spawn(go);
+
+        // Keep the motion you (and the boat under you) had, plus the throw.
+        Vector3 motion = Vector3.ClampMagnitude(ownVelocity, 10f);
+        Rigidbody boat = transform.parent != null ? transform.parent.GetComponentInParent<Rigidbody>() : null;
+        if (boat != null) motion += boat.GetPointVelocity(at);
+        float speed = maxThrowSpeed * strength * (heavy ? heavyThrowShare : 1f);
+        Vector3 throwVelocity = strength > 0f ? (aim + Vector3.up * 0.15f).normalized * speed : Vector3.zero;
+        if (go.TryGetComponent(out WorldItem dropped))
+        {
+            dropped.Launch(motion + throwVelocity);
+            dropped.SetLit(on);
+        }
+
+        if (heavy) carried.Value = "";
+        else slots[slot] = new ItemSlot { Id = "" };
+    }
+
+    [ServerRpc]
+    private void UseServerRpc()
+    {
+        if (CarryingHeavy || (keeper != null && keeper.HandsBusy)) return;
+        int slot = selected.Value;
+        ItemData data = ItemData.Find(SlotItem(slot));
+        if (data == null) return;
+        if (data.use == ItemUse.Light)
+        {
+            slots[slot] = new ItemSlot { Id = data.Id, On = !slots[slot].On };   // synced: everyone sees the light change
+        }
+        else if (data.use == ItemUse.Ring && Time.time - lastRingServer >= ringCooldown)
+        {
+            lastRingServer = Time.time;
+            RingObserversRpc();
+        }
+    }
+
+    [ObserversRpc(ExcludeOwner = true)]   // the ringer already heard it the moment they clicked
+    private void RingObserversRpc()
+    {
+        ItemData data = HeldItem;
+        if (data != null && data.use == ItemUse.Ring) PlayUse(data);
+    }
+
+    private int FreeSlot()
+    {
+        if (slots.Count < SlotCount) return -1;                                         // not set up by the host yet
+        if (string.IsNullOrEmpty(slots[selected.Value].Id)) return selected.Value;   // the slot you're on, if it's empty
+        for (int i = 0; i < SlotCount; i++) if (string.IsNullOrEmpty(slots[i].Id)) return i;
+        return -1;
+    }
+
+    [TargetRpc]
+    private void PickedUpTargetRpc(NetworkConnection conn, string id)
+    {
+        ItemData data = ItemData.Find(id);
+        if (data != null) GameHud.ShowToast(data.displayName);   // just its name: values come with the shop (week 6)
+    }
+
+    // ============ What everyone sees and hears ============
+    // Swing (FirstPersonHands / KeeperHold read UseAge) and ring at this player's hand.
+    private void PlayUse(ItemData data)
+    {
+        lastUseTime = Time.time;
+        if (sound == null)
+        {
+            Transform at = keeper != null && keeper.RightHandSocket != null ? keeper.RightHandSocket : transform;
+            sound = new GameObject("ItemSound").AddComponent<AudioSource>();
+            sound.transform.SetParent(at, false);
+            sound.playOnAwake = false;
+            sound.spatialBlend = 1f;                       // 3D: louder the closer you are
+            sound.rolloffMode = AudioRolloffMode.Linear;   // fades out completely at Sound Range
+            sound.minDistance = 3f;
+            sound.dopplerLevel = 0f;
+        }
+        sound.maxDistance = Mathf.Max(sound.minDistance + 1f, data.soundRange);
+        sound.pitch = Random.Range(0.97f, 1.03f);          // no two rings quite the same
+        sound.PlayOneShot(data.useSound != null ? data.useSound : BellSound.Clip);
+    }
+
+    private void ShowHud()
+    {
+        if (!base.IsOwner) return;
+        var items = new ItemData[SlotCount];
+        for (int i = 0; i < SlotCount; i++) items[i] = ItemData.Find(SlotItem(i));
+        GameHud.SetHotbar(items, CarryingHeavy ? -1 : selected.Value, locked: CarryingHeavy);
+    }
+
+    // The held item, on every PC: in your Keeper's hands (crewmates see it; on your own PC it only casts a shadow), and
+    // on your own PC also in your first-person hands. Placed every frame from the ItemData, so changing an item's
+    // numbers during Play shows straight away.
+    private void RefreshHeldVisual()
+    {
+        string id = CarryingHeavy ? carried.Value : SlotItem(selected.Value);
+        if (id != shownId)
+        {
+            if (handVisual != null) Destroy(handVisual);
+            if (viewVisual != null) Destroy(viewVisual);
+            handVisual = viewVisual = null;
+            shownId = id;
+        }
+        ItemData data = ItemData.Find(id);
+        if (data == null || data.heldModel == null) return;
+        bool mine = base.IsOwner, on = HeldOn;
+        bool busy = IsPutAway;   // swimming / on the ladder (a heavy item: only on the ladder)
+
+        // A heavy item rests on KeeperHold's carry point between both hands; anything else hangs in the right fist.
+        Transform socket = data.heavy ? (hold != null ? hold.CarryAnchor : null)
+                                      : keeper != null ? keeper.RightHandSocket : null;   // made in KeeperAnimator.Start
+        if (handVisual == null && socket != null)
+            handVisual = MakeVisual(data, socket, mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On);
+        if (handVisual != null)
+        {
+            Place(handVisual.transform, data, data.holdPosition, data.holdRotation, 1f);
+            if (handVisual.activeSelf == busy) handVisual.SetActive(!busy);
+            ItemGlow.Apply(handVisual, data, on, withLight: true, withFlame: !mine);   // this real-size copy lights the world
+        }
+
+        if (!mine) return;
+        Transform grip = hands != null ? (data.heavy ? hands.CarryPoint : hands.RightGrip) : null;   // null until built
+        Transform parent = grip != null ? grip : viewModel;
+        if (parent == null) return;
+        if (viewVisual == null) viewVisual = MakeVisual(data, parent, ShadowCastingMode.Off);   // your body's shadow is enough
+        if (viewVisual.transform.parent != parent) viewVisual.transform.SetParent(parent, false);
+        if (grip != null) Place(viewVisual.transform, data, data.holdPosition, data.holdRotation, data.viewScale);
+        else
+        {
+            Place(viewVisual.transform, data, viewOffset, Vector3.zero, data.viewScale);
+            if (viewVisual.activeSelf == busy) viewVisual.SetActive(!busy);
+        }
+        ItemGlow.Apply(viewVisual, data, on, withLight: false, withFlame: true);
+    }
+
+    private static GameObject MakeVisual(ItemData data, Transform parent, ShadowCastingMode shadows)
+    {
+        GameObject visual = Instantiate(data.heldModel, parent);
+        foreach (Collider c in visual.GetComponentsInChildren<Collider>(true)) Destroy(c);   // looks only
+        foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = shadows;
+        return visual;
+    }
+
+    // On top of the model's own turn and size (an imported model's root can carry them).
+    private static void Place(Transform t, ItemData data, Vector3 position, Vector3 rotation, float scale)
+    {
+        Transform model = data.heldModel.transform;
+        t.localPosition = position;
+        t.localRotation = Quaternion.Euler(rotation) * model.localRotation;
+        t.localScale = model.localScale * scale;
+    }
+}

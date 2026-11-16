@@ -18,7 +18,31 @@ public class BoatDeck : MonoBehaviour
 
     public Vector3 RespawnPosition => transform.TransformPoint(respawnLocalPosition);
 
-    private void Awake() => ParentTarget = GetComponent<NetworkBehaviour>();
+    /// <summary>The boat's Rigidbody (host: real physics; guests: moved by its NetworkTransform).</summary>
+    public Rigidbody Body { get; private set; }
+
+    private readonly List<Collider> hull = new List<Collider>();
+
+    /// <summary>The boat's own solid colliders — not riders' capsules or cargo stuck to the deck (those have their own bodies).</summary>
+    public IReadOnlyList<Collider> HullColliders
+    {
+        get
+        {
+            if (hull.Count == 0)
+                foreach (Collider c in GetComponentsInChildren<Collider>(true))
+                    if (!c.isTrigger && c.attachedRigidbody == Body) hull.Add(c);
+            return hull;
+        }
+    }
+
+    /// <summary>How fast the deck is moving at this point (m/s).</summary>
+    public Vector3 PointVelocity(Vector3 worldPoint) => Body != null ? Body.GetPointVelocity(worldPoint) : Vector3.zero;
+
+    private void Awake()
+    {
+        ParentTarget = GetComponent<NetworkBehaviour>();
+        Body = GetComponent<Rigidbody>();
+    }
     private void OnEnable() => all.Add(this);
     private void OnDisable() => all.Remove(this);
 

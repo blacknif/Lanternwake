@@ -21,6 +21,28 @@
                 <ui:Label name="gauge-help" text="W / S  speed    A / D  steer    E  let go" class="hud-gauge-help" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- Loot pop-up ("+ Bell · 5 Sea Glass") and item names when switching slots -->
+        <ui:VisualElement name="toast-row" class="hud-toast-row" picking-mode="Ignore">
+            <ui:Label name="toast" class="hud-toast" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <!-- Hotbar: 3 slots (keys 1-3 / scroll). Icons are set by GameHud; the name shows when an item has no icon. -->
+        <ui:VisualElement name="hotbar" class="hud-hotbar-row" picking-mode="Ignore">
+            <ui:VisualElement name="slot-0" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="slot-icon-0" class="hud-slot-icon" picking-mode="Ignore" />
+                <ui:Label name="slot-name-0" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:Label text="1" class="hud-slot-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slot-1" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="slot-icon-1" class="hud-slot-icon" picking-mode="Ignore" />
+                <ui:Label name="slot-name-1" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:Label text="2" class="hud-slot-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slot-2" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="slot-icon-2" class="hud-slot-icon" picking-mode="Ignore" />
+                <ui:Label name="slot-name-2" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:Label text="3" class="hud-slot-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:Label name="hud-version" class="version" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

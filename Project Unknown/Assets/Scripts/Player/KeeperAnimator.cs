@@ -40,9 +40,22 @@ public class KeeperAnimator : MonoBehaviour
     private const float WalkClipSpeed = 1.33f;   // m/s: from here up the walk/run clips are fully playing (see KeeperAnimationSetup)
     private Transform leftUpperArm, rightUpperArm, spine, chest, neck, head;
 
-    /// <summary>Empty points in the middle of each palm that move with the Keeper's real hands. Held items go here (week 4).</summary>
+    /// <summary>The middle of each closed fist, moving with the Keeper's real hands: held items hang here. Y = out of the
+    /// thumb side (along the handle), Z = where the fingers point (see ArmRig.Grip).</summary>
     public Transform RightHandSocket { get; private set; }
     public Transform LeftHandSocket { get; private set; }
+    /// <summary>Player/Body/Keeper's Animator.</summary>
+    public Animator Animator => animator;
+    /// <summary>The Keeper's T-pose, for arm posing (KeeperHold, FirstPersonHands).</summary>
+    public KeeperRestPose RestPose { get; private set; }
+    /// <summary>Swimming or on the ladder (synced, so true on every PC): the hands can't hold an item.</summary>
+    public bool HandsBusy => animator != null && (animator.GetBool(ClimbingId) || animator.GetBool(SwimmingId));
+    /// <summary>Swimming (synced).</summary>
+    public bool IsSwimming => animator != null && animator.GetBool(SwimmingId);
+    /// <summary>Hands on the ladder rungs (synced).</summary>
+    public bool OnLadder => animator != null && animator.GetBool(ClimbingId);
+    /// <summary>The synced up/down look (degrees, + = down).</summary>
+    public float LookPitch => animator != null ? animator.GetFloat(LookPitchId) : 0f;
     private int lastStateHash, lastNextHash;
     private bool lastGrounded = true;
     private static readonly string[] StateNames = { "Locomotion", "Jump", "Fall", "Swim", "Climb" };
@@ -66,22 +79,11 @@ public class KeeperAnimator : MonoBehaviour
             chest = animator.GetBoneTransform(HumanBodyBones.Chest);
             neck = animator.GetBoneTransform(HumanBodyBones.Neck);
             head = animator.GetBoneTransform(HumanBodyBones.Head);
-            RightHandSocket = MakeHandSocket("RightHandSocket", HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal);
-            LeftHandSocket = MakeHandSocket("LeftHandSocket", HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal);
+            // Children of the hand bones, in the middle of the fist. On every PC, so everyone sees an item in your hand.
+            RestPose = new KeeperRestPose(animator);
+            RightHandSocket = ArmRig.MakeGrip(animator, true, RestPose, "RightHandSocket");
+            LeftHandSocket = ArmRig.MakeGrip(animator, false, RestPose, "LeftHandSocket");
         }
-    }
-
-    // A child of the hand bone, halfway to the middle finger's base = the centre of the palm. On every PC, so everyone
-    // sees an item in your hand. Week 4 lines each item's grip up with it.
-    private Transform MakeHandSocket(string socketName, HumanBodyBones hand, HumanBodyBones middleFinger)
-    {
-        Transform handBone = animator.GetBoneTransform(hand);
-        if (handBone == null) return null;
-        var socket = new GameObject(socketName).transform;
-        socket.SetParent(handBone, false);
-        Transform finger = animator.GetBoneTransform(middleFinger);
-        if (finger != null) socket.position = (handBone.position + finger.position) * 0.5f;
-        return socket;
     }
 
     // After the Animator has posed the Keeper this frame. Every PC does this to its own copy (purely visual), and the

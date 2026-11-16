@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2098a010f66a75e40ba23a1779f0d3b0, type: 3}
+  m_Name: Lantern
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  displayName: Lantern
+  icon: {fileID: 2800000, guid: a4f30c9760b16ca4fbd13883906b8cb3, type: 3}
+  seaGlassValue: 8
+  heavy: 0
+  use: 2
+  worldPrefab: {fileID: 2930978228340773042, guid: 1acfed77ae1929b458170d674f6425f3, type: 3}
+  heldModel: {fileID: 745122306657975804, guid: 8fc860f5851d3fb4e804e34bd1aead04, type: 3}
+  handPosition: {x: 0.24, y: 0.04, z: 0.44}
+  handRotation: {x: 0, y: 0, z: 0}
+  viewScale: 0.8
+  holdPosition: {x: 0, y: 0.025, z: 0}
+  holdRotation: {x: 0, y: 0, z: 0}
+  grip: 0.85
+  gripOffset: {x: 0.25, y: 0, z: 0}
+  useSound: {fileID: 0}
+  soundRange: 40
+  lightOffset: {x: 0, y: -0.2, z: 0}
+  lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+  lightRange: 10
+  lightIntensity: 2.5
+  flameMaterial: {fileID: 2100000, guid: 0a7e05c2ed886ec40a21977d2fe55c15, type: 2}

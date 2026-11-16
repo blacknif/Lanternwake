@@ -1,0 +1,113 @@
+// Lanternwake - KeeperHold
+// How everyone sees you hold an item: the Keeper's right arm carries it in front of the body (the legs keep walking),
+// fingers closed round the handle, tilting a little with where you look; a heavy item (crate) is held low in front with
+// both hands on its sides. Runs on every PC from state that is already synced (your held item + the Keeper's
+// animation), so nothing extra goes over the network. On your own PC it shapes your shadow. Lets go while swimming or
+// climbing. The bell's swing plays off PlayerInventory.UseAge.
+using UnityEngine;
+
+// After KeeperAnimator (-50: animation + look bend) and before UniVRM (0: the sleeve/hair physics follow the arm).
+[DefaultExecutionOrder(-40)]
+public class KeeperHold : MonoBehaviour
+{
+    [Tooltip("Player (KeeperAnimator): the Keeper to pose.")]
+    [SerializeField] private KeeperAnimator keeper;
+    [Tooltip("Player (PlayerInventory): what this player is holding.")]
+    [SerializeField] private PlayerInventory inventory;
+
+    [Header("Carry pose (tune during Play, watching from Player 2)")]
+    [Tooltip("Where the right fist is, from the Keeper's head (m: right, up, forward).")]
+    [SerializeField] private Vector3 carryPosition = new Vector3(0.18f, -0.4f, 0.28f);
+    [Tooltip("Turn of the fist (degrees), before the item's own Hand Rotation. 0,0,0 = upright, knuckles forward.")]
+    [SerializeField] private Vector3 carryRotation = Vector3.zero;
+    [Tooltip("Which way the elbow points, from the shoulder (right, up, forward). The left arm uses the mirror.")]
+    [SerializeField] private Vector3 elbowDirection = new Vector3(0.5f, -0.6f, -0.6f);
+    [Tooltip("How much of the player's up/down look the carried item follows (0 = none, 1 = all).")]
+    [SerializeField, Range(0f, 1f)] private float followLook = 0.35f;
+    [Tooltip("Share of the hand's turn the forearm takes (0–1).")]
+    [SerializeField, Range(0f, 1f)] private float forearmTwist = 0.5f;
+    [Tooltip("Seconds for the arm to move into / out of the carry pose.")]
+    [SerializeField] private float blendTime = 0.2f;
+
+    [Header("Heavy items (both hands)")]
+    [Tooltip("Where the middle of a heavy item is, from the Keeper's head (m: right, up, forward).")]
+    [SerializeField] private Vector3 heavyCarryPosition = new Vector3(0f, -0.42f, 0.3f);
+    [Tooltip("How much of the up/down look a heavy item follows (0–1).")]
+    [SerializeField, Range(0f, 1f)] private float heavyFollowLook = 0.15f;
+    [Tooltip("Which way the elbows point while carrying (right arm; the left uses the mirror).")]
+    [SerializeField] private Vector3 heavyElbowDirection = new Vector3(0.7f, -0.6f, -0.3f);
+    [Tooltip("Swimming with a heavy item: where it floats, from the Keeper's head (m) — out in front at the waterline.")]
+    [SerializeField] private Vector3 swimCarryPosition = new Vector3(0f, -0.2f, 0.5f);
+
+    /// <summary>Where a heavy item sits, between both hands (moved every frame). PlayerInventory puts the crate here.</summary>
+    public Transform CarryAnchor { get; private set; }
+
+    private ArmRig right, left;
+    private Transform head;
+    private ItemData lastItem;
+    private float weight;
+
+    private void Reset()
+    {
+        keeper = GetComponent<KeeperAnimator>();
+        inventory = GetComponent<PlayerInventory>();
+    }
+
+    private void Awake()
+    {
+        if (keeper == null) keeper = GetComponent<KeeperAnimator>();
+        if (inventory == null) inventory = GetComponent<PlayerInventory>();
+    }
+
+    private void LateUpdate()
+    {
+        if (keeper == null || inventory == null) return;
+        if (right == null && !TryBuild()) return;
+
+        ItemData item = inventory.HeldItem;
+        if (item != null && item != lastItem)
+        {
+            if (lastItem != null && lastItem.heavy != item.heavy) weight = 0f;   // one hand ↔ two hands: start the pose afresh
+            lastItem = item;                                                     // kept while the arms let go
+        }
+        bool holding = item != null && !inventory.IsPutAway;
+        weight = Mathf.MoveTowards(weight, holding ? 1f : 0f, Time.deltaTime / Mathf.Max(0.01f, blendTime));
+        if (weight <= 0f || lastItem == null) return;
+
+        Transform body = keeper.Animator.transform;
+        if (lastItem.heavy && left != null)
+        {
+            bool swimming = keeper.IsSwimming;   // hanging on to it in the water: out in front, level
+            Quaternion frame = body.rotation * Quaternion.Euler(swimming ? 0f : keeper.LookPitch * heavyFollowLook, 0f, 0f);
+            CarryAnchor.SetPositionAndRotation(head.position + frame * (swimming ? swimCarryPosition : heavyCarryPosition), frame);
+            Vector3 g = lastItem.gripOffset;
+            Vector3 mirrored = new Vector3(-heavyElbowDirection.x, heavyElbowDirection.y, heavyElbowDirection.z);
+            right.Solve(CarryAnchor.TransformPoint(g), frame, right.Upper.position + body.rotation * heavyElbowDirection, weight, forearmTwist);
+            left.Solve(CarryAnchor.TransformPoint(new Vector3(-g.x, g.y, g.z)), frame, left.Upper.position + body.rotation * mirrored, weight, forearmTwist);
+            right.Curl(lastItem.grip * weight);
+            left.Curl(lastItem.grip * weight);
+            return;
+        }
+
+        Quaternion look = body.rotation * Quaternion.Euler(keeper.LookPitch * followLook, 0f, 0f);
+        Vector3 gripPos = head.position + look * carryPosition;
+        Quaternion gripRot = look * Quaternion.Euler(carryRotation) * Quaternion.Euler(lastItem.handRotation);
+        if (lastItem.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);
+        Vector3 pole = right.Upper.position + body.rotation * elbowDirection;
+        right.Solve(gripPos, gripRot, pole, weight, forearmTwist);
+        right.Curl(lastItem.grip * weight);
+    }
+
+    private bool TryBuild()
+    {
+        Animator animator = keeper.Animator;
+        if (animator == null || !animator.isHuman || keeper.RightHandSocket == null || keeper.RestPose == null) return false;
+        head = animator.GetBoneTransform(HumanBodyBones.Head);
+        if (head == null) return false;
+        right = ArmRig.Create(animator, true, keeper.RestPose, null, keeper.RightHandSocket);   // same grip point the item hangs on
+        left = ArmRig.Create(animator, false, keeper.RestPose, null, keeper.LeftHandSocket);
+        CarryAnchor = new GameObject("CarryAnchor").transform;
+        CarryAnchor.SetParent(animator.transform, false);
+        return right != null;
+    }
+}
