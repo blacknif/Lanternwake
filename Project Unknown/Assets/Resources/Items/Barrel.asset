@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2098a010f66a75e40ba23a1779f0d3b0, type: 3}
+  m_Name: Barrel
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  displayName: Barrel
+  icon: {fileID: 2800000, guid: 51dde0c0e0160294a8db3cb65ea739d9, type: 3}
+  seaGlassValue: 1
+  heavy: 1
+  use: 0
+  worldPrefab: {fileID: 3571400398534502181, guid: 72a93eaee396e9d4e9d7826d7c82bc52, type: 3}
+  heldModel: {fileID: 4747093793552258118, guid: 16e38a74470b2d04ead1fcff3fb28919, type: 3}
+  handPosition: {x: 0.22, y: -0.1, z: 0.42}
+  handRotation: {x: 0, y: 0, z: 0}
+  viewScale: 1
+  holdPosition: {x: 0, y: 0, z: 0}
+  holdRotation: {x: 0, y: 0, z: 0}
+  grip: 0.85
+  gripOffset: {x: 0.25, y: 0, z: 0}
+  useSound: {fileID: 0}
+  soundRange: 40
+  lightOffset: {x: 0, y: 0, z: 0}
+  lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+  lightRange: 10
+  lightIntensity: 2.5
+  flameMaterial: {fileID: 0}

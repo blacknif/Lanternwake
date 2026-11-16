@@ -1,6 +1,6 @@
 // Lanternwake - ItemTools
 // Editor menus that turn a model into a ready item in one click, so new loot needs no hand-built prefabs:
-//   Lanternwake → Items → Create Item From Selected Model   (the model you selected in the Project window)
+//   Lanternwake → Items → Create Item From Selected Model   (the model(s) you selected in the Project window)
 //   Lanternwake → Items → Create Test Items (Bell, Lantern, Crate)
 //   Lanternwake → Items → Make Item Icons                    (redraws every item's hotbar icon from its model)
 // Each item = ItemData (Assets/Resources/Items/<Name>.asset) + world prefab + held prefab (Assets/Prefabs/Items) + icon.
@@ -26,16 +26,22 @@ public static class ItemTools
     [MenuItem("Lanternwake/Items/Create Item From Selected Model")]
     private static void CreateFromSelection()
     {
-        var model = Selection.activeObject as GameObject;
-        if (model == null || !EditorUtility.IsPersistent(model))
+        // Several at once is fine (a whole batch of loot); an existing item keeps its ItemData (name, value, heavy,
+        // hold values) and only gets the new model.
+        GameObject[] models = Selection.gameObjects.Where(EditorUtility.IsPersistent).ToArray();
+        if (models.Length == 0)
         {
-            EditorUtility.DisplayDialog("Create item", "Select a model (FBX/GLB) or prefab in the Project window first.", "OK");
+            EditorUtility.DisplayDialog("Create item", "Select one or more models (FBX/GLB) or prefabs in the Project window first.", "OK");
             return;
         }
-        ItemData item = CreateItem(model, ObjectNames.NicifyVariableName(model.name).Replace(" ", ""), heavy: false);
-        MakeIcon(item);
+        ItemData item = null;
+        foreach (GameObject model in models)
+        {
+            item = CreateItem(model, ObjectNames.NicifyVariableName(model.name).Replace(" ", ""), heavy: false);
+            MakeIcon(item);
+            Debug.Log($"[ItemTools] Item '{item.name}' ready: {DataFolder}/{item.name}.asset — set its name, value and heavy flag there.", item);
+        }
         Selection.activeObject = item;
-        Debug.Log($"[ItemTools] Item '{item.name}' ready: {DataFolder}/{item.name}.asset — set its name, value and heavy flag there.");
     }
 
     [MenuItem("Lanternwake/Items/Create Test Items (Bell, Lantern, Crate)")]

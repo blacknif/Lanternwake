@@ -56,7 +56,8 @@ public class PlayerInteractor : NetworkBehaviour
         if (!Busy && !Movement.InUIMode)
         {
             Ray ray = new Ray(view.transform.position, view.transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, reach, interactMask, QueryTriggerInteraction.Collide))
+            // Never the Ignore Raycast layer (2): the big weather-area trigger boxes live there.
+            if (Physics.Raycast(ray, out RaycastHit hit, reach, interactMask & ~(1 << 2), QueryTriggerInteraction.Collide))
             {
                 target = hit.collider.GetComponentInParent<IInteractable>();
                 if (target != null)
