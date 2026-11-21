@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Bell
   icon: {fileID: 2800000, guid: 41b99ab8f76b03c49add412c481caecd, type: 3}
-  seaGlassValue: 5
+  seaGlassValue: 0
   heavy: 0
   use: 1
   worldPrefab: {fileID: 2773580031090520041, guid: edaf8b359c295884aaac2e0f5c9e1d26, type: 3}

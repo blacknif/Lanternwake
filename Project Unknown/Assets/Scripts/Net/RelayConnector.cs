@@ -27,6 +27,7 @@ public class RelayConnector : MonoBehaviour
         Instance = this;
         if (networkManager == null) networkManager = GetComponent<NetworkManager>();
         networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
+        FrameRate.ApplyTo(networkManager);   // FishNet would otherwise lift the 60 FPS cap when a game starts
     }
 
     private void OnDestroy()

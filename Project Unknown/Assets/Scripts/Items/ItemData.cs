@@ -15,8 +15,10 @@ public class ItemData : ScriptableObject
     public string displayName = "Item";
     [Tooltip("Hotbar picture. Lanternwake → Items → Make Item Icons draws one from the model (or use your own).")]
     public Texture2D icon;
-    [Tooltip("What it sells for at the shop. Not shown anywhere yet: set up with the shop (week 6).")]
+    [Tooltip("Sea Glass the crew gets for it in the dock's sell zone. 0 = can't be sold (tools: Lantern, Bell).")]
     public int seaGlassValue = 1;
+    [Tooltip("How many fit in one hotbar slot (Repair Patch 3). 1 = no stacking.")]
+    [Min(1)] public int maxStack = 1;
     [Tooltip("Heavy = lifted with both hands, carried slowly (no sprint, no jumping), not in the hotbar.")]
     public bool heavy;
     [Tooltip("Left mouse with it in your hand: Ring (a bell everyone nearby hears) or Light (switch its light on/off).")]
@@ -65,6 +67,9 @@ public class ItemData : ScriptableObject
     public float lightIntensity = 2.5f;
     [Tooltip("The little glowing flame inside (Create Test Items makes Flame_Mat). Empty = light only.")]
     public Material flameMaterial;
+    [Tooltip("The model's own material while lit: a glowing copy, so the lantern itself shines (bloom adds the halo). " +
+             "Lanternwake → Items → Make Lit Material For Light Items makes it. Empty = the model doesn't glow.")]
+    public Material litMaterial;
 
     /// <summary>The asset's file name: the id sent over the network and stored in the hotbar.</summary>
     public string Id => name;

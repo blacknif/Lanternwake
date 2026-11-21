@@ -7,11 +7,22 @@
             <ui:Button name="hide-button" text="Hide" class="btn btn-small btn-ghost" />
             <ui:Button name="leave-button" text="Leave" class="btn btn-small btn-ghost" />
         </ui:VisualElement>
+        <!-- Crew purse (top-left): the crew's shared Sea Glass, "+75" for a moment after a sale -->
+        <ui:VisualElement name="purse" class="hud-purse" picking-mode="Ignore">
+            <ui:VisualElement name="purse-gem" class="hud-purse-gem" picking-mode="Ignore" />
+            <ui:Label name="purse-amount" class="hud-purse-amount" picking-mode="Ignore" />
+            <ui:Label text="Sea Glass" class="hud-purse-label" picking-mode="Ignore" />
+            <ui:Label name="purse-gain" class="hud-purse-gain" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <!-- F3: FPS and ms per frame -->
+        <ui:Label name="fps" class="hud-fps" picking-mode="Ignore" />
         <ui:VisualElement name="crosshair" class="hud-crosshair" picking-mode="Ignore" />
         <ui:VisualElement name="prompt-row" class="hud-prompt-row" picking-mode="Ignore">
             <ui:VisualElement name="prompt" class="hud-pill" picking-mode="Ignore">
                 <ui:Label name="prompt-key" text="E" class="hud-key" picking-mode="Ignore" />
                 <ui:Label name="prompt-text" class="hud-prompt-text" picking-mode="Ignore" />
+                <!-- Fills while E is held on a hold-to-use thing (sell bell, shop shelves) -->
+                <ui:VisualElement name="prompt-fill" class="hud-prompt-fill" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="gauge-row" class="hud-gauge-row" picking-mode="Ignore">
@@ -30,16 +41,19 @@
             <ui:VisualElement name="slot-0" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="slot-icon-0" class="hud-slot-icon" picking-mode="Ignore" />
                 <ui:Label name="slot-name-0" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:Label name="slot-count-0" class="hud-slot-count" picking-mode="Ignore" />
                 <ui:Label text="1" class="hud-slot-key" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slot-1" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="slot-icon-1" class="hud-slot-icon" picking-mode="Ignore" />
                 <ui:Label name="slot-name-1" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:Label name="slot-count-1" class="hud-slot-count" picking-mode="Ignore" />
                 <ui:Label text="2" class="hud-slot-key" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slot-2" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="slot-icon-2" class="hud-slot-icon" picking-mode="Ignore" />
                 <ui:Label name="slot-name-2" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:Label name="slot-count-2" class="hud-slot-count" picking-mode="Ignore" />
                 <ui:Label text="3" class="hud-slot-key" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>

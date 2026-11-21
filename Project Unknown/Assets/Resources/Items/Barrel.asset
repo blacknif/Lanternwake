@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Barrel
   icon: {fileID: 2800000, guid: 51dde0c0e0160294a8db3cb65ea739d9, type: 3}
-  seaGlassValue: 1
+  seaGlassValue: 35
   heavy: 1
   use: 0
   worldPrefab: {fileID: 3571400398534502181, guid: 72a93eaee396e9d4e9d7826d7c82bc52, type: 3}
   heldModel: {fileID: 4747093793552258118, guid: 16e38a74470b2d04ead1fcff3fb28919, type: 3}
-  handPosition: {x: 0.22, y: -0.1, z: 0.42}
+  handPosition: {x: 0, y: -0.42, z: 0.5}
   handRotation: {x: 0, y: 0, z: 0}
   viewScale: 1
   holdPosition: {x: 0, y: 0, z: 0}
   holdRotation: {x: 0, y: 0, z: 0}
-  grip: 0.85
-  gripOffset: {x: 0.25, y: 0, z: 0}
+  grip: 0.3
+  gripOffset: {x: 0.24, y: -0.05, z: 0}
   useSound: {fileID: 0}
   soundRange: 40
   lightOffset: {x: 0, y: 0, z: 0}

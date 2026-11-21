@@ -30,6 +30,7 @@ public class NameTag : MonoBehaviour
         var go = new GameObject("NameTagText");
         go.transform.SetParent(transform, false);
         text = go.AddComponent<TextMeshPro>();
+        WorldFonts.Use(text);   // TT Trailers, like the menus
         text.alignment = TextAlignmentOptions.Center;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.fontSize = textSize;

@@ -253,6 +253,44 @@ public class WeatherSync : NetworkBehaviour
     // Any PC during Play: what the fog is doing where your camera is right now, so tuning is measured, not guessed.
     // "Hidden" distances use COZY's fog maths: fog depth = profile multiplier × thickness × √distance, reaching
     // Fog Colour 4 (mostly hidden) at Fog Start 3 and Fog Colour 5 (fully hidden) at Fog Start 4.
+    // Any PC during Play: which sounds are playing, how loud, and whether any keeps restarting (a sound started again
+    // every frame is heard as a buzz). Watches for 2 seconds, then writes one line per sound to the Console.
+    [ContextMenu("Check Sounds (test, 2 s)")]
+    private void CheckSoundsForTesting()
+    {
+        if (!Application.isPlaying) { Debug.Log("[WeatherSync] Press Play first, then run Check Sounds while you hear it."); return; }
+        StartCoroutine(CheckSounds());
+    }
+
+    private System.Collections.IEnumerator CheckSounds()
+    {
+        var seen = new Dictionary<AudioSource, (float maxVolume, float lastTime, int restarts, int frames)>();
+        float start = Time.unscaledTime, end = start + 2f;
+        int totalFrames = 0;
+        while (Time.unscaledTime < end)
+        {
+            totalFrames++;
+            foreach (AudioSource a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            {
+                if (!a.isPlaying) continue;
+                seen.TryGetValue(a, out var s);
+                bool restarted = s.frames > 0 && a.time + 0.01f < s.lastTime;   // the clip jumped back to its start
+                seen[a] = (Mathf.Max(s.maxVolume, a.volume), a.time, s.restarts + (restarted ? 1 : 0), s.frames + 1);
+            }
+            yield return null;
+        }
+        var text = new System.Text.StringBuilder($"[WeatherSync] Sounds playing over 2 s ({seen.Count}), at {totalFrames / Mathf.Max(0.01f, Time.unscaledTime - start):0} FPS:");
+        foreach (var kv in seen)
+        {
+            AudioSource a = kv.Key;
+            if (a == null) continue;
+            string clip = a.clip != null ? a.clip.name : "(one-shots)";
+            text.Append($"\n  {a.gameObject.name} — clip {clip}, volume up to {kv.Value.maxVolume:0.00}, playing {kv.Value.frames} frames, " +
+                        $"restarted {kv.Value.restarts}×{(kv.Value.restarts > 5 ? "  ← keeps restarting (buzz?)" : "")}");
+        }
+        Debug.Log(text.ToString(), this);
+    }
+
     [ContextMenu("Show Fog Readout (test)")]
     private void FogReadoutForTesting()
     {
@@ -324,10 +362,23 @@ public class WeatherSync : NetworkBehaviour
             List<WeatherChoice> list = regions[i].Choices(isRelit);
             if (!Valid(list, want)) continue;
             float fade = shownWeather[i] < 0 ? 0f : isRelit != shownRelit[i] ? relightSeconds : transitionSeconds;
+            Prepare(list[want].profile, cozy);
             ecosystem.SetWeather(list[want].profile, fade);
             shownWeather[i] = want;
             shownRelit[i] = isRelit;
         }
+    }
+
+    // COZY only sets up the effects (thunder, rain, sounds, post-processing) of weathers in its own random forecast
+    // list, when it starts. Ours aren't in it — we choose the weather — so the first time one of their effects played,
+    // it had no weather sphere yet and threw (LW Distant Thunder, 18 Nov). Set each one up before it's first shown.
+    private readonly HashSet<FXProfile> preparedFx = new HashSet<FXProfile>();
+
+    private void Prepare(WeatherProfile profile, CozyWeather cozy)
+    {
+        if (profile == null || profile.FX == null) return;
+        foreach (FXProfile effect in profile.FX)
+            if (effect != null && preparedFx.Add(effect)) effect.InitializeEffect(cozy);
     }
 
     // FishNet's shared clock in seconds: this PC's estimate of the host's tick, plus how far into the next tick we are.

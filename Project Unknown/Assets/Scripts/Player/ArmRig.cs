@@ -181,8 +181,10 @@ public class ArmRig
         }
     }
 
-    /// <summary>Closes the fingers round a handle, on top of their current pose. 0 = as they are, 1 = a full fist.</summary>
-    public void Curl(float amount)
+    /// <summary>Closes the fingers round a handle, on top of their current pose. 0 = as they are, 1 = a full fist.
+    /// thumbWrap = how far the thumb follows: 1 = the light thumb of a lantern/bell hold; ~2 wraps it round a handle
+    /// (the ship's wheel) instead of lying along it like a thumbs-up.</summary>
+    public void Curl(float amount, float thumbWrap = 1f)
     {
         if (amount <= 0f) return;
         Vector3 axis = Hand.rotation * curlAxis;
@@ -191,7 +193,7 @@ public class ArmRig
                 if (chain[s] != null) chain[s].rotation = Quaternion.AngleAxis(FingerCurl[s] * amount, axis) * chain[s].rotation;
         Vector3 tAxis = Hand.rotation * thumbAxis;
         for (int s = 0; s < thumb.Length; s++)
-            if (thumb[s] != null) thumb[s].rotation = Quaternion.AngleAxis(ThumbCurl[s] * amount, tAxis) * thumb[s].rotation;
+            if (thumb[s] != null) thumb[s].rotation = Quaternion.AngleAxis(ThumbCurl[s] * amount * thumbWrap, tAxis) * thumb[s].rotation;
     }
 
     // The part of rotation q that turns around axis (swing-twist split).

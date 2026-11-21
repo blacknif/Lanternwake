@@ -10,11 +10,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
-/// <summary>One hotbar slot: which item ("" = empty) and whether it's switched on (a lantern's light).</summary>
+/// <summary>One hotbar slot: which item ("" = empty), whether it's switched on (a lantern's light), and how many are
+/// stacked in it (items with Max Stack above 1, e.g. Repair Patches; 0 is read as 1 for a filled slot).</summary>
 public struct ItemSlot
 {
     public string Id;
     public bool On;
+    public int Count;
 }
 
 public class PlayerInventory : NetworkBehaviour
@@ -68,6 +70,9 @@ public class PlayerInventory : NetworkBehaviour
     public bool HasFreeSlot => FreeSlot() >= 0;
     public int Selected => selected.Value;
     public string SlotItem(int i) => i >= 0 && i < slots.Count ? slots[i].Id ?? "" : "";
+    /// <summary>How many items are in slot i (0 = empty).</summary>
+    public int SlotCountOf(int i) => i >= 0 && i < slots.Count ? CountOf(slots[i]) : 0;
+    private static int CountOf(ItemSlot slot) => string.IsNullOrEmpty(slot.Id) ? 0 : Mathf.Max(1, slot.Count);
     /// <summary>Carrying a heavy item in both hands (the hotbar is put away meanwhile).</summary>
     public bool CarryingHeavy => !string.IsNullOrEmpty(carried.Value);
     /// <summary>The item in your hands: the heavy one if carrying, else the selected slot's (null = empty). Same on every PC.</summary>
@@ -85,6 +90,7 @@ public class PlayerInventory : NetworkBehaviour
     {
         get
         {
+            if (BoatHelm.IsSteering(NetworkObject)) return true;   // both hands on the wheel
             if (keeper == null) return false;
             ItemData held = HeldItem;
             return held != null && held.heavy ? keeper.OnLadder : keeper.HandsBusy;
@@ -96,7 +102,7 @@ public class PlayerInventory : NetworkBehaviour
     {
         if (CarryingHeavy) return "Hands full";
         if (item != null && item.heavy) return null;   // heavy items don't need a hotbar slot
-        return HasFreeSlot ? null : "Hotbar full";
+        return HasFreeSlot || StackSlot(item) >= 0 ? null : "Hotbar full";
     }
 
     /// <summary>The bell's swing in the hand (degrees) this long after ringing: a quick flick that dies away.</summary>
@@ -164,7 +170,7 @@ public class PlayerInventory : NetworkBehaviour
         {
             float held = Time.time - throwHeldSince;
             throwHeldSince = -1f;
-            if (HeldItem != null)
+            if (HeldItem != null && !IsPutAway)   // nothing to drop while it's put away (steering, climbing)
             {
                 float strength = held < tapTime ? 0f : Mathf.Clamp01((held - tapTime) / Mathf.Max(0.01f, fullThrowTime - tapTime));
                 DropServerRpc(strength, Aim(), movement != null ? movement.Velocity : Vector3.zero);
@@ -173,7 +179,7 @@ public class PlayerInventory : NetworkBehaviour
 
         // Left mouse: use it. The bell swings and rings on your PC straight away; the host tells everyone else.
         ItemData item = HeldItem;
-        bool handsFree = keeper == null || !keeper.HandsBusy;   // not while swimming or climbing (it's put away)
+        bool handsFree = (keeper == null || !keeper.HandsBusy) && !BoatHelm.IsSteering(NetworkObject);   // not while swimming, climbing or steering
         if (mouse.leftButton.wasPressedThisFrame && item != null && item.use != ItemUse.None && !CarryingHeavy && handsFree)
         {
             if (item.use == ItemUse.Ring)
@@ -211,11 +217,13 @@ public class PlayerInventory : NetworkBehaviour
         if (itemObject == null || !itemObject.TryGetComponent(out WorldItem item) || item.Data == null) return;
         if (Vector3.Distance(item.transform.position, transform.position) > pickupRange) return;   // too far: refuse
         if (PickupBlocked(item.Data) != null) return;                                               // hands / hotbar full
-        int slot = item.Data.heavy ? -1 : FreeSlot();
+        int stack = item.Data.heavy ? -1 : StackSlot(item.Data);                                    // a pile with room first
+        int slot = item.Data.heavy ? -1 : stack >= 0 ? stack : FreeSlot();
         if (!item.TryTake()) return;                                                                 // someone was quicker
         string id = item.Data.Id;
         if (item.Data.heavy) carried.Value = id;
-        else slots[slot] = new ItemSlot { Id = id, On = item.Lit };   // a lit lantern stays lit
+        else if (stack >= 0) slots[slot] = new ItemSlot { Id = id, On = slots[slot].On, Count = CountOf(slots[slot]) + 1 };
+        else slots[slot] = new ItemSlot { Id = id, On = item.Lit, Count = 1 };   // a lit lantern stays lit
         base.ServerManager.Despawn(itemObject);   // gone from the world for everyone (a scene item is just switched off)
         PickedUpTargetRpc(base.Owner, id);
     }
@@ -260,19 +268,70 @@ public class PlayerInventory : NetworkBehaviour
         }
 
         if (heavy) carried.Value = "";
-        else slots[slot] = new ItemSlot { Id = "" };
+        else RemoveOne(slot);   // a stack drops one at a time
+    }
+
+    // ============ Host: shops and selling (Shop calls these after its own checks) ============
+    /// <summary>Host: put an item straight into this player's hands or hotbar (a purchase). Joins a stack with room,
+    /// else a free slot; a heavy item needs empty arms. False = no room (the shop puts it on its counter instead).</summary>
+    public bool Give(ItemData item)
+    {
+        if (!IsServerStarted || item == null) return false;
+        if (item.heavy)
+        {
+            if (CarryingHeavy) return false;
+            carried.Value = item.Id;
+            return true;
+        }
+        if (CarryingHeavy) return false;   // both hands full: the hotbar is put away
+        int stack = StackSlot(item);
+        if (stack >= 0) { slots[stack] = new ItemSlot { Id = item.Id, On = slots[stack].On, Count = CountOf(slots[stack]) + 1 }; return true; }
+        int free = FreeSlot();
+        if (free < 0) return false;
+        slots[free] = new ItemSlot { Id = item.Id, Count = 1 };
+        return true;
+    }
+
+    /// <summary>Host: take ONE of what this player holds, to sell it (the shopkeeper). Null (and nothing taken) if
+    /// the hands are empty or it can't be sold (worth 0: tools).</summary>
+    public ItemData TakeHeldForSale()
+    {
+        if (!IsServerStarted) return null;
+        ItemData held = HeldItem;
+        if (held == null || held.seaGlassValue <= 0) return null;
+        if (CarryingHeavy) carried.Value = "";
+        else RemoveOne(selected.Value);
+        return held;
+    }
+
+    // One fewer in a slot: the stack shrinks, or the slot empties.
+    private void RemoveOne(int slot)
+    {
+        if (slot < 0 || slot >= slots.Count) return;
+        ItemSlot s = slots[slot];
+        slots[slot] = CountOf(s) > 1 ? new ItemSlot { Id = s.Id, On = s.On, Count = CountOf(s) - 1 } : new ItemSlot { Id = "" };
+    }
+
+    // A slot already holding this item with room for one more (the selected slot first), or -1.
+    private int StackSlot(ItemData item)
+    {
+        if (item == null || item.maxStack <= 1 || slots.Count < SlotCount) return -1;
+        if (slots[selected.Value].Id == item.Id && CountOf(slots[selected.Value]) < item.maxStack) return selected.Value;
+        for (int i = 0; i < SlotCount; i++)
+            if (slots[i].Id == item.Id && CountOf(slots[i]) < item.maxStack) return i;
+        return -1;
     }
 
     [ServerRpc]
     private void UseServerRpc()
     {
-        if (CarryingHeavy || (keeper != null && keeper.HandsBusy)) return;
+        if (CarryingHeavy || (keeper != null && keeper.HandsBusy) || BoatHelm.IsSteering(NetworkObject)) return;
         int slot = selected.Value;
         ItemData data = ItemData.Find(SlotItem(slot));
         if (data == null) return;
         if (data.use == ItemUse.Light)
         {
-            slots[slot] = new ItemSlot { Id = data.Id, On = !slots[slot].On };   // synced: everyone sees the light change
+            slots[slot] = new ItemSlot { Id = data.Id, On = !slots[slot].On, Count = slots[slot].Count };   // synced: everyone sees the light change
         }
         else if (data.use == ItemUse.Ring && Time.time - lastRingServer >= ringCooldown)
         {
@@ -328,8 +387,9 @@ public class PlayerInventory : NetworkBehaviour
     {
         if (!base.IsOwner) return;
         var items = new ItemData[SlotCount];
-        for (int i = 0; i < SlotCount; i++) items[i] = ItemData.Find(SlotItem(i));
-        GameHud.SetHotbar(items, CarryingHeavy ? -1 : selected.Value, locked: CarryingHeavy);
+        var counts = new int[SlotCount];
+        for (int i = 0; i < SlotCount; i++) { items[i] = ItemData.Find(SlotItem(i)); counts[i] = SlotCountOf(i); }
+        GameHud.SetHotbar(items, CarryingHeavy ? -1 : selected.Value, locked: CarryingHeavy, counts: counts);
     }
 
     // The held item, on every PC: in your Keeper's hands (crewmates see it; on your own PC it only casts a shadow), and
@@ -368,7 +428,11 @@ public class PlayerInventory : NetworkBehaviour
         if (parent == null) return;
         if (viewVisual == null) viewVisual = MakeVisual(data, parent, ShadowCastingMode.Off);   // your body's shadow is enough
         if (viewVisual.transform.parent != parent) viewVisual.transform.SetParent(parent, false);
-        if (grip != null) Place(viewVisual.transform, data, data.holdPosition, data.holdRotation, data.viewScale);
+        if (grip != null)
+        {
+            Place(viewVisual.transform, data, data.holdPosition, data.holdRotation, data.viewScale);
+            if (viewVisual.activeSelf == busy) viewVisual.SetActive(!busy);   // e.g. your hand is on the wheel
+        }
         else
         {
             Place(viewVisual.transform, data, viewOffset, Vector3.zero, data.viewScale);

@@ -115,7 +115,7 @@ public static class DockBuilder
         if (dock == null) { EditorUtility.DisplayDialog("Dock Builder", "Select the Dock in the Hierarchy first.", "OK"); return; }
 
         // Spawn points: the ones ScenePlayerSpawner uses, moved onto the dock's spots.
-        ScenePlayerSpawner spawner = Object.FindFirstObjectByType<ScenePlayerSpawner>();
+        ScenePlayerSpawner spawner = Object.FindAnyObjectByType<ScenePlayerSpawner>();
         Transform spots = dock.transform.Find("SpawnSpots");
         int moved = 0;
         if (spawner != null && spots != null)
@@ -132,7 +132,7 @@ public static class DockBuilder
         }
 
         // The boat: moored beside the dock, bow out to sea, at its own current height.
-        BoatDeck boat = Object.FindFirstObjectByType<BoatDeck>();
+        BoatDeck boat = Object.FindAnyObjectByType<BoatDeck>();
         if (boat != null && dock.MooringPoint != null)
         {
             Transform b = boat.transform;
@@ -193,7 +193,7 @@ public static class DockBuilder
 
     private static float SeaLevel()
     {
-        Ocean ocean = Object.FindFirstObjectByType<Ocean>();
+        Ocean ocean = Object.FindAnyObjectByType<Ocean>();
         return ocean != null ? ocean.SeaLevel : 0f;
     }
 }

@@ -1,0 +1,182 @@
+// Lanternwake - ShopOffer
+// One thing for sale in a shop: an item on a shelf, on the floor or leaning on a wall, or a Location (a chart card:
+// adds that place to the crew's chart and the radar, once). Look at it for its name and price; hold E to buy (the Shop
+// asks the host). Its price tag floats above it and turns to face you.
+// To sell something new: duplicate an offer under the shop building, set Item (or Location) and Price, then right-click
+// this component's header → Refresh Display (rebuilds the model on show, the look-at box and the price tag).
+using TMPro;
+using UnityEngine;
+
+[RequireComponent(typeof(BoxCollider))]
+public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
+{
+    [Tooltip("The item sold here (unlimited). Leave empty for a Location.")]
+    [SerializeField] private ItemData item;
+    [Tooltip("Instead of an item: a place to add to the crew's chart (e.g. Coral Steps). Bought once for the whole crew.")]
+    [SerializeField] private string location;
+    [Tooltip("Price in Sea Glass, paid from the crew purse.")]
+    [SerializeField, Min(0)] private int price = 10;
+    [Tooltip("One short line on the price tag, e.g. \"Seals one leak instantly\".")]
+    [SerializeField] private string description;
+    [Tooltip("The floating price tag (made by Refresh Display).")]
+    [SerializeField] private TextMeshPro priceTag;
+    [Tooltip("Seconds E must be held to buy.")]
+    [SerializeField, Min(0f)] private float holdSeconds = 0.5f;
+
+    private Shop shop;
+    private float lastAsked = -10f;
+    private string shownTag;
+
+    public int Index { get; private set; }
+    public ItemData Item => item;
+    public bool IsLocation => !string.IsNullOrEmpty(location);
+    public string Location => location;
+    public int Price => price;
+    public string DisplayName => IsLocation ? $"Chart: {location}" : item != null ? item.displayName : name;
+    public float HoldSeconds => holdSeconds;
+
+    private void Awake() => WorldFonts.Use(priceTag);
+
+    internal void Bind(Shop owner, int index)
+    {
+        shop = owner;
+        Index = index;
+    }
+
+    private static int Purse => CrewPurse.Instance != null ? CrewPurse.Instance.SeaGlass : 0;
+    private bool OnChart => IsLocation && CrewChart.Instance != null && CrewChart.Instance.Knows(location);
+
+    /// <summary>Why it can't be bought with this much Sea Glass, or null if it can. The host asks the same.</summary>
+    public string BlockedReason(int seaGlass)
+    {
+        if (OnChart) return $"{location} is already on your chart";
+        if (seaGlass < price) return $"Need {price - seaGlass} more Sea Glass";
+        return null;
+    }
+
+    // ============ IInteractable (runs on your own PC) ============
+    public bool CanInteract(PlayerInteractor who) => shop != null && BlockedReason(Purse) == null && Time.time - lastAsked > 0.6f;
+
+    public string GetPrompt(PlayerInteractor who)
+    {
+        if (shop == null) return null;
+        return BlockedReason(Purse) ?? $"Hold to buy {DisplayName}  ·  {price} Sea Glass";
+    }
+
+    public void Interact(PlayerInteractor who)
+    {
+        lastAsked = Time.time;   // so the prompt doesn't offer it again while the host answers
+        shop.RequestBuy(this);
+    }
+
+    // ============ The price tag ============
+    private void LateUpdate()
+    {
+        if (priceTag == null) return;
+        // On a dark box (<mark>) so it reads against bright walls and the sky.
+        string text = OnChart
+            ? $"<mark=#0F1B26CC> {DisplayName} \n <size=75%>On your chart</size> </mark>"
+            : $"<mark=#0F1B26CC> {DisplayName} \n <color=#F5A623>{price} Sea Glass</color> " +
+              (string.IsNullOrEmpty(description) ? "" : $"\n <size=65%>{description}</size> ") + "</mark>";
+        if (text != shownTag) { shownTag = text; priceTag.text = text; }
+
+        // Turn to face you (upright): TextMeshPro reads right when its forward points away from the viewer.
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 away = priceTag.transform.position - cam.transform.position;
+        away.y = 0f;
+        if (away.sqrMagnitude > 0.0001f) priceTag.transform.rotation = Quaternion.LookRotation(away);
+    }
+
+#if UNITY_EDITOR
+    // ============ Editor: build what's on show ============
+    // The item's held model (or a chart card) under "Display", sitting on this object's spot; the look-at box fitted
+    // round it; the price tag just above it.
+    [ContextMenu("Refresh Display")]
+    public void RefreshDisplay()
+    {
+        Transform old = transform.Find("Display");
+        if (old != null) UnityEditor.Undo.DestroyObjectImmediate(old.gameObject);
+        var display = new GameObject("Display").transform;
+        UnityEditor.Undo.RegisterCreatedObjectUndo(display.gameObject, "Refresh shop display");
+        display.SetParent(transform, false);
+
+        if (IsLocation || item == null || item.heldModel == null)
+        {
+            // A cream chart card lying flat, with a teal border (placeholder for a real chart prop).
+            Card(display, new Vector3(0f, 0.008f, 0f), new Vector3(0.44f, 0.016f, 0.32f), "Shop_Chart_Mat", new Color32(0xF4, 0xEF, 0xE4, 0xFF));
+            Card(display, new Vector3(0f, 0.004f, 0f), new Vector3(0.48f, 0.008f, 0.36f), "Shop_ChartEdge_Mat", new Color32(0x4F, 0xC1, 0xB6, 0xFF));
+        }
+        else
+        {
+            var model = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(item.heldModel, display);
+            foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+            // Sit it on this spot: lift it so its lowest point is at the offer's origin (centre-pivot models too).
+            Bounds world = WorldBounds(display);
+            display.position += Vector3.up * (transform.position.y - world.min.y);
+        }
+
+        Bounds b = WorldBounds(display);
+        var box = GetComponent<BoxCollider>();
+        box.isTrigger = true;   // only what you look at; nothing bumps into it
+        box.center = transform.InverseTransformPoint(b.center);
+        box.size = new Vector3(b.size.x, b.size.y, b.size.z) + Vector3.one * 0.06f;
+
+        if (priceTag == null)
+        {
+            var tagGo = new GameObject("PriceTag");
+            UnityEditor.Undo.RegisterCreatedObjectUndo(tagGo, "Refresh shop display");
+            tagGo.transform.SetParent(transform, false);
+            priceTag = tagGo.AddComponent<TextMeshPro>();
+        }
+        // The tag's look, applied every refresh (so older tags get it too): TT Trailers Bold, readable across the room.
+        WorldFonts.Use(priceTag);
+        priceTag.rectTransform.sizeDelta = new Vector2(0.9f, 0.45f);
+        priceTag.alignment = TextAlignmentOptions.Bottom;
+        priceTag.enableAutoSizing = true;
+        priceTag.fontSizeMin = 0.4f;
+        priceTag.fontSizeMax = 1.6f;
+        priceTag.color = new Color32(0xF4, 0xEF, 0xE4, 0xFF);
+        priceTag.outlineWidth = 0.15f;
+        priceTag.outlineColor = new Color32(0x0F, 0x1B, 0x26, 0xFF);
+        priceTag.transform.position = new Vector3(b.center.x, b.max.y + 0.2f, b.center.z);
+        priceTag.text = $"<mark=#0F1B26CC> {DisplayName} \n <color=#F5A623>{price} Sea Glass</color> </mark>";
+        UnityEditor.EditorUtility.SetDirty(this);
+    }
+
+    private static Bounds WorldBounds(Transform root)
+    {
+        Renderer[] rs = root.GetComponentsInChildren<Renderer>(true);
+        if (rs.Length == 0) return new Bounds(root.position, Vector3.one * 0.2f);
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        return b;
+    }
+
+    private static void Card(Transform parent, Vector3 pos, Vector3 size, string matName, Color colour)
+    {
+        GameObject c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        DestroyImmediate(c.GetComponent<Collider>());
+        c.transform.SetParent(parent, false);
+        c.transform.localPosition = pos;
+        c.transform.localScale = size;
+        c.GetComponent<Renderer>().sharedMaterial = ShopMaterial(matName, colour);
+    }
+
+    /// <summary>Editor: a plain URP Lit material saved in Assets/Art/World/Shop (made once, then reused).</summary>
+    public static Material ShopMaterial(string matName, Color colour)
+    {
+        const string folder = "Assets/Art/World/Shop";
+        if (!UnityEditor.AssetDatabase.IsValidFolder(folder)) UnityEditor.AssetDatabase.CreateFolder("Assets/Art/World", "Shop");
+        string path = $"{folder}/{matName}.mat";
+        var mat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat != null) return mat;
+        mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        mat.SetColor("_BaseColor", colour);
+        mat.SetFloat("_Smoothness", 0.1f);
+        mat.enableInstancing = true;
+        UnityEditor.AssetDatabase.CreateAsset(mat, path);
+        return mat;
+    }
+#endif
+}

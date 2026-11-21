@@ -109,10 +109,15 @@ public static class KeeperAnimationSetup
             // None of the clips turn over a loop (0° drift), so baking can't make the Keeper creep round.
             lockRootRotation = true,
             keepOriginalOrientation = true,
+            // The ladder climb was recorded facing away from the ladder (crewmates saw your back to it, 17 Nov): turn it.
+            rotationOffset = s.clip == "ClimbLadder" ? 180f : 0f,
             // Travelling clips: forward/sideways movement is NOT baked — Unity takes it out as "root motion", and as Apply
             // Root Motion is off we drop it, so the Keeper stays on the capsule. Clips that stay in place: baked as authored.
             lockRootPositionXZ = !s.travels,
-            keepOriginalPositionXZ = !s.travels,
+            // ...except the ladder climb: its body sits well off its own origin (where Mixamo's ladder was), which put the
+            // Keeper inside the boat behind the rungs (17 Nov). Centre of Mass keeps the body over the capsule, which
+            // BoatLadder already holds just off the rungs.
+            keepOriginalPositionXZ = !s.travels && s.clip != "ClimbLadder",
             // Height IS baked (see Height above).
             lockRootHeightY = true,
             heightFromFeet = s.height == Height.Feet,

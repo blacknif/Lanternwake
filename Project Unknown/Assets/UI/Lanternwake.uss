@@ -156,7 +156,10 @@
     flex-direction: row; align-items: center;
     padding: 6px 16px 6px 6px; border-radius: 20px;
     background-color: rgba(15, 27, 38, 0.8);
+    overflow: hidden;   /* keeps the hold-E fill bar inside the rounded ends */
 }
+/* Hold-E bar along the bottom of the prompt; GameHud sets its width (0-100 %) */
+.hud-prompt-fill { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background-color: #F5A623; }
 .hud-key {
     min-width: 30px; height: 30px; padding: 0 8px; margin-right: 10px;
     border-radius: 8px; background-color: #F5A623; color: #0F1B26;
@@ -193,11 +196,46 @@
     font-size: 15px; color: #F4EFE4; -unity-text-align: middle-center; white-space: normal;
     -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
 }
+/* How many are stacked in a slot ("×3"), bottom-right */
+.hud-slot-count {
+    position: absolute; right: 6px; bottom: 3px; margin: 0; padding: 0;
+    font-size: 17px; color: #F4EFE4; -unity-text-align: lower-right;
+    -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(15, 27, 38, 0.9);
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+}
 .hud-slot-key {
     position: absolute; left: 7px; top: 3px; margin: 0; padding: 0; font-size: 16px; color: rgba(244, 239, 228, 0.6);
     -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
 }
 .hud-slot.selected .hud-slot-key { color: #F5A623; }
+/* Crew purse (top-left): a sea-glass gem, the amount, and "+75" for a moment after a sale */
+.hud-purse {
+    position: absolute; top: 16px; left: 16px;
+    flex-direction: row; align-items: center;
+    padding: 8px 16px 8px 16px; border-radius: 12px;
+    background-color: rgba(15, 27, 38, 0.8);
+    display: none;   /* GameHud shows it once you're in a game */
+}
+.hud-purse-gem {
+    width: 15px; height: 15px; margin: 0 12px 0 2px; rotate: 45deg; border-radius: 3px;
+    background-color: #4FC1B6; border-width: 2px; border-color: rgba(244, 239, 228, 0.65);
+}
+.hud-purse-amount { font-size: 26px; color: #F4EFE4; -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3"); }
+.hud-purse-label { font-size: 18px; color: rgba(159, 179, 194, 0.9); margin-left: 8px; -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3"); }
+.hud-purse-gain {
+    font-size: 24px; color: #F5A623; margin-left: 10px; opacity: 0;
+    transition-property: opacity; transition-duration: 0.3s;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+}
+.hud-purse-gain.show { opacity: 1; }
+
+/* F3 performance readout, under the purse */
+.hud-fps {
+    position: absolute; top: 70px; left: 16px; padding: 4px 12px; border-radius: 10px;
+    background-color: rgba(15, 27, 38, 0.8); font-size: 18px; color: #4FC1B6;
+    display: none;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+}
 .hud-toast-row { position: absolute; left: 0; right: 0; bottom: 116px; flex-direction: row; justify-content: center; }
 .hud-toast {
     padding: 6px 18px; border-radius: 16px; background-color: rgba(15, 27, 38, 0.82);

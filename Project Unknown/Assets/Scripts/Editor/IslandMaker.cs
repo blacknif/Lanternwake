@@ -105,7 +105,7 @@ public class IslandMaker : EditorWindow
 
         Selection.activeGameObject = terrain.gameObject;
         EditorSceneManager.MarkSceneDirty(terrain.gameObject.scene);
-        BoatDeck boat = Object.FindFirstObjectByType<BoatDeck>();
+        BoatDeck boat = Object.FindAnyObjectByType<BoatDeck>();
         string fromBoat = boat != null ? $" — about {Vector3.Distance(Flat(boat.transform.position), Flat(centre)):F0} m from the boat" : "";
         Debug.Log($"[IslandMaker] '{islandName}' made at ({centre.x:F0}, {centre.z:F0}){fromBoat}. Save the scene.", terrain);
     }
@@ -396,7 +396,7 @@ public class IslandMaker : EditorWindow
 
     private static float SeaLevel()
     {
-        Ocean ocean = Object.FindFirstObjectByType<Ocean>();
+        Ocean ocean = Object.FindAnyObjectByType<Ocean>();
         return ocean != null ? ocean.SeaLevel : 0f;
     }
 

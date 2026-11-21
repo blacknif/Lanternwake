@@ -3,7 +3,8 @@
 // fingers closed round the handle, tilting a little with where you look; a heavy item (crate) is held low in front with
 // both hands on its sides. Runs on every PC from state that is already synced (your held item + the Keeper's
 // animation), so nothing extra goes over the network. On your own PC it shapes your shadow. Lets go while swimming or
-// climbing. The bell's swing plays off PlayerInventory.UseAge.
+// climbing. The bell's swing plays off PlayerInventory.UseAge. At the helm both hands hold the wheel's rim instead
+// (BoatHelm.GetGrip), turning with it.
 using UnityEngine;
 
 // After KeeperAnimator (-50: animation + look bend) and before UniVRM (0: the sleeve/hair physics follow the arm).
@@ -39,13 +40,20 @@ public class KeeperHold : MonoBehaviour
     [Tooltip("Swimming with a heavy item: where it floats, from the Keeper's head (m) — out in front at the waterline.")]
     [SerializeField] private Vector3 swimCarryPosition = new Vector3(0f, -0.2f, 0.5f);
 
+    [Header("At the helm (both hands on the wheel)")]
+    [Tooltip("Which way the elbows point while steering (right arm; the left uses the mirror).")]
+    [SerializeField] private Vector3 wheelElbowDirection = new Vector3(0.6f, -0.7f, -0.3f);
+    [Tooltip("How closed the fists are round the rim (0–1).")]
+    [SerializeField, Range(0f, 1f)] private float wheelGrip = 0.9f;
+
     /// <summary>Where a heavy item sits, between both hands (moved every frame). PlayerInventory puts the crate here.</summary>
     public Transform CarryAnchor { get; private set; }
 
     private ArmRig right, left;
     private Transform head;
     private ItemData lastItem;
-    private float weight;
+    private float weight, steerWeight;
+    private BoatHelm lastHelm;
 
     private void Reset()
     {
@@ -63,6 +71,22 @@ public class KeeperHold : MonoBehaviour
     {
         if (keeper == null || inventory == null) return;
         if (right == null && !TryBuild()) return;
+
+        // At the helm: both hands on the rim (blending in and out), and nothing else this frame.
+        BoatHelm helm = BoatHelm.SteeredBy(inventory.NetworkObject);
+        if (helm != null) lastHelm = helm;
+        steerWeight = Mathf.MoveTowards(steerWeight, helm != null ? 1f : 0f, Time.deltaTime / Mathf.Max(0.01f, blendTime));
+        if (steerWeight > 0f && lastHelm != null && left != null
+            && lastHelm.GetGrip(true, out Vector3 rp, out Quaternion rr, out float rc) && lastHelm.GetGrip(false, out Vector3 lp, out Quaternion lr, out float lc))
+        {
+            Quaternion bodyRot = keeper.Animator.transform.rotation;
+            Vector3 mirroredWheel = new Vector3(-wheelElbowDirection.x, wheelElbowDirection.y, wheelElbowDirection.z);
+            right.Solve(rp, rr, right.Upper.position + bodyRot * wheelElbowDirection, steerWeight, forearmTwist);
+            left.Solve(lp, lr, left.Upper.position + bodyRot * mirroredWheel, steerWeight, forearmTwist);
+            right.Curl(wheelGrip * rc * steerWeight, 2.2f);   // fingers open while a hand moves; thumb wraps round the handle
+            left.Curl(wheelGrip * lc * steerWeight, 2.2f);
+            return;
+        }
 
         ItemData item = inventory.HeldItem;
         if (item != null && item != lastItem)

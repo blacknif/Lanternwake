@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Pearl Clam
   icon: {fileID: 2800000, guid: 881d94dbe7cc8d945aa061ab12105526, type: 3}
-  seaGlassValue: 1
+  seaGlassValue: 15
   heavy: 0
   use: 0
   worldPrefab: {fileID: 4434587511362825121, guid: 75238986705494f4a9be333ead5b5e9f, type: 3}
   heldModel: {fileID: 3553624924615744533, guid: eb0df47943717ff48891042bd5e1bdc9, type: 3}
-  handPosition: {x: 0.22, y: -0.1, z: 0.42}
-  handRotation: {x: 0, y: 0, z: 0}
-  viewScale: 1
-  holdPosition: {x: 0, y: 0, z: 0}
-  holdRotation: {x: 0, y: 0, z: 0}
-  grip: 0.85
+  handPosition: {x: 0.17, y: -0.2, z: 0.42}
+  handRotation: {x: 0, y: 0, z: -90}
+  viewScale: 0.75
+  holdPosition: {x: 0.005, y: 0, z: 0.04}
+  holdRotation: {x: 180, y: 0, z: 90}
+  grip: 0.25
   gripOffset: {x: 0.25, y: 0, z: 0}
   useSound: {fileID: 0}
   soundRange: 40

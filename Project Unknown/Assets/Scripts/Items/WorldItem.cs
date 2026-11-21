@@ -48,6 +48,7 @@ public class WorldItem : NetworkBehaviour, IInteractable
 
     private void Awake()
     {
+        GameLayers.SetItemLayer(gameObject);   // players walk through items instead of standing on them
         body = GetComponent<Rigidbody>();
         colliders = GetComponentsInChildren<Collider>();
         smoothing = body.interpolation;

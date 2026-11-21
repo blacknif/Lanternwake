@@ -145,9 +145,47 @@ public class PlayerMovement : NetworkBehaviour
 
     // Something else is moving you (standing at the helm): no walking, gravity or jumping, but you can still look around.
     public bool MovementLocked { get; private set; }
+    [Tooltip("At the helm your body stays facing the wheel; your head turns at most this far left/right (degrees). 0 = straight ahead only.")]
+    [SerializeField, Range(0f, 120f)] private float helmLookLimit = 0f;
+    [Tooltip("At the helm you look ahead tilted down this much (degrees), so you see the wheel, your hands and the bow.")]
+    [SerializeField, Range(-30f, 45f)] private float helmViewPitch = 12f;
+    [Tooltip("How far you may still tilt your view up/down from that at the helm (degrees). 0 = fixed (Chu, 18 Nov).")]
+    [SerializeField, Range(0f, 60f)] private float helmPitchRange = 0f;
+    private float headYaw;          // head turn at the helm (only your view; the body doesn't move)
+    private float helmPitchOffset;  // up/down tilt at the helm, within Helm Pitch Range
+    private const float HelmViewEase = 120f;   // degrees per second: settling into the helm view
+    [Tooltip("At the helm your view moves this far back behind your head (m), so the wheel and your hands fit on screen. " +
+             "Your body stays at the wheel (crewmates see you holding it); your first-person arms move forward to match.")]
+    [SerializeField, Range(0f, 0.8f)] private float helmCameraBack = 0.3f;
+    private Vector3 cameraRest;
+    private bool cameraRestSet;
+    private float cameraBack;
+
+    /// <summary>How far your view is pulled back behind your head right now (m, along your body's back).</summary>
+    public float CameraPullBack => cameraBack;
+
+    // Looking straight at something up close (Tab at the helm: the radar screen). Eased in and out.
+    private Transform focusTarget, lastFocus;
+    private float focusDistance, focusBlend;
+    private const float FocusSeconds = 0.35f;
+
+    /// <summary>Your view is (partly) on a focus target: first-person hands step aside meanwhile.</summary>
+    public bool ViewFocused => focusBlend > 0.01f;
+
+    /// <summary>Move your view to look straight at target's face (a quad: it faces along its -Z) from distance m;
+    /// null = back to your normal view.</summary>
+    public void SetViewFocus(Transform target, float distance)
+    {
+        focusTarget = target;
+        if (target != null) { lastFocus = target; focusDistance = distance; }
+    }
 
     public void SetMovementLocked(bool locked)
     {
+        // At the helm your body stays facing the wheel and only your head turns; letting go keeps the way you look.
+        if (!locked && MovementLocked) transform.Rotate(0f, headYaw, 0f);
+        headYaw = 0f;
+        helmPitchOffset = 0f;
         MovementLocked = locked;
         horizontalVelocity = Vector3.zero;
         verticalVelocity = 0f;
@@ -192,7 +230,8 @@ public class PlayerMovement : NetworkBehaviour
         Vector3 centre = transform.TransformPoint(controller.center);
         float radius = controller.radius * 0.9f;
         float reach = controller.height * 0.5f - radius + extra;   // from the capsule centre to `extra` below the feet
-        if (Physics.SphereCast(centre, radius, Vector3.down, out RaycastHit hit, reach, ~0, QueryTriggerInteraction.Ignore))
+        // Not the Item layer: you walk through items, so one under your feet mustn't count as what you stand on.
+        if (Physics.SphereCast(centre, radius, Vector3.down, out RaycastHit hit, reach, ~GameLayers.ItemMask, QueryTriggerInteraction.Ignore))
             return hit.collider.GetComponentInParent<BoatDeck>();
         return null;
     }
@@ -334,9 +373,35 @@ public class PlayerMovement : NetworkBehaviour
     private void Look(Mouse mouse)
     {
         Vector2 delta = mouse.delta.ReadValue() * lookSensitivity;
-        if (!IsClimbing) transform.Rotate(0f, delta.x, 0f);     // turn the whole body left/right (synced); on a ladder you face the ladder
-        pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
-        cameraPivot.localEulerAngles = new Vector3(pitch, 0f, 0f);   // tilt only your view up/down (local)
+        if (MovementLocked)
+        {
+            // At the helm: the view settles straight ahead at Helm View Pitch; the mouse only moves it within the limits.
+            headYaw = Mathf.Clamp(headYaw + delta.x, -helmLookLimit, helmLookLimit);
+            helmPitchOffset = Mathf.Clamp(helmPitchOffset - delta.y, -helmPitchRange, helmPitchRange);
+            pitch = Mathf.MoveTowards(pitch, helmViewPitch + helmPitchOffset, HelmViewEase * Time.deltaTime);
+        }
+        else
+        {
+            if (!IsClimbing) transform.Rotate(0f, delta.x, 0f);     // turn the whole body left/right (synced); on a ladder you face the ladder
+            pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
+        }
+        cameraPivot.localEulerAngles = new Vector3(pitch, headYaw, 0f);   // tilt (and at the helm turn) only your view
+
+        // At the helm: ease the view back behind your head (1 m/s), and forward again when you let go.
+        if (!cameraRestSet) { cameraRest = cameraPivot.localPosition; cameraRestSet = true; }
+        cameraBack = Mathf.MoveTowards(cameraBack, MovementLocked ? helmCameraBack : 0f, Time.deltaTime);
+        cameraPivot.localPosition = cameraRest + Vector3.back * cameraBack;
+
+        // Looking at the radar (or anything else): ease from the normal view to straight in front of its face.
+        focusBlend = Mathf.MoveTowards(focusBlend, focusTarget != null ? 1f : 0f, Time.deltaTime / FocusSeconds);
+        if (focusBlend > 0f && lastFocus != null)
+        {
+            Vector3 face = -lastFocus.forward;   // a quad's visible side looks along its -Z
+            Vector3 at = lastFocus.position + face * focusDistance;
+            Quaternion look = Quaternion.LookRotation(-face, lastFocus.up);
+            float e = focusBlend * focusBlend * (3f - 2f * focusBlend);
+            cameraPivot.SetPositionAndRotation(Vector3.Lerp(cameraPivot.position, at, e), Quaternion.Slerp(cameraPivot.rotation, look, e));
+        }
     }
 
     private void Move(Keyboard kb, float dt)

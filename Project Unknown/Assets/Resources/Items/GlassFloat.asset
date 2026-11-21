@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Glass Float
   icon: {fileID: 2800000, guid: f506ffa6bde4f4b41bb4bdbc66604d30, type: 3}
-  seaGlassValue: 1
+  seaGlassValue: 12
   heavy: 0
   use: 0
   worldPrefab: {fileID: 8370244252541365471, guid: a92e6e5aabf6f7349af0453037084283, type: 3}
   heldModel: {fileID: 3593713509159859677, guid: dcd63eb11781e834cbd52398ad2b6340, type: 3}
-  handPosition: {x: 0.22, y: -0.1, z: 0.42}
+  handPosition: {x: 0.22, y: -0.04, z: 0.48}
   handRotation: {x: 0, y: 0, z: 0}
-  viewScale: 1
-  holdPosition: {x: 0, y: 0, z: 0}
+  viewScale: 0.7
+  holdPosition: {x: 0.04, y: -0.165, z: 0}
   holdRotation: {x: 0, y: 0, z: 0}
   grip: 0.85
   gripOffset: {x: 0.25, y: 0, z: 0}
