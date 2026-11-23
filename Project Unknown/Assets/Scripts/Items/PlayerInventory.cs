@@ -428,7 +428,7 @@ public class PlayerInventory : NetworkBehaviour
             handVisual = MakeVisual(data, socket, mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On);
         if (handVisual != null)
         {
-            Place(handVisual.transform, data, data.holdPosition, data.holdRotation, 1f);
+            Place(handVisual.transform, data, HoldPoint(data), data.holdRotation, 1f);
             if (handVisual.activeSelf == busy) handVisual.SetActive(!busy);
             ItemGlow.Apply(handVisual, data, on, withLight: true, withFlame: !mine);   // this real-size copy lights the world
         }
@@ -441,7 +441,7 @@ public class PlayerInventory : NetworkBehaviour
         if (viewVisual.transform.parent != parent) viewVisual.transform.SetParent(parent, false);
         if (grip != null)
         {
-            Place(viewVisual.transform, data, data.holdPosition, data.holdRotation, data.viewScale);
+            Place(viewVisual.transform, data, HoldPoint(data), data.holdRotation, data.viewScale);
             if (viewVisual.activeSelf == busy) viewVisual.SetActive(!busy);   // e.g. your hand is on the wheel
         }
         else
@@ -451,6 +451,11 @@ public class PlayerInventory : NetworkBehaviour
         }
         ItemGlow.Apply(viewVisual, data, on, withLight: false, withFlame: true);
     }
+
+    // Where the item sits in the fist: its Hold Position, moved palm-wards for a thick handle so it rests on the palm
+    // (ArmRig.HandleOffset; the right palm faces the fist's -X). Heavy items sit between both palms, as set.
+    private static Vector3 HoldPoint(ItemData data) =>
+        data.heavy ? data.holdPosition : data.holdPosition + Vector3.left * ArmRig.HandleOffset(data.handleRadius);
 
     private static GameObject MakeVisual(ItemData data, Transform parent, ShadowCastingMode shadows)
     {

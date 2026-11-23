@@ -139,6 +139,126 @@ public static class ShopBuilder
                   $". {keeperNote} Move the whole 'Shop' object if needed (then check the steps reach the ground). Press Ctrl+S.", root);
     }
 
+    // ==================================================================== the kit (24 Nov)
+    // Lanternwake → Economy → Rebuild Shop With Kit: the shop keeps its place, its network object, shopkeeper, goods,
+    // lamp and porch sell zone; the placeholder "Building" is swapped for the Batch 4 models, as a 6 x 6 m room (the
+    // front stays on its line, the back moves 1 m out): ShopFront (2.4 x 1.94 m doorway), two ShopWall panels on each
+    // other side, ShopRoof, ShopCounter, a ShopShelf on the back and both side walls, DockSection floor and porch,
+    // DockSteps down from the porch (with a walkable ramp under them), on a stone base. Walls are solid except the door.
+    // Measured in Blender: wall panels 0.52 m thick (plaster -0.33..+0.19 from their middle, outside = model +Z, the
+    // shutters beyond), front 0.3 m with its blank sign board 2.0-3.0 m up and 0.19 m proud, shelves 0.67 m deep with
+    // their middle shelf at 1.08 m, counter top 1.02 m, roof eaves 0.09 m above its base.
+    private const string Kit = "Assets/Art/World/Shop/", DockKit = "Assets/Art/World/Dock/";
+    private const float KitBack = -3.5f, KitFront = 2.5f, KitPorchEnd = 5.5f, KitHalf = 3f;
+
+    [MenuItem("Lanternwake/Economy/Rebuild Shop With Kit")]
+    private static void RebuildWithKit()
+    {
+        Shop shop = Object.FindAnyObjectByType<Shop>(FindObjectsInactive.Include);
+        Transform root = shop != null ? shop.transform.parent : null;
+        GameObject front = M(Kit + "ShopFront.fbx"), wallPanel = M(Kit + "ShopWall.fbx"), roofModel = M(Kit + "ShopRoof.fbx"),
+                   counter = M(Kit + "ShopCounter.fbx"), shelf = M(Kit + "ShopShelf.fbx"),
+                   floor = M(DockKit + "DockSection.fbx"), steps = M(DockKit + "DockSteps.fbx");
+        if (root == null) { EditorUtility.DisplayDialog("Rebuild Shop", "No shop in the open scene (Build Shop At Scene View makes one).", "OK"); return; }
+        if (front == null || wallPanel == null || roofModel == null || counter == null || shelf == null || floor == null || steps == null)
+        {
+            EditorUtility.DisplayDialog("Rebuild Shop", "Shop models not found. Run Lanternwake → Art → Set Up Week 6 Props first.", "OK");
+            return;
+        }
+        Transform old = root.Find("Building");
+        if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+        Transform b = EconomySetup.Child(root, "Building");
+        Undo.RegisterCreatedObjectUndo(b.gameObject, "Rebuild shop");
+
+        // Stone base down to the lowest ground under the room and porch, and the walkable floor on top.
+        float sea = SeaLevel(), low = float.MaxValue;
+        for (float x = -KitHalf; x <= KitHalf + 0.01f; x += KitHalf)
+            for (float z = KitBack; z <= KitPorchEnd + 0.01f; z += (KitPorchEnd - KitBack) / 4f)
+                low = Mathf.Min(low, GroundBelow(root.TransformPoint(new Vector3(x, 0f, z)), sea) - root.position.y);
+        float baseDepth = Mathf.Max(0.5f, -low + 0.6f), midZ = (KitBack + KitPorchEnd) * 0.5f, len = KitPorchEnd - KitBack;
+        Part(b, new Vector3(0f, -0.2f - baseDepth * 0.5f, midZ), new Vector3(KitHalf * 2f + 0.1f, baseDepth, len + 0.1f),
+             ShopOffer.ShopMaterial("Shop_Stone_Mat", new Color32(0x8A, 0x8F, 0x94, 0xFF)));
+        var floorBox = EconomySetup.Child(b, "Floor").gameObject.AddComponent<BoxCollider>();
+        floorBox.center = new Vector3(0f, -0.1f, midZ);
+        floorBox.size = new Vector3(KitHalf * 2f, 0.2f, len);
+        foreach (float z in new[] { -2f, 1f, 4f })
+            foreach (float x in new[] { -1.5f, 1.5f })
+                K(floor, b, new Vector3(x, 0f, z), 0f).transform.localScale = new Vector3(3f / 2.715f, 1f, 1f);
+
+        // Walls: the front on its line; two panels down each side and across the back, plaster on the room's edge.
+        GameObject f = K(front, b, new Vector3(0f, 0f, KitFront), 0f);
+        Solid(f, new Vector3(-2.11f, 1.5f, 0f), new Vector3(1.78f, 3f, 0.3f));      // left of the door
+        Solid(f, new Vector3(2.11f, 1.5f, 0f), new Vector3(1.78f, 3f, 0.3f));       // right of the door
+        Solid(f, new Vector3(0f, 2.47f, 0f), new Vector3(2.44f, 1.06f, 0.3f));      // over it
+        foreach (float z in new[] { 1f, -2f })
+        {
+            Solid(K(wallPanel, b, new Vector3(-KitHalf + 0.19f, 0f, z), -90f), new Vector3(0f, 1.5f, -0.07f), new Vector3(3f, 3f, 0.52f));
+            Solid(K(wallPanel, b, new Vector3(KitHalf - 0.19f, 0f, z), 90f), new Vector3(0f, 1.5f, -0.07f), new Vector3(3f, 3f, 0.52f));
+        }
+        foreach (float x in new[] { -1.5f, 1.5f })
+            Solid(K(wallPanel, b, new Vector3(x, 0f, KitBack + 0.19f), 180f), new Vector3(0f, 1.5f, -0.07f), new Vector3(3f, 3f, 0.52f));
+        K(roofModel, b, new Vector3(0f, 2.95f, (KitBack + KitFront) * 0.5f), 0f);
+
+        // Counter (customers in front, the shopkeeper behind) and shelves against the back and side walls.
+        Solid(K(counter, b, new Vector3(0f, 0f, -0.9f), 0f), new Vector3(0f, 0.51f, 0f), new Vector3(3f, 1.02f, 0.92f));
+        float inner = KitHalf - 0.52f;   // the side walls' inner face
+        Solid(K(shelf, b, new Vector3(0f, 0f, KitBack + 0.52f + 0.337f), 0f), new Vector3(0f, 1.245f, 0f), new Vector3(2.6f, 2.49f, 0.67f));
+        Solid(K(shelf, b, new Vector3(-inner + 0.337f, 0f, 0.3f), 90f), new Vector3(0f, 1.245f, 0f), new Vector3(2.6f, 2.49f, 0.67f));
+        Solid(K(shelf, b, new Vector3(inner - 0.337f, 0f, 0.3f), -90f), new Vector3(0f, 1.245f, 0f), new Vector3(2.6f, 2.49f, 0.67f));
+
+        // Steps down from the porch, and a ramp under them to the ground in front (32 degrees, like the docks).
+        K(steps, b, new Vector3(0f, -1.259f, KitPorchEnd + 1f), 0f);
+        float ground = GroundBelow(root.TransformPoint(new Vector3(0f, 0f, KitPorchEnd + 1.5f)), sea) - root.position.y;
+        float drop = Mathf.Max(0.3f, -ground + 0.1f), slope = Mathf.Atan2(1.259f, 2f), run = drop / Mathf.Tan(slope);
+        var ramp = EconomySetup.Child(b, "StepsRamp");
+        ramp.localRotation = Quaternion.Euler(slope * Mathf.Rad2Deg, 0f, 0f);
+        ramp.localPosition = new Vector3(0f, -drop * 0.5f, KitPorchEnd + run * 0.5f) - ramp.localRotation * Vector3.up * 0.05f;
+        ramp.gameObject.AddComponent<BoxCollider>().size = new Vector3(1.2f, 0.1f, Mathf.Sqrt(run * run + drop * drop));
+        foreach (Transform t in b.GetComponentsInChildren<Transform>())
+            GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
+
+        // What sits in or on the building moves onto the new pieces.
+        Move(root, "Offer RepairPatch", new Vector3(-inner + 0.337f, 1.09f, 0.3f));   // the side shelf's middle shelf
+        Move(root, "Offer Chart CoralSteps", new Vector3(1f, 1.03f, -0.85f));        // on the counter
+        Move(root, "CounterDrop", new Vector3(-0.8f, 1.2f, -0.85f));
+        Move(root, "ShopName", new Vector3(0f, 2.5f, KitFront + 0.22f));             // on the front's sign board (SHOP sticker)
+        Move(root, "Lamp", new Vector3(0f, 2.6f, -0.5f));
+        foreach (ShopOffer offer in root.GetComponentsInChildren<ShopOffer>(true)) offer.RefreshDisplay();
+        foreach (SellZone zone in root.GetComponentsInChildren<SellZone>(true)) EconomySetup.DressSellZone(zone);
+
+        Selection.activeGameObject = root.gameObject;
+        EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
+        Debug.Log("[ShopBuilder] Shop rebuilt with the kit (6 x 6 m room). Press Ctrl+S.", root);
+    }
+
+    private static GameObject M(string path) => AssetDatabase.LoadAssetAtPath<GameObject>(path);
+
+    // A model placed in the building, turned about the vertical (degrees).
+    private static GameObject K(GameObject model, Transform parent, Vector3 localPos, float yaw)
+    {
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(model, parent);
+        go.transform.localPosition = localPos;
+        go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        return go;
+    }
+
+    // A solid box on a model (in the model's own frame), so players and items stop at it.
+    private static GameObject Solid(GameObject model, Vector3 centre, Vector3 size)
+    {
+        var box = model.AddComponent<BoxCollider>();
+        box.center = centre;
+        box.size = size;
+        return model;
+    }
+
+    private static void Move(Transform root, string name, Vector3 localPos)
+    {
+        Transform t = root.Find(name);
+        if (t == null) return;
+        Undo.RecordObject(t, "Rebuild shop");
+        t.localPosition = localPos;
+    }
+
     // The Keeper model behind the counter, in teal, standing idle; a capsule to look at (and not walk through).
     private static string MakeShopkeeper(Transform parent, Vector3 localPos)
     {

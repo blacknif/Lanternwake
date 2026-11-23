@@ -30,6 +30,16 @@ public class Shop : NetworkBehaviour
         for (int i = 0; i < offers.Length; i++) offers[i].Bind(this, i);
         keeper = building.GetComponentInChildren<Shopkeeper>(true);
         if (keeper != null) keeper.Bind(this);
+        // The name over the door: an amber SHOP sticker on the sign board, where the old text sits (hidden).
+        Transform sign = building.Find("ShopName");
+        if (sign != null && sign.GetComponent<TMPro.TextMeshPro>() != null)
+        {
+            WorldSticker sticker = WorldSticker.Create(sign.parent, "ShopSticker", 0.26f, new Color32(0xF5, 0xA6, 0x23, 0xFF),
+                                                       new Color32(0x0F, 0x1B, 0x26, 0xFF), WorldSticker.Facing.Fixed);
+            sticker.transform.SetPositionAndRotation(sign.position, sign.rotation);
+            sticker.Set("SHOP");
+            sign.gameObject.SetActive(false);
+        }
     }
 
     public void RequestBuy(ShopOffer offer)

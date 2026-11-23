@@ -27,6 +27,8 @@ MonoBehaviour:
   holdPosition: {x: 0.005, y: 0, z: 0.03}
   holdRotation: {x: 180, y: 0, z: 90}
   grip: 0.2
+  thumbWrap: 1
+  handleRadius: 0
   gripOffset: {x: 0.25, y: 0, z: 0}
   useSound: {fileID: 0}
   soundRange: 40

@@ -42,6 +42,8 @@ public class BoatHelm : NetworkBehaviour, IInteractable
     [SerializeField, Range(20f, 150f)] private float handReach = 70f;
     [Tooltip("Seconds a hand takes to move to the next handle.")]
     [SerializeField, Min(0.05f)] private float regripSeconds = 0.25f;
+    [Tooltip("Radius of a spoke handle (m), for the fingers to wrap round. Measured 24 Nov on the model: 4.8 cm thick.")]
+    [SerializeField, Min(0.005f)] private float handleBarRadius = 0.024f;
     [Tooltip("How far the wheel turns with A or D held (degrees).")]
     [SerializeField] private float maxWheelTurn = 100f;
     [Tooltip("How fast the wheel turns (degrees per second).")]
@@ -163,6 +165,9 @@ public class BoatHelm : NetworkBehaviour, IInteractable
         }
         handsPlaced = true;
     }
+
+    /// <summary>How thick a spoke handle is (radius, m): the hands wrap round it.</summary>
+    public float HandleBarRadius => handleBarRadius;
 
     /// <summary>The middle of the wheel (world), for "is it in view".</summary>
     public Vector3 WheelCentre => wheel != null ? wheel.TransformPoint(centreLocal) : transform.position;

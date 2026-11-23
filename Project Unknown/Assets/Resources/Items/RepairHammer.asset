@@ -21,13 +21,14 @@ MonoBehaviour:
   repair: 1
   worldPrefab: {fileID: 6126471534409228329, guid: 0d2dcff7c26486d4aa8c56d161ec080c, type: 3}
   heldModel: {fileID: 355479348081650078, guid: 63d5aece44844b24da79343f32d9e87d, type: 3}
-  handPosition: {x: 0.22, y: -0.12, z: 0.42}
+  handPosition: {x: 0.22, y: -0.1, z: 0.42}
   handRotation: {x: 0, y: 0, z: 0}
   viewScale: 1
-  holdPosition: {x: 0, y: 0.06, z: 0}
-  holdRotation: {x: 0, y: 90, z: 0}
+  holdPosition: {x: -0.02, y: 0.056, z: 0.014}
+  holdRotation: {x: 0, y: 0, z: 90}
   grip: 1
   thumbWrap: 2.2
+  handleRadius: 0.038
   gripOffset: {x: 0.25, y: 0, z: 0}
   useSound: {fileID: 0}
   soundRange: 40

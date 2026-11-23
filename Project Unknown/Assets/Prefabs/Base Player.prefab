@@ -131,6 +131,7 @@ MonoBehaviour:
   - {fileID: 5469900602716285899}
   - {fileID: -5499297524883408951}
   - {fileID: -5036786209488409142}
+  - {fileID: 8149922654871758384}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -141,7 +142,7 @@ MonoBehaviour:
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
-  _initializedTimestamp: -8584066630539028291
+  _initializedTimestamp: -8584061481350399713
 --- !u!114 &5283259194278142133
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -362,7 +363,7 @@ MonoBehaviour:
   player: {fileID: 8192566354860284824}
   keeper: {fileID: 7689884718159176781}
   aboveHead: 0.45
-  textSize: 2
+  letterHeight: 0.12
   fadeStart: 25
   fadeEnd: 40
 --- !u!114 &-5499297524883408951
@@ -433,7 +434,6 @@ MonoBehaviour:
   viewMotion: 1
   raiseTime: 0.25
   wheelElbowDirection: {x: 0.6, y: -0.8, z: -0.3}
-  wheelGrip: 0.9
   wheelViewAngle: 65
 --- !u!114 &1661948165424798256
 MonoBehaviour:
@@ -460,7 +460,6 @@ MonoBehaviour:
   heavyElbowDirection: {x: 0.7, y: -0.6, z: -0.3}
   swimCarryPosition: {x: 0, y: -0.2, z: 0.5}
   wheelElbowDirection: {x: 0.6, y: -0.7, z: -0.3}
-  wheelGrip: 0.9
 --- !u!114 &8149922654871758384
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -473,9 +472,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e016043d0139ef4291a784e87d013a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  _componentIndexCache: 255
+  _componentIndexCache: 7
   _addedNetworkObject: {fileID: 8192566354860284824}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 8192566354860284824}
   breathSeconds: 20
   breathRefillSeconds: 3
   eyeHeight: 1.4

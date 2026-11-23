@@ -58,6 +58,10 @@ public class ItemData : ScriptableObject
     [Tooltip("How far the thumb wraps round: 1 = resting along the handle (lantern, bell); ~2.2 = closed round a thin " +
              "handle like a tool (Repair Hammer, the ship's wheel). Too low on a tool looks like a thumbs-up.")]
     [Range(1f, 2.5f)] public float thumbWrap = 1f;
+    [Tooltip("Held by a handle: its radius (m). The fingers then wrap round it and stop on its surface (no gaps, no " +
+             "clipping), and a thick handle sits further into the palm. The handle must run along the fist's Y (the " +
+             "thumb side) through the hold point. 0 = no handle: the fingers just close by Grip (palm-up items, the lantern's ring).")]
+    [Min(0f)] public float handleRadius;
     [Tooltip("Heavy items only: where the RIGHT hand holds it, from the item's pivot (m). The left hand holds the mirror " +
              "spot (x flipped). Palms face the item, fingers forward.")]
     public Vector3 gripOffset = new Vector3(0.25f, 0f, 0f);

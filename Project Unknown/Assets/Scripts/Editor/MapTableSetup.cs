@@ -16,8 +16,9 @@ public static class MapTableSetup
     // wall's inner face is 0.95 m from the middle, its bow wall 0.43 m in front of the helm post, the roof 2.0 m above
     // the deck. The helmsman stands in the middle, the radar is 0.6 m to the right of the wheel.
     private static readonly Vector3 FromHelm = new Vector3(-0.67f, 0f, -0.22f);   // boat space, from the helm post
-    private static readonly Vector3 TableSize = new Vector3(0.5f, 0.82f, 0.62f);  // width, top height, length (bow-stern)
-    private const float PaperSize = 0.44f, LampHeight = 1.6f, RoofHeight = 1.99f;
+    private static readonly Vector3 TableSize = new Vector3(0.52f, 0.82f, 0.65f);  // width, top height (placeholder), length (bow-stern)
+    private const float PaperSize = 0.42f, LampHeight = 1.6f, RoofHeight = 1.99f, ModelPaperHeight = 0.866f;
+    private const string TableModel = "Assets/Art/Boat/MapTable/MapTable.fbx";
 
     [MenuItem("Lanternwake/Boat/Add Map Table")]
     private static void Add()
@@ -56,18 +57,33 @@ public static class MapTableSetup
         // One solid box for the whole table: players bump into it and the look ray finds it.
         var box = root.gameObject.AddComponent<BoxCollider>();
         box.center = new Vector3(0f, TableSize.y * 0.5f, 0f);
-        box.size = new Vector3(TableSize.x, TableSize.y + 0.03f, TableSize.z);
+        box.size = new Vector3(TableSize.x, 0.9f, TableSize.z);
+        box.center = new Vector3(0f, 0.45f, 0f);
 
         float top = TableSize.y, halfX = TableSize.x * 0.5f, halfZ = TableSize.z * 0.5f;
-        EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(0f, top - 0.02f, 0f), new Vector3(TableSize.x, 0.04f, TableSize.z), wood, false);
-        // Raised rim round the top, so the chart can't slide off (the props doc's look).
-        EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(0f, top + 0.012f, halfZ - 0.01f), new Vector3(TableSize.x, 0.025f, 0.02f), wood, false);
-        EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(0f, top + 0.012f, -halfZ + 0.01f), new Vector3(TableSize.x, 0.025f, 0.02f), wood, false);
-        EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(halfX - 0.01f, top + 0.012f, 0f), new Vector3(0.02f, 0.025f, TableSize.z - 0.04f), wood, false);
-        EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(-halfX + 0.01f, top + 0.012f, 0f), new Vector3(0.02f, 0.025f, TableSize.z - 0.04f), wood, false);
-        foreach (float x in new[] { -halfX + 0.04f, halfX - 0.04f })
-            foreach (float z in new[] { -halfZ + 0.05f, halfZ - 0.05f })
-                EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(x, (top - 0.04f) * 0.5f, z), new Vector3(0.045f, top - 0.04f, 0.045f), wood, false);
+        var tableModel = AssetDatabase.LoadAssetAtPath<GameObject>(TableModel);
+        if (tableModel != null)
+        {
+            // The MapTable model (24 Nov): a 1 m square chart table, slimmed to fit its spot beside the wheel (0.52 m
+            // across, 0.65 m along the boat, its own 0.9 m height). Its cream paper top, measured in Blender, is 0.86 m
+            // up and covers 0.82 m of the square, so the map paper (0.42 m) sits inside the rim.
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(tableModel, root);
+            model.name = "MapTableModel";
+            model.transform.localScale = new Vector3(TableSize.x, 1f, TableSize.z);
+            top = ModelPaperHeight;
+        }
+        else
+        {
+            EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(0f, top - 0.02f, 0f), new Vector3(TableSize.x, 0.04f, TableSize.z), wood, false);
+            // Raised rim round the top, so the chart can't slide off (the props doc's look).
+            EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(0f, top + 0.012f, halfZ - 0.01f), new Vector3(TableSize.x, 0.025f, 0.02f), wood, false);
+            EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(0f, top + 0.012f, -halfZ + 0.01f), new Vector3(TableSize.x, 0.025f, 0.02f), wood, false);
+            EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(halfX - 0.01f, top + 0.012f, 0f), new Vector3(0.02f, 0.025f, TableSize.z - 0.04f), wood, false);
+            EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(-halfX + 0.01f, top + 0.012f, 0f), new Vector3(0.02f, 0.025f, TableSize.z - 0.04f), wood, false);
+            foreach (float x in new[] { -halfX + 0.04f, halfX - 0.04f })
+                foreach (float z in new[] { -halfZ + 0.05f, halfZ - 0.05f })
+                    EconomySetup.Shape(root, PrimitiveType.Cube, new Vector3(x, (top - 0.04f) * 0.5f, z), new Vector3(0.045f, top - 0.04f, 0.045f), wood, false);
+        }
 
         // The paper: a quad lying face up (a quad's face looks along its -Z), its top edge (+Y) to the bow.
         GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);

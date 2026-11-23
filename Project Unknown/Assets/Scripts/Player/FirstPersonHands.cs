@@ -40,8 +40,6 @@ public class FirstPersonHands : MonoBehaviour
     [Header("At the helm")]
     [Tooltip("Which way your elbows point while steering (right arm; the left uses the mirror).")]
     [SerializeField] private Vector3 wheelElbowDirection = new Vector3(0.6f, -0.8f, -0.3f);
-    [Tooltip("How closed your fists are round the rim (0–1).")]
-    [SerializeField, Range(0f, 1f)] private float wheelGrip = 0.9f;
     [Tooltip("Your hands stay on the wheel while it's within this many degrees of the middle of your view.")]
     [SerializeField, Range(20f, 90f)] private float wheelViewAngle = 65f;
 
@@ -72,7 +70,6 @@ public class FirstPersonHands : MonoBehaviour
     private bool hasLastLook, wasGrounded = true;
     private float steerRaise;
     private Vector3 rigRootRest;   // where the arms sit relative to your eyes (before any helm pull-back)
-    private const float WheelThumbWrap = 2.2f;   // thumb round the handle, not lying along it (looked like a thumbs-up)
     private BoatHelm lastHelm;
 
     private void Reset()
@@ -154,10 +151,11 @@ public class FirstPersonHands : MonoBehaviour
         if (item.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);   // flick
         PlayerInteractor me = PlayerInteractor.Local;
         if (item.repair == RepairUse.Hammer && me != null && me.HoldTarget is HullLeak)   // hammering a leak shut
-            gripRot *= Quaternion.Euler(HullLeak.HammerSwing(me.HeldTime), 0f, 0f);
+            gripRot *= Quaternion.Euler(0f, 0f, -HullLeak.HammerSwing(me.HeldTime));   // about the fingers' line: the head comes forward
         Vector3 pole = right.Upper.position + sway.rotation * elbowDirection;
         right.Solve(gripPos, gripRot, pole, 1f, forearmTwist);
-        right.Curl(item.grip, item.thumbWrap);
+        if (item.handleRadius > 0f) right.Wrap(item.handleRadius);   // round the handle, stopping on its surface
+        else right.Curl(item.grip, item.thumbWrap);
     }
 
     // ============ Motion ============
@@ -207,10 +205,13 @@ public class FirstPersonHands : MonoBehaviour
         Vector3 eye = viewModel.position, drop = -viewModel.up * (0.35f * (1f - up));
         Vector3 Drawn(Vector3 world) => eye + (world + drop - eye) * drawScale;
         Vector3 mirrored = new Vector3(-wheelElbowDirection.x, wheelElbowDirection.y, wheelElbowDirection.z);
-        right.Solve(Drawn(rp), rr, right.Upper.position + sway.rotation * wheelElbowDirection, 1f, forearmTwist);
-        left.Solve(Drawn(lp), lr, left.Upper.position + sway.rotation * mirrored, 1f, forearmTwist);
-        right.Curl(wheelGrip * rc, WheelThumbWrap);   // fingers open while a hand moves to the next handle; thumb wraps round
-        left.Curl(wheelGrip * lc, WheelThumbWrap);
+        // The hands sit back from the handles by the handle's thickness, then the fingers wrap round them (open while a
+        // hand moves to the next handle).
+        float back = ArmRig.HandleOffset(helm.HandleBarRadius) * drawScale;
+        right.Solve(Drawn(rp) - rr * right.PalmLocal * back, rr, right.Upper.position + sway.rotation * wheelElbowDirection, 1f, forearmTwist);
+        left.Solve(Drawn(lp) - lr * left.PalmLocal * back, lr, left.Upper.position + sway.rotation * mirrored, 1f, forearmTwist);
+        right.Wrap(helm.HandleBarRadius, rc);
+        left.Wrap(helm.HandleBarRadius, lc);
         return true;
     }
 

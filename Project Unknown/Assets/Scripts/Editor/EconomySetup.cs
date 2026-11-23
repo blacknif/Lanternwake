@@ -9,6 +9,7 @@
 // BuildSellZone is shared with ShopBuilder (the zone on a shop's porch).
 using FishNet.Object;
 using TMPro;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -126,7 +127,59 @@ public static class EconomySetup
         so.FindProperty("signText").objectReferenceValue = text;
         so.FindProperty("bell").objectReferenceValue = bell;
         so.ApplyModifiedPropertiesWithoutUndo();
+        DressSellZone(sellZone);   // the SellSign / SellBell models when they're in
         return sellZone;
+    }
+
+    // ---- The SellSign and SellBell models (24 Nov) in place of the placeholder post, board, arm and bell ----
+    // Measured in Blender: the sign's board spans 0.7-1.35 m up, its plain panel face 8 cm in front of the post (model
+    // +Z = front, already facing the walkway); the bell hangs 0.54 m out along the arm (model +X), its middle ~1.35 m up.
+    private const string SignModel = "Assets/Art/World/Dock/SellSign.fbx", BellPostModel = "Assets/Art/World/Dock/SellBell.fbx";
+
+    internal static bool DressSellZone(SellZone zone)
+    {
+        var signModel = AssetDatabase.LoadAssetAtPath<GameObject>(SignModel);
+        var bellModel = AssetDatabase.LoadAssetAtPath<GameObject>(BellPostModel);
+        if (zone == null || signModel == null || bellModel == null) return false;
+        Transform sign = zone.transform.Find("Sign"), bellPost = zone.transform.Find("Bell");
+        if (sign == null || bellPost == null) return false;
+
+        // Sign: drop the placeholder shapes (and an older model), put the model in, move the text spot onto its board.
+        foreach (Transform c in sign.Cast<Transform>().ToList())
+            if (c.name != "SignText") Undo.DestroyObjectImmediate(c.gameObject);
+        var s = (GameObject)PrefabUtility.InstantiatePrefab(signModel, sign);
+        s.name = "SellSignModel";
+        var post = s.AddComponent<BoxCollider>();   // solid post, like the placeholder's
+        post.center = new Vector3(0f, 0.9f, 0f);
+        post.size = new Vector3(0.25f, 1.8f, 0.25f);
+        Transform text = sign.Find("SignText");
+        if (text != null) { Undo.RecordObject(text, "Dress sell zone"); text.localPosition = new Vector3(0f, 1.05f, 0.09f); }
+
+        // Bell: which way the old arm pointed (its look-at box hangs that side), then the model turned that way.
+        Transform target = bellPost.Find("BellTarget");
+        float inner = target != null && target.localPosition.x < 0f ? -1f : 1f;
+        foreach (Transform c in bellPost.Cast<Transform>().ToList())
+            if (c.name != "BellTarget") Undo.DestroyObjectImmediate(c.gameObject);
+        var b = (GameObject)PrefabUtility.InstantiatePrefab(bellModel, bellPost);
+        b.name = "SellBellModel";
+        b.transform.localRotation = inner > 0f ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
+        var bellCollider = b.AddComponent<BoxCollider>();   // the post itself
+        bellCollider.center = new Vector3(0f, 1f, 0f);
+        bellCollider.size = new Vector3(0.3f, 2f, 0.3f);
+        var sound = new GameObject("BellSound").transform;
+        sound.SetParent(bellPost, false);
+        sound.localPosition = new Vector3(inner * 0.54f, 1.35f, 0f);
+        if (target != null)
+        {
+            Undo.RecordObject(target, "Dress sell zone");
+            target.localPosition = new Vector3(inner * 0.54f, 1.3f, 0f);
+            var box = target.GetComponent<BoxCollider>();
+            if (box != null) { Undo.RecordObject(box, "Dress sell zone"); box.size = new Vector3(0.55f, 0.75f, 0.55f); }
+        }
+        var so = new SerializedObject(zone);
+        so.FindProperty("bell").objectReferenceValue = sound;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return true;
     }
 
     /// <summary>Makes a scene object "name" with NetworkObject + T if the scene has no T yet. True if it made one.</summary>

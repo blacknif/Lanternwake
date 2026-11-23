@@ -43,8 +43,6 @@ public class KeeperHold : MonoBehaviour
     [Header("At the helm (both hands on the wheel)")]
     [Tooltip("Which way the elbows point while steering (right arm; the left uses the mirror).")]
     [SerializeField] private Vector3 wheelElbowDirection = new Vector3(0.6f, -0.7f, -0.3f);
-    [Tooltip("How closed the fists are round the rim (0–1).")]
-    [SerializeField, Range(0f, 1f)] private float wheelGrip = 0.9f;
 
     /// <summary>Where a heavy item sits, between both hands (moved every frame). PlayerInventory puts the crate here.</summary>
     public Transform CarryAnchor { get; private set; }
@@ -81,10 +79,11 @@ public class KeeperHold : MonoBehaviour
         {
             Quaternion bodyRot = keeper.Animator.transform.rotation;
             Vector3 mirroredWheel = new Vector3(-wheelElbowDirection.x, wheelElbowDirection.y, wheelElbowDirection.z);
-            right.Solve(rp, rr, right.Upper.position + bodyRot * wheelElbowDirection, steerWeight, forearmTwist);
-            left.Solve(lp, lr, left.Upper.position + bodyRot * mirroredWheel, steerWeight, forearmTwist);
-            right.Curl(wheelGrip * rc * steerWeight, 2.2f);   // fingers open while a hand moves; thumb wraps round the handle
-            left.Curl(wheelGrip * lc * steerWeight, 2.2f);
+            float back = ArmRig.HandleOffset(lastHelm.HandleBarRadius);   // hands sit back by the handle's thickness
+            right.Solve(rp - rr * right.PalmLocal * back, rr, right.Upper.position + bodyRot * wheelElbowDirection, steerWeight, forearmTwist);
+            left.Solve(lp - lr * left.PalmLocal * back, lr, left.Upper.position + bodyRot * mirroredWheel, steerWeight, forearmTwist);
+            right.Wrap(lastHelm.HandleBarRadius, rc * steerWeight);   // fingers round the handle; open while a hand moves
+            left.Wrap(lastHelm.HandleBarRadius, lc * steerWeight);
             return;
         }
 
@@ -119,7 +118,8 @@ public class KeeperHold : MonoBehaviour
         if (lastItem.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);
         Vector3 pole = right.Upper.position + body.rotation * elbowDirection;
         right.Solve(gripPos, gripRot, pole, weight, forearmTwist);
-        right.Curl(lastItem.grip * weight, lastItem.thumbWrap);
+        if (lastItem.handleRadius > 0f) right.Wrap(lastItem.handleRadius, weight);   // round the handle, on its surface
+        else right.Curl(lastItem.grip * weight, lastItem.thumbWrap);
     }
 
     private bool TryBuild()

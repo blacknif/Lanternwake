@@ -77,13 +77,16 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
     {
         if (signText == null) return;
         Color navy = new Color32(0x0F, 0x1B, 0x26, 0xFF);
-        signSticker = WorldSticker.Create(signText.transform.parent, "SellSticker", 0.15f, new Color32(0xF5, 0xA6, 0x23, 0xFF), navy,
+        // In front of the board's frame, not on its panel: the frame's rails stand ~8 cm proud and hid the top of SELL
+        // (24 Nov). The text faces away from you (TextMeshPro's way), so towards you is its -forward.
+        Vector3 face = signText.transform.position - signText.transform.forward * 0.1f;
+        signSticker = WorldSticker.Create(signText.transform.parent, "SellSticker", 0.1f, new Color32(0xF5, 0xA6, 0x23, 0xFF), navy,
                                           WorldSticker.Facing.Fixed);
-        signSticker.transform.SetPositionAndRotation(signText.transform.position + signText.transform.up * 0.11f, signText.transform.rotation);
+        signSticker.transform.SetPositionAndRotation(face + signText.transform.up * 0.075f, signText.transform.rotation);
         signSticker.Set("SELL");
-        totalSticker = WorldSticker.Create(signText.transform.parent, "SellTotalSticker", 0.1f, new Color32(0xF4, 0xEF, 0xE4, 0xFF), navy,
+        totalSticker = WorldSticker.Create(signText.transform.parent, "SellTotalSticker", 0.07f, new Color32(0xF4, 0xEF, 0xE4, 0xFF), navy,
                                            WorldSticker.Facing.Fixed);
-        totalSticker.transform.SetPositionAndRotation(signText.transform.position - signText.transform.up * 0.16f, signText.transform.rotation);
+        totalSticker.transform.SetPositionAndRotation(face - signText.transform.up * 0.1f, signText.transform.rotation);
         totalSticker.gameObject.SetActive(false);
         signText.gameObject.SetActive(false);
     }
