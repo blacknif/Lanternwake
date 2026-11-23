@@ -18,6 +18,7 @@ MonoBehaviour:
   maxStack: 3
   heavy: 0
   use: 0
+  repair: 2
   worldPrefab: {fileID: 6616691200880067124, guid: 7ff5692ea7721354d961f60595554c82, type: 3}
   heldModel: {fileID: 8662992889356502227, guid: 97c0c75075175f741b4db951adc75f45, type: 3}
   handPosition: {x: 0.16, y: -0.16, z: 0.4}

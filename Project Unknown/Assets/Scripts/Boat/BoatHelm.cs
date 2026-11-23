@@ -231,7 +231,7 @@ public class BoatHelm : NetworkBehaviour, IInteractable
 
     // ============ IInteractable (runs on the player's own PC) ============
     public bool CanInteract(PlayerInteractor who) => helmsman.Value == null;
-    public string GetPrompt(PlayerInteractor who) => helmsman.Value == null ? "Take the helm" : "Someone is at the helm";
+    public string GetPrompt(PlayerInteractor who) => helmsman.Value == null ? "Steer" : null;   // taken: you can see who's there
     public void Interact(PlayerInteractor who) => TakeHelmServerRpc();
 
     // ============ Host side ============
@@ -327,7 +327,6 @@ public class BoatHelm : NetworkBehaviour, IInteractable
         // Stay the boat's child: you're standing on its deck, and PlayerMovement's deck riding takes over from here.
         me.Movement.SetMovementLocked(false);
         me.Busy = false;
-        GameHud.SetGauge(null, null);
     }
 
     private void Update()

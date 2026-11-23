@@ -1,7 +1,8 @@
 // Lanternwake - SellZone
 // The marked area on the dock where the crew sells loot. Put items in it (they can still be picked back up), then hold
 // E at the bell beside it: the host sells every item in the zone and adds their Sea Glass to the crew purse.
-// The sign shows what the zone holds right now. Each PC works that out itself from the items it can see (they're
+// The sign is an amber SELL sticker; when there's loot in the zone, a second sticker pops out under it with the gem and
+// what it's worth (no other words, Chu 24 Nov). Each PC works that out itself from the items it can see (they're
 // networked, so every PC sees the same ones), so nothing is sent until someone rings the bell; the host counts again
 // before it pays out, so only what's really there gets sold.
 // Lanternwake → Economy → Add Sell Zone To Selected Dock builds it: this trigger box, a border, the sign and the bell.
@@ -33,7 +34,8 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
     private float nextScan;
     private float lastAsked = -10f;   // this PC: when you last rang (hides the prompt for a moment)
     private float lastSale = -10f;    // host: when the zone last sold
-    private string shownSign;
+    private WorldSticker signSticker, totalSticker;
+    private int shownTotal = -1;
     private AudioSource bellSource;
 
     public float HoldSeconds => holdSeconds;
@@ -41,7 +43,7 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
     private void Awake()
     {
         area = GetComponent<BoxCollider>();
-        WorldFonts.Use(signText);
+        MakeSign();
         area.isTrigger = true;   // marks the area only: nothing bumps into it (it's on Ignore Raycast, so no look ray hits it either)
     }
 
@@ -70,25 +72,36 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
         }
     }
 
-    private void ShowSign()
+    // The stickers sit where the old text was on the board, facing the same way; the old text stays, hidden.
+    private void MakeSign()
     {
         if (signText == null) return;
-        string text = sellCount == 0
-            ? "<b>SELL ZONE</b>\n<size=60%>Put loot here, then ring the bell</size>"
-            : $"<b>SELL ZONE</b>\n<size=70%>{Items(sellCount)}  ·  <color=#F5A623>{sellTotal} Sea Glass</color></size>";
-        if (unsellable > 0) text += "\n<size=50%>Tools can't be sold</size>";
-        if (text == shownSign) return;
-        shownSign = text;
-        signText.text = text;
+        Color navy = new Color32(0x0F, 0x1B, 0x26, 0xFF);
+        signSticker = WorldSticker.Create(signText.transform.parent, "SellSticker", 0.15f, new Color32(0xF5, 0xA6, 0x23, 0xFF), navy,
+                                          WorldSticker.Facing.Fixed);
+        signSticker.transform.SetPositionAndRotation(signText.transform.position + signText.transform.up * 0.11f, signText.transform.rotation);
+        signSticker.Set("SELL");
+        totalSticker = WorldSticker.Create(signText.transform.parent, "SellTotalSticker", 0.1f, new Color32(0xF4, 0xEF, 0xE4, 0xFF), navy,
+                                           WorldSticker.Facing.Fixed);
+        totalSticker.transform.SetPositionAndRotation(signText.transform.position - signText.transform.up * 0.16f, signText.transform.rotation);
+        totalSticker.gameObject.SetActive(false);
+        signText.gameObject.SetActive(false);
     }
 
-    private static string Items(int n) => n == 1 ? "1 item" : $"{n} items";
+    private void ShowSign()
+    {
+        if (totalSticker == null || sellTotal == shownTotal) return;
+        shownTotal = sellTotal;
+        bool any = sellCount > 0;
+        if (totalSticker.gameObject.activeSelf != any) totalSticker.gameObject.SetActive(any);
+        if (any) totalSticker.Set(sellTotal.ToString(), withGem: true);   // pops each time the total changes
+    }
+
 
     // ============ The bell (IInteractable: its collider is a child of this object) ============
     public bool CanInteract(PlayerInteractor who) => sellCount > 0 && Time.time - lastAsked > 1f;
 
-    public string GetPrompt(PlayerInteractor who) =>
-        sellCount > 0 ? $"Hold to sell {Items(sellCount)}  ·  {sellTotal} Sea Glass" : "Put loot in the zone to sell it";
+    public string GetPrompt(PlayerInteractor who) => sellCount > 0 ? "Sell" + GameHud.Price(sellTotal) : null;   // empty zone: nothing to say
 
     public void Interact(PlayerInteractor who)
     {
@@ -129,9 +142,7 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
     private void SoldObserversRpc(int sold, int value, int total)
     {
         Ring();
-        if (CrewPurse.Instance != null) GameHud.SetPurse(total);
-        GameHud.ShowToast($"Sold {Items(sold)}  ·  +{value} Sea Glass");
-        GameHud.ShowPurseGain(value);
+        if (CrewPurse.Instance != null) GameHud.SetPurse(total);   // the purse pops "+60" by itself: no words needed
     }
 
     private void Ring()

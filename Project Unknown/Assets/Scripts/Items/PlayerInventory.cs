@@ -154,7 +154,7 @@ public class PlayerInventory : NetworkBehaviour
         if (movement != null && movement.InUIMode) { throwHeldSince = -1f; return; }
         // Your view is on the radar or the map table: the scroll wheel is the radar's zoom there, and nothing else in
         // your hands should happen meanwhile.
-        if (movement != null && movement.ViewFocused) { throwHeldSince = -1f; return; }
+        if (movement != null && (movement.ViewFocused || movement.IsDowned)) { throwHeldSince = -1f; return; }   // downed: hands off too
 
         if (!CarryingHeavy)   // the hotbar is put away while both hands are full
         {
@@ -307,6 +307,15 @@ public class PlayerInventory : NetworkBehaviour
         return held;
     }
 
+    /// <summary>Host: use up ONE of the small item in this player's hand (a Repair Patch on a leak). False if the
+    /// hands are empty or carry something heavy.</summary>
+    public bool UseUpHeld()
+    {
+        if (!IsServerStarted || CarryingHeavy || HeldItem == null) return false;
+        RemoveOne(selected.Value);
+        return true;
+    }
+
     // One fewer in a slot: the stack shrinks, or the slot empties.
     private void RemoveOne(int slot)
     {
@@ -361,8 +370,7 @@ public class PlayerInventory : NetworkBehaviour
     [TargetRpc]
     private void PickedUpTargetRpc(NetworkConnection conn, string id)
     {
-        ItemData data = ItemData.Find(id);
-        if (data != null) GameHud.ShowToast(data.displayName);   // just its name: values come with the shop (week 6)
+        // Nothing to say: the item appears in your hotbar (Chu, 24 Nov: few words).
     }
 
     // ============ What everyone sees and hears ============

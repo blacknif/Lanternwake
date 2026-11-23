@@ -86,7 +86,7 @@ public class MapTable : MonoBehaviour, IInteractable
 
     // ============ IInteractable (your own PC) ============
     public bool CanInteract(PlayerInteractor who) => reader == null;
-    public string GetPrompt(PlayerInteractor who) => "Read the map";
+    public string GetPrompt(PlayerInteractor who) => "Read map";
 
     public void Interact(PlayerInteractor who)
     {

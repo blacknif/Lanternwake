@@ -31,6 +31,7 @@ public class Shopkeeper : MonoBehaviour, IInteractable, IHoldToUse
     private Shop shop;
     private Transform head;
     private float headYaw, headPitch, nodStart = -10f, speechUntil, lastAsked = -10f;
+    private WorldSticker bubble;   // the line, on a cream sticker where the old text was (the old text stays, hidden)
 
     public float HoldSeconds => holdSeconds;
 
@@ -46,8 +47,14 @@ public class Shopkeeper : MonoBehaviour, IInteractable, IHoldToUse
             head = animator.GetBoneTransform(HumanBodyBones.Head);
         }
         if (look != null) look.SetCrewColour(coatColour);
-        WorldFonts.Use(speech, useBold: false);
-        if (speech != null) speech.text = "";
+        if (speech != null)
+        {
+            bubble = WorldSticker.Create(speech.transform.parent, "SpeechSticker", 0.07f, new Color32(0xF4, 0xEF, 0xE4, 0xFF),
+                                         new Color32(0x0F, 0x1B, 0x26, 0xFF), WorldSticker.Facing.Upright);
+            bubble.transform.position = speech.transform.position;
+            bubble.gameObject.SetActive(false);
+            speech.gameObject.SetActive(false);
+        }
     }
 
     // ============ IInteractable (runs on your own PC) ============
@@ -56,20 +63,21 @@ public class Shopkeeper : MonoBehaviour, IInteractable, IHoldToUse
     public bool CanInteract(PlayerInteractor who)
     {
         ItemData held = Held(who);
-        return shop != null && held != null && held.seaGlassValue > 0 && Time.time - lastAsked > 0.6f;
+        return shop != null && held != null && held.seaGlassValue > 0;
     }
 
     public string GetPrompt(PlayerInteractor who)
     {
         if (shop == null) return null;
         ItemData held = Held(who);
-        if (held == null) return "Bring me something to sell";
-        if (held.seaGlassValue <= 0) return $"I can't buy your {held.displayName}";
-        return $"Hold to sell {held.displayName}  ·  {held.seaGlassValue} Sea Glass";
+        if (held == null) return null;                          // empty hands: nothing to sell, nothing to say
+        if (held.seaGlassValue <= 0) return "Can't sell";      // tools
+        return "Sell" + GameHud.Price(held.seaGlassValue);
     }
 
     public void Interact(PlayerInteractor who)
     {
+        if (Time.time - lastAsked <= 0.6f) return;   // the host is still answering the last one
         lastAsked = Time.time;
         shop.RequestSellHeld();
     }
@@ -78,10 +86,11 @@ public class Shopkeeper : MonoBehaviour, IInteractable, IHoldToUse
     public void React()
     {
         nodStart = Time.time;
-        if (speech != null && thanks.Length > 0)
+        if (bubble != null && thanks.Length > 0)
         {
-            speech.text = $"<mark=#0F1B26CC> {thanks[Random.Range(0, thanks.Length)]} </mark>";   // dark box behind it
-            speech.alpha = 1f;
+            bubble.gameObject.SetActive(true);
+            bubble.Set(thanks[Random.Range(0, thanks.Length)]);   // pops in
+            bubble.Alpha = 1f;
             speechUntil = Time.time + SpeechSeconds;
         }
     }
@@ -113,17 +122,11 @@ public class Shopkeeper : MonoBehaviour, IInteractable, IHoldToUse
             head.rotation = turn * head.rotation;
         }
 
-        if (speech != null && speech.text.Length > 0)
+        if (bubble != null && bubble.gameObject.activeSelf)
         {
             float left = speechUntil - Time.time;
-            speech.alpha = Mathf.Clamp01(left / 0.4f);   // fades over its last 0.4 s
-            if (left <= 0f) speech.text = "";
-            else if (cam != null)
-            {
-                Vector3 away = speech.transform.position - cam.transform.position;
-                away.y = 0f;
-                if (away.sqrMagnitude > 0.0001f) speech.transform.rotation = Quaternion.LookRotation(away);
-            }
+            bubble.Alpha = Mathf.Clamp01(left / 0.4f);   // fades over its last 0.4 s (it turns to face you by itself)
+            if (left <= 0f) bubble.gameObject.SetActive(false);
         }
     }
 }

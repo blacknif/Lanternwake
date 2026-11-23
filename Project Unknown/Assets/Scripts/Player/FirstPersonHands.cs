@@ -145,16 +145,19 @@ public class FirstPersonHands : MonoBehaviour
             right.Solve(CarryPoint.TransformPoint(g), CarryPoint.rotation, right.Upper.position + sway.rotation * elbowDirection, 1f, forearmTwist);
             left.Solve(CarryPoint.TransformPoint(new Vector3(-g.x, g.y, g.z)), CarryPoint.rotation,
                        left.Upper.position + sway.rotation * mirroredElbow, 1f, forearmTwist);
-            right.Curl(item.grip);
-            left.Curl(item.grip);
+            right.Curl(item.grip, item.thumbWrap);
+            left.Curl(item.grip, item.thumbWrap);
             return;
         }
         Vector3 gripPos = sway.TransformPoint(item.handPosition);
         Quaternion gripRot = sway.rotation * Quaternion.Euler(item.handRotation);
         if (item.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);   // flick
+        PlayerInteractor me = PlayerInteractor.Local;
+        if (item.repair == RepairUse.Hammer && me != null && me.HoldTarget is HullLeak)   // hammering a leak shut
+            gripRot *= Quaternion.Euler(HullLeak.HammerSwing(me.HeldTime), 0f, 0f);
         Vector3 pole = right.Upper.position + sway.rotation * elbowDirection;
         right.Solve(gripPos, gripRot, pole, 1f, forearmTwist);
-        right.Curl(item.grip);
+        right.Curl(item.grip, item.thumbWrap);
     }
 
     // ============ Motion ============

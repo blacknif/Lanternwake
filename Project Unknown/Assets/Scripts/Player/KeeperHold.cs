@@ -108,8 +108,8 @@ public class KeeperHold : MonoBehaviour
             Vector3 mirrored = new Vector3(-heavyElbowDirection.x, heavyElbowDirection.y, heavyElbowDirection.z);
             right.Solve(CarryAnchor.TransformPoint(g), frame, right.Upper.position + body.rotation * heavyElbowDirection, weight, forearmTwist);
             left.Solve(CarryAnchor.TransformPoint(new Vector3(-g.x, g.y, g.z)), frame, left.Upper.position + body.rotation * mirrored, weight, forearmTwist);
-            right.Curl(lastItem.grip * weight);
-            left.Curl(lastItem.grip * weight);
+            right.Curl(lastItem.grip * weight, lastItem.thumbWrap);
+            left.Curl(lastItem.grip * weight, lastItem.thumbWrap);
             return;
         }
 
@@ -119,7 +119,7 @@ public class KeeperHold : MonoBehaviour
         if (lastItem.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);
         Vector3 pole = right.Upper.position + body.rotation * elbowDirection;
         right.Solve(gripPos, gripRot, pole, weight, forearmTwist);
-        right.Curl(lastItem.grip * weight);
+        right.Curl(lastItem.grip * weight, lastItem.thumbWrap);
     }
 
     private bool TryBuild()

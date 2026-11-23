@@ -8,6 +8,10 @@ using UnityEngine;
 /// <summary>What left mouse does with an item in your hand.</summary>
 public enum ItemUse { None, Ring, Light }
 
+/// <summary>What an item does to a leak in the hull: a Hammer fixes it while you hold E (and is kept), a Patch fixes
+/// it at once (and is used up).</summary>
+public enum RepairUse { None, Hammer, Patch }
+
 [CreateAssetMenu(menuName = "Lanternwake/Item", fileName = "NewItem")]
 public class ItemData : ScriptableObject
 {
@@ -23,6 +27,9 @@ public class ItemData : ScriptableObject
     public bool heavy;
     [Tooltip("Left mouse with it in your hand: Ring (a bell everyone nearby hears) or Light (switch its light on/off).")]
     public ItemUse use;
+    [Tooltip("Fixes leaks in the hull: Hammer (hold E, kept) or Patch (E, used up). Lanternwake → Boat → Add Leaks sets " +
+             "it on the Repair Hammer and Repair Patch.")]
+    public RepairUse repair;
 
     [Header("Looks")]
     [Tooltip("The item lying in the world: NetworkObject + NetworkTransform + Rigidbody + collider + WorldItem.")]
@@ -48,6 +55,9 @@ public class ItemData : ScriptableObject
     public Vector3 holdRotation;
     [Tooltip("How closed the fingers are: 0 = open hand, 1 = tight fist.")]
     [Range(0f, 1f)] public float grip = 0.85f;
+    [Tooltip("How far the thumb wraps round: 1 = resting along the handle (lantern, bell); ~2.2 = closed round a thin " +
+             "handle like a tool (Repair Hammer, the ship's wheel). Too low on a tool looks like a thumbs-up.")]
+    [Range(1f, 2.5f)] public float thumbWrap = 1f;
     [Tooltip("Heavy items only: where the RIGHT hand holds it, from the item's pivot (m). The left hand holds the mirror " +
              "spot (x flipped). Palms face the item, fingers forward.")]
     public Vector3 gripOffset = new Vector3(0.25f, 0f, 0f);

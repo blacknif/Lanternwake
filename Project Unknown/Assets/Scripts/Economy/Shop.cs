@@ -91,33 +91,26 @@ public class Shop : NetworkBehaviour
     }
 
     // ============ What players see ============
+    // Few words (Chu, 24 Nov): the purse pops "-20" by itself and the item shows up in your hotbar; only an item that
+    // couldn't reach your hands needs a note.
     [TargetRpc]
     private void BoughtTargetRpc(NetworkConnection conn, int index, bool inHands)
     {
-        if (index < 0 || index >= offers.Length) return;
-        ShopOffer offer = offers[index];
-        GameHud.ShowToast(inHands ? $"Bought {offer.DisplayName}  ·  −{offer.Price} Sea Glass"
-                                  : $"{offer.DisplayName} is on the counter (your hands are full)");
+        if (!inHands) GameHud.ShowToast("On the counter");
     }
 
     [TargetRpc]
     private void TellTargetRpc(NetworkConnection conn, string text) => GameHud.ShowToast(text);
 
-    // The whole crew hears about a new place on the chart.
+    // A new place on the chart: it appears on the radar and the map table, no message needed.
     [ObserversRpc]
-    private void LocationBoughtObserversRpc(int index)
-    {
-        if (index >= 0 && index < offers.Length) GameHud.ShowToast($"{offers[index].Location} is on the crew's chart now");
-    }
+    private void LocationBoughtObserversRpc(int index) { }
 
     // Everyone: the purse goes up (the total comes with it, like the sell bell), and the shopkeeper nods and thanks you.
     [ObserversRpc]
     private void KeeperBoughtObserversRpc(string itemId, int value, int total)
     {
-        GameHud.SetPurse(total);
-        GameHud.ShowPurseGain(value);
-        ItemData item = ItemData.Find(itemId);
-        GameHud.ShowToast($"Sold {(item != null ? item.displayName : itemId)}  ·  +{value} Sea Glass");
+        GameHud.SetPurse(total);   // pops "+15" by itself
         if (keeper != null) keeper.React();
     }
 }

@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: -5036786209488409142}
   - component: {fileID: 2842664397531331519}
   - component: {fileID: 1661948165424798256}
+  - component: {fileID: 8149922654871758384}
   m_Layer: 3
   m_Name: Base Player
   m_TagString: Untagged
@@ -178,7 +179,6 @@ MonoBehaviour:
   swimSprintSpeed: 4.5
   swimAcceleration: 6
   floatUpSpeed: 1.2
-  maxUnderwaterTime: 20
   maxDiveDepth: 9
   returnToBoatDistance: 40
   returnHoldTime: 1
@@ -189,6 +189,7 @@ MonoBehaviour:
   helmViewPitch: 0
   helmPitchRange: 0
   helmCameraBack: 0.2
+  downedEyeHeight: 0.3
 --- !u!114 &5352303139928585745
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -345,6 +346,7 @@ MonoBehaviour:
   headShare: 0.4
   movingGroundOffset: -0.02
   debugLog: 0
+  downedFloatLift: 0.85
 --- !u!114 &401587739208412654
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -459,6 +461,32 @@ MonoBehaviour:
   swimCarryPosition: {x: 0, y: -0.2, z: 0.5}
   wheelElbowDirection: {x: 0.6, y: -0.7, z: -0.3}
   wheelGrip: 0.9
+--- !u!114 &8149922654871758384
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6605224599093577351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e016043d0139ef4291a784e87d013a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 8192566354860284824}
+  _networkObjectCache: {fileID: 0}
+  breathSeconds: 20
+  breathRefillSeconds: 3
+  eyeHeight: 1.4
+  drownSeconds: 8
+  regenDelay: 60
+  regenSeconds: 15
+  reviveWindow: 30
+  soloWindow: 5
+  reviveSeconds: 3
+  reviveDistance: 3.5
+  reviveHeart: 0.5
 --- !u!1 &7242742394113443571
 GameObject:
   m_ObjectHideFlags: 0

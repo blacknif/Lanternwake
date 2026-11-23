@@ -4,8 +4,8 @@
 // Physics: gravity, jumping with coyote time and jump buffering, ground snapping, smooth acceleration, reduced air control.
 // Boats: standing on a BoatDeck makes you its child so it carries you (and everyone sees you on its deck).
 // Water: deeper than chest height you swim. You ride the waves at the surface; Ctrl/C dives, Space swims up, W follows
-// your view underwater, and letting go floats you back up (no drowning). Climb a boat's ladder with E, or hold R to
-// return to the boat when you've drifted far away.
+// your view underwater, and letting go floats you back up (breath and drowning: PlayerHealth). Climb a boat's ladder
+// with E, or hold R to return to the boat when you've drifted far away. Downed: you can only look around.
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -50,8 +50,6 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float swimAcceleration = 6f;
     [Tooltip("Underwater with nothing pressed, you float back up this fast (m/s).")]
     [SerializeField] private float floatUpSpeed = 1.2f;
-    [Tooltip("Seconds you can hold yourself under before the water lifts you anyway. No drowning.")]
-    [SerializeField] private float maxUnderwaterTime = 20f;
     [Tooltip("Deepest you can dive, metres below the surface.")]
     [SerializeField] private float maxDiveDepth = 9f;
 
@@ -164,6 +162,23 @@ public class PlayerMovement : NetworkBehaviour
 
     /// <summary>How far your view is pulled back behind your head right now (m, along your body's back).</summary>
     public float CameraPullBack => cameraBack;
+
+    // Downed (PlayerHealth): no walking, jumping or diving; in the water you float up to the surface and stay there.
+    [Tooltip("Downed on land, your view sinks to this height above your feet (m): where the lying Keeper's head is.")]
+    [SerializeField, Range(0.1f, 1f)] private float downedEyeHeight = 0.3f;
+    private float cameraDrop;
+
+    /// <summary>Downed: waiting for a crewmate (PlayerHealth sets it on your own PC).</summary>
+    public bool IsDowned { get; private set; }
+
+    public void SetDowned(bool value)
+    {
+        if (IsDowned == value) return;
+        if (!value) transform.Rotate(0f, headYaw, 0f);   // getting up: face the way you were looking
+        headYaw = 0f;
+        IsDowned = value;
+        horizontalVelocity = Vector3.zero;
+    }
 
     // Looking straight at something up close (Tab at the helm: the radar screen; the map table). Eased in and out.
     private Transform focusTarget, lastFocus;
@@ -292,11 +307,19 @@ public class PlayerMovement : NetworkBehaviour
         Teleport(deck.RespawnPosition);
     }
 
+    /// <summary>Your own PC: if you're not aboard a boat, you're put back on the nearest one's deck (the crew washing
+    /// up at the harbour after the boat filled with water). Anyone aboard rides along anyway.</summary>
+    public void ReturnToDeck()
+    {
+        if (!IsOwner || MovementLocked || IsClimbing || CurrentDeck != null) return;
+        PutBackOnDeck(BoatDeck.Nearest(transform.position));
+    }
+
     // Drifted far from the boat while swimming: "Hold R to return to the boat" (PlayerInteractor shows the prompt).
     private void UpdateReturnToBoat(Keyboard kb, float dt)
     {
         BoatDeck nearest = IsSwimming ? BoatDeck.Nearest(transform.position) : null;
-        CanReturnToBoat = nearest != null && (nearest.transform.position - transform.position).sqrMagnitude
+        CanReturnToBoat = !IsDowned && nearest != null && (nearest.transform.position - transform.position).sqrMagnitude
                           > returnToBoatDistance * returnToBoatDistance;
         returnHeld = CanReturnToBoat && !uiMode && kb.rKey.isPressed ? returnHeld + dt : 0f;
         if (returnHeld < returnHoldTime) return;
@@ -388,6 +411,12 @@ public class PlayerMovement : NetworkBehaviour
             helmPitchOffset = Mathf.Clamp(helmPitchOffset - delta.y, -helmPitchRange, helmPitchRange);
             pitch = Mathf.MoveTowards(pitch, helmViewPitch + helmPitchOffset, HelmViewEase * Time.deltaTime);
         }
+        else if (IsDowned)
+        {
+            // Downed: look around freely, but only your view turns; your body stays lying the way it fell.
+            headYaw = Mathf.DeltaAngle(0f, headYaw + delta.x);
+            pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
+        }
         else
         {
             if (!IsClimbing) transform.Rotate(0f, delta.x, 0f);     // turn the whole body left/right (synced); on a ladder you face the ladder
@@ -396,9 +425,12 @@ public class PlayerMovement : NetworkBehaviour
         cameraPivot.localEulerAngles = new Vector3(pitch, headYaw, 0f);   // tilt (and at the helm turn) only your view
 
         // At the helm: ease the view back behind your head (1 m/s), and forward again when you let go.
+        // Downed on land: down near the ground where your head lies (in the water you float with your eyes out already).
         if (!cameraRestSet) { cameraRest = cameraPivot.localPosition; cameraRestSet = true; }
         cameraBack = Mathf.MoveTowards(cameraBack, lockedAtHelm ? helmCameraBack : 0f, Time.deltaTime);
-        cameraPivot.localPosition = cameraRest + Vector3.back * cameraBack;
+        float drop = IsDowned && !IsSwimming ? Mathf.Max(0f, cameraRest.y - downedEyeHeight) : 0f;
+        cameraDrop = Mathf.MoveTowards(cameraDrop, drop, 2.5f * Time.deltaTime);
+        cameraPivot.localPosition = cameraRest + Vector3.back * cameraBack + Vector3.down * cameraDrop;
 
         // Looking at the radar (or anything else): ease from the normal view to straight in front of its face.
         focusBlend = Mathf.MoveTowards(focusBlend, focusTarget != null ? 1f : 0f, Time.deltaTime / FocusSeconds);
@@ -414,7 +446,7 @@ public class PlayerMovement : NetworkBehaviour
 
     private void Move(Keyboard kb, float dt)
     {
-        bool locked = !uiMode;
+        bool locked = !uiMode && !IsDowned;   // your keys move you (not in a menu, not while downed)
 
         // --- Input (WASD, Shift to sprint, Space to jump / swim up, Ctrl or C to swim down).
         Vector2 input = Vector2.zero;
@@ -506,10 +538,10 @@ public class PlayerMovement : NetworkBehaviour
             speed = swimSpeed * heavyCarrySpeed;   // and you swim slowly
         }
 
-        // No drowning: hold yourself under too long and the water lifts you anyway.
-        bool headUnder = water > transform.position.y + 1.65f;   // eyes are at 1.6 m
+        // Breath and drowning are PlayerHealth's (week 6). Downed, you float up to the surface so a crewmate can reach you.
+        bool headUnder = water > transform.position.y + 1.65f;
         underwaterTime = headUnder ? underwaterTime + dt : 0f;
-        if (underwaterTime > maxUnderwaterTime) surfacing = true;
+        if (IsDowned && headUnder) surfacing = true;
         if (!headUnder) surfacing = false;
         if (surfacing) down = false;
 

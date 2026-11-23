@@ -1,7 +1,8 @@
 // Lanternwake - ShopOffer
 // One thing for sale in a shop: an item on a shelf, on the floor or leaning on a wall, or a Location (a chart card:
 // adds that place to the crew's chart and the radar, once). Look at it for its name and price; hold E to buy (the Shop
-// asks the host). Its price tag floats above it and turns to face you.
+// asks the host). Its price tag floats above it and turns to face you: a sticker with the gem and the price (the number
+// goes coral when the crew can't afford it); a chart also shows the place's name, and turns slate once it's on the chart.
 // To sell something new: duplicate an offer under the shop building, set Item (or Location) and Price, then right-click
 // this component's header → Refresh Display (rebuilds the model on show, the look-at box and the price tag).
 using TMPro;
@@ -16,16 +17,19 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     [SerializeField] private string location;
     [Tooltip("Price in Sea Glass, paid from the crew purse.")]
     [SerializeField, Min(0)] private int price = 10;
-    [Tooltip("One short line on the price tag, e.g. \"Seals one leak instantly\".")]
+    [Tooltip("Not shown any more (Chu, 24 Nov: few words): the item on the shelf and the prompt say what it is.")]
     [SerializeField] private string description;
-    [Tooltip("The floating price tag (made by Refresh Display).")]
+    [Tooltip("Where the price sticker floats (made by Refresh Display). Its old text is hidden; a sticker takes its place.")]
     [SerializeField] private TextMeshPro priceTag;
     [Tooltip("Seconds E must be held to buy.")]
     [SerializeField, Min(0f)] private float holdSeconds = 0.5f;
 
     private Shop shop;
     private float lastAsked = -10f;
-    private string shownTag;
+    private WorldSticker sticker;
+    private int shownState = -1;
+    private static readonly Color Cream = new Color32(0xF4, 0xEF, 0xE4, 0xFF), Slate = new Color32(0x33, 0x49, 0x5A, 0xFF);
+    private static readonly Color Navy = new Color32(0x0F, 0x1B, 0x26, 0xFF), Coral = new Color32(0xE0, 0x50, 0x3F, 0xFF);
 
     public int Index { get; private set; }
     public ItemData Item => item;
@@ -35,7 +39,14 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     public string DisplayName => IsLocation ? $"Chart: {location}" : item != null ? item.displayName : name;
     public float HoldSeconds => holdSeconds;
 
-    private void Awake() => WorldFonts.Use(priceTag);
+    private void Awake()
+    {
+        if (priceTag == null) return;
+        // The sticker sits where the old text tag was; the old text stays in the scene, hidden (no scene edits needed).
+        sticker = WorldSticker.Create(transform, "PriceSticker", 0.085f, Cream, Navy, WorldSticker.Facing.Upright);
+        sticker.transform.position = priceTag.transform.position + Vector3.up * 0.05f;
+        priceTag.gameObject.SetActive(false);
+    }
 
     internal void Bind(Shop owner, int index)
     {
@@ -49,49 +60,46 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     /// <summary>Why it can't be bought with this much Sea Glass, or null if it can. The host asks the same.</summary>
     public string BlockedReason(int seaGlass)
     {
-        if (OnChart) return $"{location} is already on your chart";
-        if (seaGlass < price) return $"Need {price - seaGlass} more Sea Glass";
+        if (OnChart) return "Owned";
+        if (seaGlass < price) return "Not enough";
         return null;
     }
 
     // ============ IInteractable (runs on your own PC) ============
-    public bool CanInteract(PlayerInteractor who) => shop != null && BlockedReason(Purse) == null && Time.time - lastAsked > 0.6f;
+    // Few words (Chu, 24 Nov): "Buy [gem] 20"; with too little Sea Glass the same, without the key and the number in
+    // coral; a place already on the chart just says "Owned".
+    public bool CanInteract(PlayerInteractor who) => shop != null && BlockedReason(Purse) == null;
 
     public string GetPrompt(PlayerInteractor who)
     {
         if (shop == null) return null;
-        return BlockedReason(Purse) ?? $"Hold to buy {DisplayName}  ·  {price} Sea Glass";
+        return OnChart ? "Owned" : "Buy" + GameHud.Price(price);
     }
 
     public void Interact(PlayerInteractor who)
     {
-        lastAsked = Time.time;   // so the prompt doesn't offer it again while the host answers
+        if (Time.time - lastAsked <= 0.6f) return;   // the host is still answering the last one
+        lastAsked = Time.time;
         shop.RequestBuy(this);
     }
 
-    // ============ The price tag ============
+    // ============ The price sticker ============
     private void LateUpdate()
     {
-        if (priceTag == null) return;
-        // On a dark box (<mark>) so it reads against bright walls and the sky.
-        string text = OnChart
-            ? $"<mark=#0F1B26CC> {DisplayName} \n <size=75%>On your chart</size> </mark>"
-            : $"<mark=#0F1B26CC> {DisplayName} \n <color=#F5A623>{price} Sea Glass</color> " +
-              (string.IsNullOrEmpty(description) ? "" : $"\n <size=65%>{description}</size> ") + "</mark>";
-        if (text != shownTag) { shownTag = text; priceTag.text = text; }
-
-        // Turn to face you (upright): TextMeshPro reads right when its forward points away from the viewer.
-        Camera cam = Camera.main;
-        if (cam == null) return;
-        Vector3 away = priceTag.transform.position - cam.transform.position;
-        away.y = 0f;
-        if (away.sqrMagnitude > 0.0001f) priceTag.transform.rotation = Quaternion.LookRotation(away);
+        if (sticker == null) return;
+        // 0 = affordable, 1 = too dear, 2 = a chart already on the chart. Only rebuilt when that (or the price) changes.
+        int state = OnChart ? 2 : Purse < price ? 1 : 0;
+        if (state == shownState) return;
+        shownState = state;
+        if (state == 2) { sticker.Set(location); sticker.SetColours(Slate, Cream); return; }   // owned: just the name, dimmed
+        sticker.Set(price.ToString(), withGem: true, beforeGem: IsLocation ? location : null);
+        sticker.SetColours(Cream, state == 1 ? Coral : Navy);
     }
 
 #if UNITY_EDITOR
     // ============ Editor: build what's on show ============
     // The item's held model (or a chart card) under "Display", sitting on this object's spot; the look-at box fitted
-    // round it; the price tag just above it.
+    // round it; the price sticker just above it.
     [ContextMenu("Refresh Display")]
     public void RefreshDisplay()
     {

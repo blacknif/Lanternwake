@@ -171,7 +171,7 @@ public class WorldItem : NetworkBehaviour, IInteractable
     public string GetPrompt(PlayerInteractor who)
     {
         if (data == null || who.Inventory == null) return null;
-        return who.Inventory.PickupBlocked(data) ?? (data.heavy ? $"Lift {data.displayName}" : $"Pick up {data.displayName}");
+        return who.Inventory.PickupBlocked(data) ?? data.displayName;   // "E  Bottle": the key says take it (Chu, 24 Nov: few words)
     }
 
     public void Interact(PlayerInteractor who) => who.Inventory.RequestPickup(this);

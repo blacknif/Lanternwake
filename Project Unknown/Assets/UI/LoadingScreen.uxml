@@ -1,11 +1,24 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Lanternwake.uss" />
+    <!-- Loading, "sticker" look (24 Nov), no words: a lantern swinging from its ring and three dots hopping in turn.
+         LoadingScreen finds the parts by name (the message label stays, hidden, for older callers). -->
     <ui:VisualElement name="loading-screen" class="loading-screen">
         <ui:VisualElement class="menu-fade" picking-mode="Ignore" />
-        <ui:VisualElement class="loading-box">
-            <ui:VisualElement name="lantern" class="loading-lantern" />
-            <ui:Label name="loading-message" text="Setting sail" class="loading-message" />
-            <ui:Label name="loading-dots" class="loading-dots" />
+        <ui:VisualElement class="loading-box" picking-mode="Ignore">
+            <ui:VisualElement name="lantern" class="lantern" picking-mode="Ignore">
+                <ui:VisualElement class="lantern-ring" picking-mode="Ignore" />
+                <ui:VisualElement class="lantern-cap" picking-mode="Ignore" />
+                <ui:VisualElement class="lantern-glass" picking-mode="Ignore">
+                    <ui:VisualElement name="lantern-flame" class="lantern-flame" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="lantern-base" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="loading-dots" picking-mode="Ignore">
+                <ui:VisualElement name="dot-0" class="loading-dot" picking-mode="Ignore" />
+                <ui:VisualElement name="dot-1" class="loading-dot" picking-mode="Ignore" />
+                <ui:VisualElement name="dot-2" class="loading-dot" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="loading-message" class="loading-message" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

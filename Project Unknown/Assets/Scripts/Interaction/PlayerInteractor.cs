@@ -22,6 +22,11 @@ public class PlayerInteractor : NetworkBehaviour
     // Something (like the helm) has taken over your controls: stop looking for other things to use.
     public bool Busy { get; set; }
 
+    /// <summary>What you're holding E on right now (a hold-to-use thing), or null; and for how long (s). The hammer
+    /// swings and knocks off these while you fix a leak.</summary>
+    public IInteractable HoldTarget => held > 0f ? holdTarget : null;
+    public float HeldTime => held;
+
     private Camera view;
 
     // Hold-to-use (IHoldToUse): what you're holding E on, for how long, and "used it, now let go first".
@@ -78,7 +83,7 @@ public class PlayerInteractor : NetworkBehaviour
         string key = "E";
         if (prompt == null && !Busy && !Movement.InUIMode && Movement.CanReturnToBoat)
         {
-            prompt = "Hold to return to the boat";
+            prompt = "Back to boat";
             usable = true;
             key = "R";
             target = null;
