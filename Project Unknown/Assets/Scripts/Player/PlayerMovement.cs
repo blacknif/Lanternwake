@@ -153,6 +153,7 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField, Range(0f, 60f)] private float helmPitchRange = 0f;
     private float headYaw;          // head turn at the helm (only your view; the body doesn't move)
     private float helmPitchOffset;  // up/down tilt at the helm, within Helm Pitch Range
+    private bool lockedAtHelm;      // locked for the helm (its fixed view), not just for reading the map
     private const float HelmViewEase = 120f;   // degrees per second: settling into the helm view
     [Tooltip("At the helm your view moves this far back behind your head (m), so the wheel and your hands fit on screen. " +
              "Your body stays at the wheel (crewmates see you holding it); your first-person arms move forward to match.")]
@@ -164,7 +165,7 @@ public class PlayerMovement : NetworkBehaviour
     /// <summary>How far your view is pulled back behind your head right now (m, along your body's back).</summary>
     public float CameraPullBack => cameraBack;
 
-    // Looking straight at something up close (Tab at the helm: the radar screen). Eased in and out.
+    // Looking straight at something up close (Tab at the helm: the radar screen; the map table). Eased in and out.
     private Transform focusTarget, lastFocus;
     private float focusDistance, focusBlend;
     private const float FocusSeconds = 0.35f;
@@ -180,12 +181,15 @@ public class PlayerMovement : NetworkBehaviour
         if (target != null) { lastFocus = target; focusDistance = distance; }
     }
 
-    public void SetMovementLocked(bool locked)
+    /// <summary>Stop (or start again) walking, gravity and jumping. atHelm: also the helm's fixed view (straight ahead,
+    /// tilted down, pulled back); false (reading the map table) leaves your view where it was.</summary>
+    public void SetMovementLocked(bool locked, bool atHelm = true)
     {
         // At the helm your body stays facing the wheel and only your head turns; letting go keeps the way you look.
         if (!locked && MovementLocked) transform.Rotate(0f, headYaw, 0f);
         headYaw = 0f;
         helmPitchOffset = 0f;
+        lockedAtHelm = locked && atHelm;
         MovementLocked = locked;
         horizontalVelocity = Vector3.zero;
         verticalVelocity = 0f;
@@ -373,7 +377,11 @@ public class PlayerMovement : NetworkBehaviour
     private void Look(Mouse mouse)
     {
         Vector2 delta = mouse.delta.ReadValue() * lookSensitivity;
-        if (MovementLocked)
+        if (MovementLocked && !lockedAtHelm)
+        {
+            // Reading the map table: your view is on the map, the mouse does nothing, and you look where you were after.
+        }
+        else if (MovementLocked)
         {
             // At the helm: the view settles straight ahead at Helm View Pitch; the mouse only moves it within the limits.
             headYaw = Mathf.Clamp(headYaw + delta.x, -helmLookLimit, helmLookLimit);
@@ -389,7 +397,7 @@ public class PlayerMovement : NetworkBehaviour
 
         // At the helm: ease the view back behind your head (1 m/s), and forward again when you let go.
         if (!cameraRestSet) { cameraRest = cameraPivot.localPosition; cameraRestSet = true; }
-        cameraBack = Mathf.MoveTowards(cameraBack, MovementLocked ? helmCameraBack : 0f, Time.deltaTime);
+        cameraBack = Mathf.MoveTowards(cameraBack, lockedAtHelm ? helmCameraBack : 0f, Time.deltaTime);
         cameraPivot.localPosition = cameraRest + Vector3.back * cameraBack;
 
         // Looking at the radar (or anything else): ease from the normal view to straight in front of its face.

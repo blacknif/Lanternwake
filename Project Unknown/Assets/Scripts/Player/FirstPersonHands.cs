@@ -107,7 +107,9 @@ public class FirstPersonHands : MonoBehaviour
         Vector3 pull = viewModel.InverseTransformDirection(movement.transform.TransformDirection(Vector3.back * movement.CameraPullBack));
         rigRoot.localPosition = rigRootRest - pull;
         ItemData item = inventory != null ? inventory.HeldItem : null;
-        bool away = inventory.IsPutAway;   // swimming or on the ladder (holding a crate: only on the ladder)
+        // Swimming or on the ladder (holding a crate: only on the ladder); or your view is on the radar or the map table,
+        // so the item doesn't cover it.
+        bool away = inventory.IsPutAway || movement.ViewFocused;
         if (item != lastItem)
         {
             if (item != null) raise = 0f;   // a new item comes up from below

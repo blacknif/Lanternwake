@@ -23,6 +23,7 @@ public class RadarTarget : MonoBehaviour
     private Vector3 centreOffset;   // from this object's position to the middle (a terrain's pivot is its corner)
 
     public Kind Type => kind;
+    public string ChartName => chartName;   // also its name on the map table
     public float Radius => radius;
     public Vector3 Centre => transform.position + centreOffset;
     public bool Visible => string.IsNullOrEmpty(chartName) || (CrewChart.Instance != null && CrewChart.Instance.Knows(chartName));

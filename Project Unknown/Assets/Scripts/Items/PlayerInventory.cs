@@ -152,6 +152,9 @@ public class PlayerInventory : NetworkBehaviour
         if (kb == null || mouse == null) return;
 
         if (movement != null && movement.InUIMode) { throwHeldSince = -1f; return; }
+        // Your view is on the radar or the map table: the scroll wheel is the radar's zoom there, and nothing else in
+        // your hands should happen meanwhile.
+        if (movement != null && movement.ViewFocused) { throwHeldSince = -1f; return; }
 
         if (!CarryingHeavy)   // the hotbar is put away while both hands are full
         {
