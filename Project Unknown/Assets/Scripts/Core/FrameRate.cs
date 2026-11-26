@@ -12,7 +12,7 @@ using UnityEngine;
 
 public static class FrameRate
 {
-    public const int DefaultCap = 60;
+    public const int DefaultCap = 120;
     public const string MaxFpsPref = "Lanternwake.MaxFps";
 
     /// <summary>The cap in frames per second (0 = none).</summary>
