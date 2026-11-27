@@ -19,6 +19,8 @@ public class IslandMaker : EditorWindow
     private float hillHeight = 14f;
     private float coveDirection = 180f;
     private int seed = 1;
+    private int decorSeed = 1;
+    private float density = 1f;
 
     private const string Folder = "Assets/Art/World/Terrain";
     private const float SeabedDepth = 12f;   // m below sea level around the island
@@ -54,6 +56,22 @@ public class IslandMaker : EditorWindow
             AssetDatabase.SaveAssets();
             Debug.Log("[IslandMaker] Island textures updated (Assets/Art/World/Terrain).");
         }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Decoration", EditorStyles.boldLabel);
+        decorSeed = EditorGUILayout.IntField(new GUIContent("Layout seed", "Same seed = same layout."), decorSeed);
+        density = EditorGUILayout.Slider(new GUIContent("Density", "1 = about 25 palms, 30 bushes, 15 rocks, 10 shore rocks, 8 driftwood."),
+                                         density, 0.5f, 2f);
+        if (GUILayout.Button("Decorate Selected Island")) WithSelectedTerrain(t => IslandDecorator.Decorate(t, decorSeed, density));
+        if (GUILayout.Button("Reroll")) WithSelectedTerrain(t => { decorSeed++; IslandDecorator.Decorate(t, decorSeed, density); });
+        if (GUILayout.Button("Clear Decoration")) WithSelectedTerrain(t => IslandDecorator.Clear(t));
+    }
+
+    private static void WithSelectedTerrain(System.Action<Terrain> action)
+    {
+        Terrain terrain = Selection.activeGameObject != null ? Selection.activeGameObject.GetComponent<Terrain>() : null;
+        if (terrain == null) { EditorUtility.DisplayDialog("Island Maker", "Select an island terrain in the Hierarchy first.", "OK"); return; }
+        action(terrain);
     }
 
     // ==================================================================== making the island
