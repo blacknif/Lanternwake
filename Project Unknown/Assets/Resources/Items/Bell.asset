@@ -14,9 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Bell
   icon: {fileID: 2800000, guid: 41b99ab8f76b03c49add412c481caecd, type: 3}
-  seaGlassValue: 5
+  seaGlassValue: 0
+  maxStack: 1
   heavy: 0
   use: 1
+  repair: 0
   worldPrefab: {fileID: 2773580031090520041, guid: edaf8b359c295884aaac2e0f5c9e1d26, type: 3}
   heldModel: {fileID: 3638210275949556489, guid: bfe032bb0808cb04d823ffadb1771280, type: 3}
   handPosition: {x: 0.2, y: 0, z: 0.42}
@@ -25,6 +27,8 @@ MonoBehaviour:
   holdPosition: {x: 0, y: -0.24, z: 0}
   holdRotation: {x: 0, y: 0, z: 0}
   grip: 0.85
+  thumbWrap: 1
+  handleRadius: 0.027
   gripOffset: {x: 0.25, y: 0, z: 0}
   useSound: {fileID: 0}
   soundRange: 40
@@ -33,3 +37,4 @@ MonoBehaviour:
   lightRange: 10
   lightIntensity: 2.5
   flameMaterial: {fileID: 0}
+  litMaterial: {fileID: 0}

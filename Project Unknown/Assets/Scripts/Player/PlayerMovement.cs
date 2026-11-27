@@ -4,8 +4,8 @@
 // Physics: gravity, jumping with coyote time and jump buffering, ground snapping, smooth acceleration, reduced air control.
 // Boats: standing on a BoatDeck makes you its child so it carries you (and everyone sees you on its deck).
 // Water: deeper than chest height you swim. You ride the waves at the surface; Ctrl/C dives, Space swims up, W follows
-// your view underwater, and letting go floats you back up (no drowning). Climb a boat's ladder with E, or hold R to
-// return to the boat when you've drifted far away.
+// your view underwater, and letting go floats you back up (breath and drowning: PlayerHealth). Climb a boat's ladder
+// with E, or hold R to return to the boat when you've drifted far away. Downed: you can only look around.
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -50,8 +50,6 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float swimAcceleration = 6f;
     [Tooltip("Underwater with nothing pressed, you float back up this fast (m/s).")]
     [SerializeField] private float floatUpSpeed = 1.2f;
-    [Tooltip("Seconds you can hold yourself under before the water lifts you anyway. No drowning.")]
-    [SerializeField] private float maxUnderwaterTime = 20f;
     [Tooltip("Deepest you can dive, metres below the surface.")]
     [SerializeField] private float maxDiveDepth = 9f;
 
@@ -145,9 +143,68 @@ public class PlayerMovement : NetworkBehaviour
 
     // Something else is moving you (standing at the helm): no walking, gravity or jumping, but you can still look around.
     public bool MovementLocked { get; private set; }
+    [Tooltip("At the helm your body stays facing the wheel; your head turns at most this far left/right (degrees). 0 = straight ahead only.")]
+    [SerializeField, Range(0f, 120f)] private float helmLookLimit = 0f;
+    [Tooltip("At the helm you look ahead tilted down this much (degrees), so you see the wheel, your hands and the bow.")]
+    [SerializeField, Range(-30f, 45f)] private float helmViewPitch = 12f;
+    [Tooltip("How far you may still tilt your view up/down from that at the helm (degrees). 0 = fixed (Chu, 18 Nov).")]
+    [SerializeField, Range(0f, 60f)] private float helmPitchRange = 0f;
+    private float headYaw;          // head turn at the helm (only your view; the body doesn't move)
+    private float helmPitchOffset;  // up/down tilt at the helm, within Helm Pitch Range
+    private bool lockedAtHelm;      // locked for the helm (its fixed view), not just for reading the map
+    private const float HelmViewEase = 120f;   // degrees per second: settling into the helm view
+    [Tooltip("At the helm your view moves this far back behind your head (m), so the wheel and your hands fit on screen. " +
+             "Your body stays at the wheel (crewmates see you holding it); your first-person arms move forward to match.")]
+    [SerializeField, Range(0f, 0.8f)] private float helmCameraBack = 0.3f;
+    private Vector3 cameraRest;
+    private bool cameraRestSet;
+    private float cameraBack;
 
-    public void SetMovementLocked(bool locked)
+    /// <summary>How far your view is pulled back behind your head right now (m, along your body's back).</summary>
+    public float CameraPullBack => cameraBack;
+
+    // Downed (PlayerHealth): no walking, jumping or diving; in the water you float up to the surface and stay there.
+    [Tooltip("Downed on land, your view sinks to this height above your feet (m): where the lying Keeper's head is.")]
+    [SerializeField, Range(0.1f, 1f)] private float downedEyeHeight = 0.3f;
+    private float cameraDrop;
+
+    /// <summary>Downed: waiting for a crewmate (PlayerHealth sets it on your own PC).</summary>
+    public bool IsDowned { get; private set; }
+
+    public void SetDowned(bool value)
     {
+        if (IsDowned == value) return;
+        if (!value) transform.Rotate(0f, headYaw, 0f);   // getting up: face the way you were looking
+        headYaw = 0f;
+        IsDowned = value;
+        horizontalVelocity = Vector3.zero;
+    }
+
+    // Looking straight at something up close (Tab at the helm: the radar screen; the map table). Eased in and out.
+    private Transform focusTarget, lastFocus;
+    private float focusDistance, focusBlend;
+    private const float FocusSeconds = 0.35f;
+
+    /// <summary>Your view is (partly) on a focus target: first-person hands step aside meanwhile.</summary>
+    public bool ViewFocused => focusBlend > 0.01f;
+
+    /// <summary>Move your view to look straight at target's face (a quad: it faces along its -Z) from distance m;
+    /// null = back to your normal view.</summary>
+    public void SetViewFocus(Transform target, float distance)
+    {
+        focusTarget = target;
+        if (target != null) { lastFocus = target; focusDistance = distance; }
+    }
+
+    /// <summary>Stop (or start again) walking, gravity and jumping. atHelm: also the helm's fixed view (straight ahead,
+    /// tilted down, pulled back); false (reading the map table) leaves your view where it was.</summary>
+    public void SetMovementLocked(bool locked, bool atHelm = true)
+    {
+        // At the helm your body stays facing the wheel and only your head turns; letting go keeps the way you look.
+        if (!locked && MovementLocked) transform.Rotate(0f, headYaw, 0f);
+        headYaw = 0f;
+        helmPitchOffset = 0f;
+        lockedAtHelm = locked && atHelm;
         MovementLocked = locked;
         horizontalVelocity = Vector3.zero;
         verticalVelocity = 0f;
@@ -192,7 +249,8 @@ public class PlayerMovement : NetworkBehaviour
         Vector3 centre = transform.TransformPoint(controller.center);
         float radius = controller.radius * 0.9f;
         float reach = controller.height * 0.5f - radius + extra;   // from the capsule centre to `extra` below the feet
-        if (Physics.SphereCast(centre, radius, Vector3.down, out RaycastHit hit, reach, ~0, QueryTriggerInteraction.Ignore))
+        // Not the Item layer: you walk through items, so one under your feet mustn't count as what you stand on.
+        if (Physics.SphereCast(centre, radius, Vector3.down, out RaycastHit hit, reach, ~GameLayers.ItemMask, QueryTriggerInteraction.Ignore))
             return hit.collider.GetComponentInParent<BoatDeck>();
         return null;
     }
@@ -249,11 +307,19 @@ public class PlayerMovement : NetworkBehaviour
         Teleport(deck.RespawnPosition);
     }
 
+    /// <summary>Your own PC: if you're not aboard a boat, you're put back on the nearest one's deck (the crew washing
+    /// up at the harbour after the boat filled with water). Anyone aboard rides along anyway.</summary>
+    public void ReturnToDeck()
+    {
+        if (!IsOwner || MovementLocked || IsClimbing || CurrentDeck != null) return;
+        PutBackOnDeck(BoatDeck.Nearest(transform.position));
+    }
+
     // Drifted far from the boat while swimming: "Hold R to return to the boat" (PlayerInteractor shows the prompt).
     private void UpdateReturnToBoat(Keyboard kb, float dt)
     {
         BoatDeck nearest = IsSwimming ? BoatDeck.Nearest(transform.position) : null;
-        CanReturnToBoat = nearest != null && (nearest.transform.position - transform.position).sqrMagnitude
+        CanReturnToBoat = !IsDowned && nearest != null && (nearest.transform.position - transform.position).sqrMagnitude
                           > returnToBoatDistance * returnToBoatDistance;
         returnHeld = CanReturnToBoat && !uiMode && kb.rKey.isPressed ? returnHeld + dt : 0f;
         if (returnHeld < returnHoldTime) return;
@@ -334,14 +400,53 @@ public class PlayerMovement : NetworkBehaviour
     private void Look(Mouse mouse)
     {
         Vector2 delta = mouse.delta.ReadValue() * lookSensitivity;
-        if (!IsClimbing) transform.Rotate(0f, delta.x, 0f);     // turn the whole body left/right (synced); on a ladder you face the ladder
-        pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
-        cameraPivot.localEulerAngles = new Vector3(pitch, 0f, 0f);   // tilt only your view up/down (local)
+        if (MovementLocked && !lockedAtHelm)
+        {
+            // Reading the map table: your view is on the map, the mouse does nothing, and you look where you were after.
+        }
+        else if (MovementLocked)
+        {
+            // At the helm: the view settles straight ahead at Helm View Pitch; the mouse only moves it within the limits.
+            headYaw = Mathf.Clamp(headYaw + delta.x, -helmLookLimit, helmLookLimit);
+            helmPitchOffset = Mathf.Clamp(helmPitchOffset - delta.y, -helmPitchRange, helmPitchRange);
+            pitch = Mathf.MoveTowards(pitch, helmViewPitch + helmPitchOffset, HelmViewEase * Time.deltaTime);
+        }
+        else if (IsDowned)
+        {
+            // Downed: look around freely, but only your view turns; your body stays lying the way it fell.
+            headYaw = Mathf.DeltaAngle(0f, headYaw + delta.x);
+            pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
+        }
+        else
+        {
+            if (!IsClimbing) transform.Rotate(0f, delta.x, 0f);     // turn the whole body left/right (synced); on a ladder you face the ladder
+            pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
+        }
+        cameraPivot.localEulerAngles = new Vector3(pitch, headYaw, 0f);   // tilt (and at the helm turn) only your view
+
+        // At the helm: ease the view back behind your head (1 m/s), and forward again when you let go.
+        // Downed on land: down near the ground where your head lies (in the water you float with your eyes out already).
+        if (!cameraRestSet) { cameraRest = cameraPivot.localPosition; cameraRestSet = true; }
+        cameraBack = Mathf.MoveTowards(cameraBack, lockedAtHelm ? helmCameraBack : 0f, Time.deltaTime);
+        float drop = IsDowned && !IsSwimming ? Mathf.Max(0f, cameraRest.y - downedEyeHeight) : 0f;
+        cameraDrop = Mathf.MoveTowards(cameraDrop, drop, 2.5f * Time.deltaTime);
+        cameraPivot.localPosition = cameraRest + Vector3.back * cameraBack + Vector3.down * cameraDrop;
+
+        // Looking at the radar (or anything else): ease from the normal view to straight in front of its face.
+        focusBlend = Mathf.MoveTowards(focusBlend, focusTarget != null ? 1f : 0f, Time.deltaTime / FocusSeconds);
+        if (focusBlend > 0f && lastFocus != null)
+        {
+            Vector3 face = -lastFocus.forward;   // a quad's visible side looks along its -Z
+            Vector3 at = lastFocus.position + face * focusDistance;
+            Quaternion look = Quaternion.LookRotation(-face, lastFocus.up);
+            float e = focusBlend * focusBlend * (3f - 2f * focusBlend);
+            cameraPivot.SetPositionAndRotation(Vector3.Lerp(cameraPivot.position, at, e), Quaternion.Slerp(cameraPivot.rotation, look, e));
+        }
     }
 
     private void Move(Keyboard kb, float dt)
     {
-        bool locked = !uiMode;
+        bool locked = !uiMode && !IsDowned;   // your keys move you (not in a menu, not while downed)
 
         // --- Input (WASD, Shift to sprint, Space to jump / swim up, Ctrl or C to swim down).
         Vector2 input = Vector2.zero;
@@ -433,10 +538,10 @@ public class PlayerMovement : NetworkBehaviour
             speed = swimSpeed * heavyCarrySpeed;   // and you swim slowly
         }
 
-        // No drowning: hold yourself under too long and the water lifts you anyway.
-        bool headUnder = water > transform.position.y + 1.65f;   // eyes are at 1.6 m
+        // Breath and drowning are PlayerHealth's (week 6). Downed, you float up to the surface so a crewmate can reach you.
+        bool headUnder = water > transform.position.y + 1.65f;
         underwaterTime = headUnder ? underwaterTime + dt : 0f;
-        if (underwaterTime > maxUnderwaterTime) surfacing = true;
+        if (IsDowned && headUnder) surfacing = true;
         if (!headUnder) surfacing = false;
         if (surfacing) down = false;
 

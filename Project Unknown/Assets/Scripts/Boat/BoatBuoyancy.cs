@@ -39,6 +39,9 @@ public class BoatBuoyancy : NetworkBehaviour
     // 0 = fully out of the water, 1 = every float point under. The engine uses it (no thrust while airborne).
     public float SubmergedFraction { get; private set; }
 
+    /// <summary>Host: extra weight as a share of the boat's own (water in the hull: BoatLeaks). 0.35 = sits 35 % deeper.</summary>
+    public float ExtraWeight { get; set; }
+
     // The engine cancels these so its speeds and turn rates come out exactly as set, whatever the drag tuning.
     public float ForwardDrag => forwardDrag;
     public float AngularDamping => angularDamping;
@@ -101,7 +104,8 @@ public class BoatBuoyancy : NetworkBehaviour
             if (depth <= 0f) continue; // this corner is out of the water
 
             under++;
-            float lift = liftPerPoint * Mathf.Min(depth, maxDepth) / restDepth;
+            // Heavier (water aboard) = the same lift needs a deeper hull: it settles at restDepth × (1 + ExtraWeight).
+            float lift = liftPerPoint * Mathf.Min(depth, maxDepth) / (restDepth * (1f + Mathf.Max(0f, ExtraWeight)));
             float settle = -rb.GetPointVelocity(pos).y * verticalDamping / count; // resists bobbing up and down
             // Acceleration mode: the boat floats the same whatever Mass is set to.
             rb.AddForceAtPosition(Vector3.up * (lift + settle), pos, ForceMode.Acceleration);

@@ -1,48 +1,100 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Lanternwake.uss" />
+    <!-- In-game HUD, "sticker" look (24 Nov): chunky pieces with a navy outline and a thick navy base, as few words as
+         possible. GameHud finds everything by name; keep the names. Shapes and colours: Lanternwake.uss. -->
     <ui:VisualElement name="hud-root" class="hud" picking-mode="Ignore">
-        <ui:VisualElement name="code-panel" class="hud-panel">
-            <ui:Label name="code-label" class="hud-code" />
-            <ui:Button name="copy-button" text="Copy" class="btn btn-small" />
-            <ui:Button name="hide-button" text="Hide" class="btn btn-small btn-ghost" />
-            <ui:Button name="leave-button" text="Leave" class="btn btn-small btn-ghost" />
+        <!-- Crew purse (top-left): the gem and the number; "+60" / "-20" pops beside it when it changes -->
+        <ui:VisualElement name="purse" class="hud-purse" picking-mode="Ignore">
+            <ui:VisualElement class="hud-gem" picking-mode="Ignore">
+                <ui:VisualElement class="hud-gem-shine" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="purse-amount" class="hud-purse-amount" picking-mode="Ignore" />
+            <ui:Label name="purse-gain" class="hud-purse-gain" picking-mode="Ignore" />
         </ui:VisualElement>
+        <!-- F3: FPS and ms per frame -->
+        <ui:Label name="fps" class="hud-fps" picking-mode="Ignore" />
+
         <ui:VisualElement name="crosshair" class="hud-crosshair" picking-mode="Ignore" />
+        <!-- Breath: a ring round the crosshair, only while under water (GameHud draws it); the bubble rides its end -->
+        <ui:VisualElement name="breath-ring" class="hud-breath" picking-mode="Ignore">
+            <ui:VisualElement name="breath-bubble" class="hud-breath-bubble" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Prompt: key cap + a short verb, an optional price (gem + number), and the hold-E bar under it -->
         <ui:VisualElement name="prompt-row" class="hud-prompt-row" picking-mode="Ignore">
-            <ui:VisualElement name="prompt" class="hud-pill" picking-mode="Ignore">
+            <ui:VisualElement name="prompt" class="hud-prompt" picking-mode="Ignore">
                 <ui:Label name="prompt-key" text="E" class="hud-key" picking-mode="Ignore" />
                 <ui:Label name="prompt-text" class="hud-prompt-text" picking-mode="Ignore" />
+                <ui:VisualElement name="prompt-price" class="hud-price" picking-mode="Ignore">
+                    <ui:VisualElement class="hud-gem hud-gem-small" picking-mode="Ignore" />
+                    <ui:Label name="prompt-price-amount" class="hud-price-amount" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="prompt-track" class="hud-prompt-track" picking-mode="Ignore">
+                    <ui:VisualElement name="prompt-fill" class="hud-prompt-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="gauge-row" class="hud-gauge-row" picking-mode="Ignore">
-            <ui:VisualElement name="gauge" class="hud-pill hud-gauge" picking-mode="Ignore">
-                <ui:Label name="gauge-gear" class="hud-gauge-gear" picking-mode="Ignore" />
-                <ui:Label name="gauge-speed" class="hud-gauge-speed" picking-mode="Ignore" />
-                <ui:Label name="gauge-help" text="W / S  speed    A / D  steer    E  let go" class="hud-gauge-help" picking-mode="Ignore" />
-            </ui:VisualElement>
+
+        <!-- Downed: just the seconds left for a crewmate to help you up -->
+        <ui:VisualElement name="downed-row" class="hud-downed-row" picking-mode="Ignore">
+            <ui:Label name="downed-text" class="hud-downed" picking-mode="Ignore" />
         </ui:VisualElement>
-        <!-- Loot pop-up ("+ Bell · 5 Sea Glass") and item names when switching slots -->
+
+        <!-- Rare short notes ("On the counter") -->
         <ui:VisualElement name="toast-row" class="hud-toast-row" picking-mode="Ignore">
             <ui:Label name="toast" class="hud-toast" picking-mode="Ignore" />
         </ui:VisualElement>
-        <!-- Hotbar: 3 slots (keys 1-3 / scroll). Icons are set by GameHud; the name shows when an item has no icon. -->
+
+        <!-- Hotbar: 3 slots (keys 1-3 / scroll). Each slot = navy base > cream-rimmed face > item icon; key badge top-left. -->
         <ui:VisualElement name="hotbar" class="hud-hotbar-row" picking-mode="Ignore">
             <ui:VisualElement name="slot-0" class="hud-slot" picking-mode="Ignore">
-                <ui:VisualElement name="slot-icon-0" class="hud-slot-icon" picking-mode="Ignore" />
-                <ui:Label name="slot-name-0" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-slot-face" picking-mode="Ignore">
+                    <ui:VisualElement name="slot-icon-0" class="hud-slot-icon" picking-mode="Ignore" />
+                    <ui:Label name="slot-name-0" class="hud-slot-name" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="slot-count-0" class="hud-slot-count" picking-mode="Ignore" />
                 <ui:Label text="1" class="hud-slot-key" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slot-1" class="hud-slot" picking-mode="Ignore">
-                <ui:VisualElement name="slot-icon-1" class="hud-slot-icon" picking-mode="Ignore" />
-                <ui:Label name="slot-name-1" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-slot-face" picking-mode="Ignore">
+                    <ui:VisualElement name="slot-icon-1" class="hud-slot-icon" picking-mode="Ignore" />
+                    <ui:Label name="slot-name-1" class="hud-slot-name" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="slot-count-1" class="hud-slot-count" picking-mode="Ignore" />
                 <ui:Label text="2" class="hud-slot-key" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slot-2" class="hud-slot" picking-mode="Ignore">
-                <ui:VisualElement name="slot-icon-2" class="hud-slot-icon" picking-mode="Ignore" />
-                <ui:Label name="slot-name-2" class="hud-slot-name" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-slot-face" picking-mode="Ignore">
+                    <ui:VisualElement name="slot-icon-2" class="hud-slot-icon" picking-mode="Ignore" />
+                    <ui:Label name="slot-name-2" class="hud-slot-name" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="slot-count-2" class="hud-slot-count" picking-mode="Ignore" />
                 <ui:Label text="3" class="hud-slot-key" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:Label name="hud-version" class="version" picking-mode="Ignore" />
+
+        <!-- Health bar (bottom-left), only when you're hurt: navy base > cream rim > coral fill with a pale "just lost" trail -->
+        <ui:VisualElement name="health" class="hud-health" picking-mode="Ignore">
+            <ui:VisualElement class="hud-health-bar" picking-mode="Ignore">
+                <ui:VisualElement class="hud-health-inner" picking-mode="Ignore">
+                    <ui:VisualElement name="health-trail" class="hud-health-trail" picking-mode="Ignore" />
+                    <ui:VisualElement name="health-fill" class="hud-health-fill" picking-mode="Ignore" />
+                    <ui:VisualElement class="hud-health-shine" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="health-icon" class="hud-health-icon" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Esc: the play screen dims and this card shows the join code, Copy and Leave (nothing on screen while playing) -->
+        <ui:VisualElement name="pause" class="hud-pause">
+            <ui:VisualElement class="hud-card">
+                <ui:Label name="code-label" class="hud-code" />
+                <ui:VisualElement class="hud-card-row">
+                    <ui:Button name="copy-button" text="Copy" class="hud-btn" />
+                    <ui:Button name="leave-button" text="Leave" class="hud-btn hud-btn-leave" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="hud-version" class="hud-version" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

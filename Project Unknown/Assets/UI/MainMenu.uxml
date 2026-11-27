@@ -1,44 +1,28 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Lanternwake.uss" />
+    <!-- Main menu, "sticker" look (24 Nov): the title, your name tag with the crew colours, then chunky buttons with one
+         word each. Join opens a small ticket for the code. MainMenuController finds everything by name; keep the names.
+         Buttons have no child elements (a Button with children stops measuring its own text). -->
     <ui:VisualElement name="screen" class="screen">
         <ui:VisualElement class="menu-fade" picking-mode="Ignore" />
-        <ui:VisualElement class="menu">
-            <ui:Label text="LANTERNWAKE" class="title" />
-            <ui:VisualElement class="sailing-as">
-                <ui:Label text="Sailing as" class="sailing-as-label" />
+        <ui:VisualElement name="menu" class="menu">
+            <ui:Label text="LANTERNWAKE" class="title intro" />
+            <!-- Your name tag: the name you sail under, and your crew colour (click again to let the host pick) -->
+            <ui:VisualElement class="name-tag intro intro-2">
                 <ui:TextField name="name-field" max-length="16" class="name-field" />
-                <!-- Crew colour swatches (Default, Yellow, Green, Red) are added by MainMenuController. -->
                 <ui:VisualElement name="crew-colours" class="crew-colours" />
             </ui:VisualElement>
-            <!-- Each option is a row: the lantern dot sits BESIDE the button. A Button with a child element
-                 stops measuring its own text and collapses to zero height, so nothing goes inside the buttons. -->
             <ui:VisualElement class="menu-list">
-                <ui:VisualElement class="menu-row">
-                    <ui:VisualElement class="menu-marker" picking-mode="Ignore" />
-                    <ui:Button name="solo-button" text="SAIL SOLO" class="menu-item" />
-                </ui:VisualElement>
-                <ui:VisualElement class="menu-row">
-                    <ui:VisualElement class="menu-marker" picking-mode="Ignore" />
-                    <ui:Button name="host-button" text="HOST A CREW" class="menu-item" />
-                </ui:VisualElement>
-                <ui:VisualElement class="menu-row">
-                    <ui:VisualElement class="menu-marker" picking-mode="Ignore" />
-                    <ui:Button name="join-toggle" text="JOIN A CREW" class="menu-item" />
-                </ui:VisualElement>
+                <ui:Button name="solo-button" text="SOLO" class="menu-btn menu-btn-main intro intro-3" />
+                <ui:Button name="host-button" text="HOST" class="menu-btn intro intro-4" />
+                <ui:Button name="join-toggle" text="JOIN" class="menu-btn intro intro-5" />
                 <ui:VisualElement name="join-ticket" class="ticket">
-                    <ui:Label text="JOIN CODE" class="ticket-label" />
-                    <ui:VisualElement class="ticket-row">
-                        <ui:TextField name="code-field" max-length="6" class="code-field" />
-                        <ui:Button name="join-button" text="JOIN" class="ticket-button" />
-                    </ui:VisualElement>
+                    <ui:TextField name="code-field" max-length="6" class="code-field" />
+                    <ui:Button name="join-button" text="→" class="ticket-button" />
                 </ui:VisualElement>
-                <ui:VisualElement class="menu-row">
-                    <ui:VisualElement class="menu-marker" picking-mode="Ignore" />
-                    <ui:Button name="settings-button" text="SETTINGS" class="menu-item" />
-                </ui:VisualElement>
-                <ui:VisualElement class="menu-row">
-                    <ui:VisualElement class="menu-marker" picking-mode="Ignore" />
-                    <ui:Button name="quit-button" text="QUIT" class="menu-item" />
+                <ui:VisualElement class="menu-row-small intro intro-6">
+                    <ui:Button name="settings-button" text="SETTINGS" class="menu-btn menu-btn-small" />
+                    <ui:Button name="quit-button" text="QUIT" class="menu-btn menu-btn-small" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="status-label" class="status" />

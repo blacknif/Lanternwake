@@ -36,7 +36,13 @@ public class KeeperAnimator : MonoBehaviour
     [Tooltip("Logs landings and animation switches to the Console (tracking down foot sliding). Leave off normally.")]
     [SerializeField] private bool debugLog;
 
-    private float currentLean, armWeight = 1f, baseKeeperY, currentDrop;
+    [Header("Downed")]
+    [Tooltip("Downed in the water, the lying Keeper is raised this much (m) so it floats on its back at the surface. " +
+             "Swimmers' feet hang ~1.05 m under the water, and the lying clip has its back 0.1 m above them.")]
+    [SerializeField, Range(0f, 1.5f)] private float downedFloatLift = 0.85f;
+
+    private float currentLean, armWeight = 1f, baseKeeperY, currentDrop, currentLift;
+    private bool hasDowned;   // the controller has the Downed parameter (after Set Up Keeper Animations, 23 Nov)
     private const float WalkClipSpeed = 1.33f;   // m/s: from here up the walk/run clips are fully playing (see KeeperAnimationSetup)
     private Transform leftUpperArm, rightUpperArm, spine, chest, neck, head;
 
@@ -48,8 +54,12 @@ public class KeeperAnimator : MonoBehaviour
     public Animator Animator => animator;
     /// <summary>The Keeper's T-pose, for arm posing (KeeperHold, FirstPersonHands).</summary>
     public KeeperRestPose RestPose { get; private set; }
-    /// <summary>Swimming or on the ladder (synced, so true on every PC): the hands can't hold an item.</summary>
-    public bool HandsBusy => animator != null && (animator.GetBool(ClimbingId) || animator.GetBool(SwimmingId));
+    /// <summary>Swimming, on the ladder or downed (synced, so true on every PC): the hands can't hold an item.</summary>
+    public bool HandsBusy => animator != null && (animator.GetBool(ClimbingId) || animator.GetBool(SwimmingId) || IsDowned);
+    /// <summary>Downed, waiting for a crewmate (synced).</summary>
+    public bool IsDowned => hasDowned && animator != null && animator.GetBool(DownedId);
+    /// <summary>How far the lying Keeper is raised right now (m): floating at the surface when downed in the water.</summary>
+    public float DownedLift => currentLift;
     /// <summary>Swimming (synced).</summary>
     public bool IsSwimming => animator != null && animator.GetBool(SwimmingId);
     /// <summary>Hands on the ladder rungs (synced).</summary>
@@ -58,7 +68,7 @@ public class KeeperAnimator : MonoBehaviour
     public float LookPitch => animator != null ? animator.GetFloat(LookPitchId) : 0f;
     private int lastStateHash, lastNextHash;
     private bool lastGrounded = true;
-    private static readonly string[] StateNames = { "Locomotion", "Jump", "Fall", "Swim", "Climb" };
+    private static readonly string[] StateNames = { "Locomotion", "Jump", "Fall", "Swim", "Climb", "Downed" };
 
     private static readonly int SpeedId = Animator.StringToHash("Speed");
     private static readonly int GroundedId = Animator.StringToHash("Grounded");
@@ -67,10 +77,16 @@ public class KeeperAnimator : MonoBehaviour
     private static readonly int ClimbingId = Animator.StringToHash("Climbing");
     private static readonly int JumpId = Animator.StringToHash("Jump");
     private static readonly int LookPitchId = Animator.StringToHash("LookPitch");
+    private static readonly int DownedId = Animator.StringToHash("Downed");
 
     private void Start()
     {
         if (animator != null) baseKeeperY = animator.transform.localPosition.y;   // Body/Keeper's own offset (-0.04 for the skin width)
+        if (animator != null)
+            foreach (AnimatorControllerParameter p in animator.parameters)
+                if (p.nameHash == DownedId) hasDowned = true;
+        if (animator != null && !hasDowned)
+            Debug.LogWarning("[KeeperAnimator] Keeper.controller has no 'Downed' yet: run Lanternwake → Art → Set Up Keeper Animations.");
         if (animator != null && animator.isHuman)
         {
             leftUpperArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
@@ -94,7 +110,7 @@ public class KeeperAnimator : MonoBehaviour
 
         // Look up/down: bend spine, chest, neck and head together, using the synced LookPitch, so crewmates see where
         // you look. On a ladder only the neck and head turn (the hands are on the rungs). Positive = looking down.
-        float pitch = animator.GetFloat(LookPitchId);
+        float pitch = IsDowned ? 0f : animator.GetFloat(LookPitchId);   // lying down: no bending the spine about
         bool onLadder = animator.GetBool(ClimbingId);
         Vector3 right = animator.transform.right;
         Bend(spine, onLadder ? 0f : pitch * spineShare, right);
@@ -104,7 +120,7 @@ public class KeeperAnimator : MonoBehaviour
 
         // Arms out a little, so the hands clear the coat.
         if (leftUpperArm == null || rightUpperArm == null) return;
-        bool armsBusy = animator.GetBool(ClimbingId) || animator.GetBool(SwimmingId);   // hands on rungs / swim strokes
+        bool armsBusy = HandsBusy;   // hands on rungs / swim strokes / lying down
         armWeight = Mathf.MoveTowards(armWeight, armsBusy ? 0f : 1f, 4f * Time.deltaTime);
         float angle = armSpread * armWeight;
         if (angle <= 0.01f) return;
@@ -134,8 +150,11 @@ public class KeeperAnimator : MonoBehaviour
         bool onFoot = animator.GetBool(GroundedId) && !animator.GetBool(SwimmingId) && !animator.GetBool(ClimbingId);
         float moving = onFoot ? Mathf.Clamp01(animator.GetFloat(SpeedId) / WalkClipSpeed) : 0f;
         currentDrop = Mathf.MoveTowards(currentDrop, movingGroundOffset * moving, 0.2f * Time.deltaTime);   // eases, no pop
+        // Downed in the water: float on your back at the surface (the player's feet stay where swimmers' feet are).
+        float lift = IsDowned && animator.GetBool(SwimmingId) ? downedFloatLift : 0f;
+        currentLift = Mathf.MoveTowards(currentLift, lift, 1.5f * Time.deltaTime);
         Vector3 local = animator.transform.localPosition;
-        local.y = baseKeeperY + currentDrop;
+        local.y = baseKeeperY + currentDrop + currentLift;
         animator.transform.localPosition = local;
 
         if (debugLog) LogDebug();
@@ -151,6 +170,7 @@ public class KeeperAnimator : MonoBehaviour
         animator.SetBool(SwimmingId, movement.IsSwimming);
         animator.SetBool(ClimbingId, movement.IsOnLadder);   // off while stepping over the rail: the legs walk
         animator.SetFloat(LookPitchId, movement.LookPitch);   // synced, so every PC bends your neck/head the same way
+        if (hasDowned) animator.SetBool(DownedId, movement.IsDowned);
     }
 
     // Debug: one Console line per landing / take-off and per animation switch, for your own Keeper ("own") and for

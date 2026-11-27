@@ -27,6 +27,7 @@ public class RelayConnector : MonoBehaviour
         Instance = this;
         if (networkManager == null) networkManager = GetComponent<NetworkManager>();
         networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
+        FrameRate.ApplyTo(networkManager);   // FishNet would otherwise lift the 60 FPS cap when a game starts
     }
 
     private void OnDestroy()
@@ -98,9 +99,7 @@ public class RelayConnector : MonoBehaviour
         else if (args.ConnectionState == LocalConnectionState.Stopped)
         {
             if (!leaving)
-                SessionInfo.SetMessage(wasConnected
-                    ? "Disconnected. The host may have ended the voyage, or the connection dropped."
-                    : "Couldn't connect to that voyage. Check the code and try again.");
+                SessionInfo.SetMessage(wasConnected ? "Disconnected" : "Couldn't connect");   // few words (Chu, 24 Nov)
             wasConnected = false; leaving = false;
         }
     }

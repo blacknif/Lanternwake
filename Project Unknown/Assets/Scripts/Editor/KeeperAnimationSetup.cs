@@ -48,6 +48,10 @@ public static class KeeperAnimationSetup
         ("TreadWater", "TreadWater", true, Height.Original, false, -1, -1),
         ("Swim", "Swim", true, Height.Original, true, -1, -1),
         ("ClimbLadder", "ClimbLadder", true, Height.Feet, false, -1, -1),
+        // Downed (23 Nov): Mixamo "Laying Idle", on the back with the head where you faced away from. Measured in Blender:
+        // hips 0.10 m off the ground, head 0.62 m behind, feet 0.65 m in front, no travel. Original height keeps it on
+        // the ground; in the water KeeperAnimator lifts it to the surface.
+        ("Downed", "LayingIdle", true, Height.Original, false, -1, -1),
     };
 
     [MenuItem(MenuPath)]
@@ -109,10 +113,15 @@ public static class KeeperAnimationSetup
             // None of the clips turn over a loop (0° drift), so baking can't make the Keeper creep round.
             lockRootRotation = true,
             keepOriginalOrientation = true,
+            // The ladder climb was recorded facing away from the ladder (crewmates saw your back to it, 17 Nov): turn it.
+            rotationOffset = s.clip == "ClimbLadder" ? 180f : 0f,
             // Travelling clips: forward/sideways movement is NOT baked — Unity takes it out as "root motion", and as Apply
             // Root Motion is off we drop it, so the Keeper stays on the capsule. Clips that stay in place: baked as authored.
             lockRootPositionXZ = !s.travels,
-            keepOriginalPositionXZ = !s.travels,
+            // ...except the ladder climb: its body sits well off its own origin (where Mixamo's ladder was), which put the
+            // Keeper inside the boat behind the rungs (17 Nov). Centre of Mass keeps the body over the capsule, which
+            // BoatLadder already holds just off the rungs.
+            keepOriginalPositionXZ = !s.travels && s.clip != "ClimbLadder",
             // Height IS baked (see Height above).
             lockRootHeightY = true,
             heightFromFeet = s.height == Height.Feet,
@@ -136,6 +145,7 @@ public static class KeeperAnimationSetup
         ctrl.AddParameter("Climbing", AnimatorControllerParameterType.Bool);
         ctrl.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
         ctrl.AddParameter("LookPitch", AnimatorControllerParameterType.Float);   // not used by states: KeeperAnimator reads it to bend the neck
+        ctrl.AddParameter("Downed", AnimatorControllerParameterType.Bool);       // PlayerHealth: out of breath, waiting for a crewmate
 
         AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
 
@@ -164,6 +174,7 @@ public static class KeeperAnimationSetup
         AnimatorState jump = AddState(sm, "Jump", clip["Jump"]);
         AnimatorState fall = AddState(sm, "Fall", clip["JumpFall"]);
         AnimatorState climb = AddState(sm, "Climb", clip["ClimbLadder"]);
+        AnimatorState downed = AddState(sm, "Downed", clip["Downed"]);
         sm.defaultState = loco;
 
         // Foot IK: Unity copies a Mixamo clip onto the Keeper as joint angles, and the Keeper's legs are shorter than
@@ -196,16 +207,30 @@ public static class KeeperAnimationSetup
         Go(loco, fall, 0.2f).AddCondition(AnimatorConditionMode.If, 0, "Falling");
         Go(fall, loco, 0.15f).AddCondition(AnimatorConditionMode.If, 0, "Grounded");
 
+        // Downed comes first and from anywhere; nothing else may take over while it lasts (you're downed in the water too).
+        AnimatorStateTransition toDowned = sm.AddAnyStateTransition(downed);
+        toDowned.duration = 0.4f;
+        toDowned.canTransitionToSelf = false;
+        toDowned.AddCondition(AnimatorConditionMode.If, 0, "Downed");
+        AnimatorStateTransition upSwimming = Go(downed, swim, 0.4f);   // helped up in the water: swim on
+        upSwimming.AddCondition(AnimatorConditionMode.IfNot, 0, "Downed");
+        upSwimming.AddCondition(AnimatorConditionMode.If, 0, "Swimming");
+        AnimatorStateTransition standUp = Go(downed, loco, 0.5f);      // ...or stand up
+        standUp.AddCondition(AnimatorConditionMode.IfNot, 0, "Downed");
+        standUp.AddCondition(AnimatorConditionMode.IfNot, 0, "Swimming");
+
         // Water and ladder can start from anywhere (falling in, jumping in, grabbing the ladder)
         AnimatorStateTransition toSwim = sm.AddAnyStateTransition(swim);
         toSwim.duration = 0.25f;
         toSwim.canTransitionToSelf = false;
         toSwim.AddCondition(AnimatorConditionMode.If, 0, "Swimming");
         toSwim.AddCondition(AnimatorConditionMode.IfNot, 0, "Climbing");
+        toSwim.AddCondition(AnimatorConditionMode.IfNot, 0, "Downed");
         AnimatorStateTransition toClimb = sm.AddAnyStateTransition(climb);
         toClimb.duration = 0.2f;
         toClimb.canTransitionToSelf = false;
         toClimb.AddCondition(AnimatorConditionMode.If, 0, "Climbing");
+        toClimb.AddCondition(AnimatorConditionMode.IfNot, 0, "Downed");
         Go(swim, loco, 0.25f).AddCondition(AnimatorConditionMode.IfNot, 0, "Swimming");
         Go(climb, loco, 0.2f).AddCondition(AnimatorConditionMode.IfNot, 0, "Climbing");
 

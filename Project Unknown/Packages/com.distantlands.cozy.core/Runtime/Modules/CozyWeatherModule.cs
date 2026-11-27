@@ -101,7 +101,11 @@ namespace DistantLands.Cozy
             ManageGlobalEcosystem();
             UpdateWeatherByWeight();
 
-            WeatherProfile strongestWeatherThisFrame = currentWeatherProfiles.Find(x => x.weight > 0.5f).profile;
+            // Lanternwake fix (17 Nov 2026): Find returns null when no weather is above half strength (two weather
+            // areas blending, or the first frames after the camera moves), which threw a NullReferenceException every
+            // such frame. Keep the last strongest weather instead. Re-apply this line if COZY is updated.
+            WeatherRelation strongestRelation = currentWeatherProfiles.Find(x => x.weight > 0.5f);
+            WeatherProfile strongestWeatherThisFrame = strongestRelation != null ? strongestRelation.profile : strongestWeather;
 
             if (strongestWeatherThisFrame != strongestWeather)
             {

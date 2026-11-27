@@ -8,6 +8,10 @@ using UnityEngine;
 /// <summary>What left mouse does with an item in your hand.</summary>
 public enum ItemUse { None, Ring, Light }
 
+/// <summary>What an item does to a leak in the hull: a Hammer fixes it while you hold E (and is kept), a Patch fixes
+/// it at once (and is used up).</summary>
+public enum RepairUse { None, Hammer, Patch }
+
 [CreateAssetMenu(menuName = "Lanternwake/Item", fileName = "NewItem")]
 public class ItemData : ScriptableObject
 {
@@ -15,12 +19,17 @@ public class ItemData : ScriptableObject
     public string displayName = "Item";
     [Tooltip("Hotbar picture. Lanternwake → Items → Make Item Icons draws one from the model (or use your own).")]
     public Texture2D icon;
-    [Tooltip("What it sells for at the shop. Not shown anywhere yet: set up with the shop (week 6).")]
+    [Tooltip("Sea Glass the crew gets for it in the dock's sell zone. 0 = can't be sold (tools: Lantern, Bell).")]
     public int seaGlassValue = 1;
+    [Tooltip("How many fit in one hotbar slot (Repair Patch 3). 1 = no stacking.")]
+    [Min(1)] public int maxStack = 1;
     [Tooltip("Heavy = lifted with both hands, carried slowly (no sprint, no jumping), not in the hotbar.")]
     public bool heavy;
     [Tooltip("Left mouse with it in your hand: Ring (a bell everyone nearby hears) or Light (switch its light on/off).")]
     public ItemUse use;
+    [Tooltip("Fixes leaks in the hull: Hammer (hold E, kept) or Patch (E, used up). Lanternwake → Boat → Add Leaks sets " +
+             "it on the Repair Hammer and Repair Patch.")]
+    public RepairUse repair;
 
     [Header("Looks")]
     [Tooltip("The item lying in the world: NetworkObject + NetworkTransform + Rigidbody + collider + WorldItem.")]
@@ -46,6 +55,13 @@ public class ItemData : ScriptableObject
     public Vector3 holdRotation;
     [Tooltip("How closed the fingers are: 0 = open hand, 1 = tight fist.")]
     [Range(0f, 1f)] public float grip = 0.85f;
+    [Tooltip("How far the thumb wraps round: 1 = resting along the handle (lantern, bell); ~2.2 = closed round a thin " +
+             "handle like a tool (Repair Hammer, the ship's wheel). Too low on a tool looks like a thumbs-up.")]
+    [Range(1f, 2.5f)] public float thumbWrap = 1f;
+    [Tooltip("Held by a handle: its radius (m). The fingers then wrap round it and stop on its surface (no gaps, no " +
+             "clipping), and a thick handle sits further into the palm. The handle must run along the fist's Y (the " +
+             "thumb side) through the hold point. 0 = no handle: the fingers just close by Grip (palm-up items, the lantern's ring).")]
+    [Min(0f)] public float handleRadius;
     [Tooltip("Heavy items only: where the RIGHT hand holds it, from the item's pivot (m). The left hand holds the mirror " +
              "spot (x flipped). Palms face the item, fingers forward.")]
     public Vector3 gripOffset = new Vector3(0.25f, 0f, 0f);
@@ -65,6 +81,9 @@ public class ItemData : ScriptableObject
     public float lightIntensity = 2.5f;
     [Tooltip("The little glowing flame inside (Create Test Items makes Flame_Mat). Empty = light only.")]
     public Material flameMaterial;
+    [Tooltip("The model's own material while lit: a glowing copy, so the lantern itself shines (bloom adds the halo). " +
+             "Lanternwake → Items → Make Lit Material For Light Items makes it. Empty = the model doesn't glow.")]
+    public Material litMaterial;
 
     /// <summary>The asset's file name: the id sent over the network and stored in the hotbar.</summary>
     public string Id => name;

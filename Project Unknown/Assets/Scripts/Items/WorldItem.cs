@@ -48,6 +48,7 @@ public class WorldItem : NetworkBehaviour, IInteractable
 
     private void Awake()
     {
+        GameLayers.SetItemLayer(gameObject);   // players walk through items instead of standing on them
         body = GetComponent<Rigidbody>();
         colliders = GetComponentsInChildren<Collider>();
         smoothing = body.interpolation;
@@ -170,7 +171,7 @@ public class WorldItem : NetworkBehaviour, IInteractable
     public string GetPrompt(PlayerInteractor who)
     {
         if (data == null || who.Inventory == null) return null;
-        return who.Inventory.PickupBlocked(data) ?? (data.heavy ? $"Lift {data.displayName}" : $"Pick up {data.displayName}");
+        return who.Inventory.PickupBlocked(data) ?? data.displayName;   // "E  Bottle": the key says take it (Chu, 24 Nov: few words)
     }
 
     public void Interact(PlayerInteractor who) => who.Inventory.RequestPickup(this);

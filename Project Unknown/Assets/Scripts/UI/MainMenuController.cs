@@ -1,5 +1,7 @@
 // Lanternwake - MainMenuController (UI Toolkit, Panel Renderer). Lives in the MainMenu scene on the object with the Panel Renderer.
-// The menu is a plain list (Sail solo / Host a crew / Join a crew / Settings / Quit); Join a crew opens a small code ticket.
+// The "sticker" menu (24 Nov): your name tag with the crew colours, then one-word buttons (Solo / Host / Join / Settings /
+// Quit); Join opens a small ticket for the code. As few words as possible: a wrong code shakes the box instead of a
+// sentence, Settings shows dimmed until it exists, and only real problems get a short note ("Disconnected").
 // Panel Renderer calls OnUIReload (versioned) when the UI is built or live-reloaded; all element lookups happen there.
 using System;
 using System.Threading.Tasks;
@@ -16,8 +18,8 @@ public class MainMenuController : MonoBehaviour
     private PanelRenderer panelRenderer;
     private int uiVersion;
     private TextField nameField, codeField;
+    private VisualElement menu, joinTicket;
     private Button hostButton, joinButton, joinToggle, soloButton, settingsButton, quitButton;
-    private VisualElement joinTicket;
     private Label statusLabel;
     private readonly Button[] swatches = new Button[CrewColours.Count];
     private int crewColour = -1;
@@ -48,6 +50,7 @@ public class MainMenuController : MonoBehaviour
         if (version == uiVersion) return;            // UI already wired for this version (e.g. after disable/re-enable)
         uiVersion = version;
 
+        menu = root.Q<VisualElement>("menu");
         nameField = root.Q<TextField>("name-field");
         codeField = root.Q<TextField>("code-field");
         hostButton = root.Q<Button>("host-button");
@@ -73,7 +76,7 @@ public class MainMenuController : MonoBehaviour
             string tidy = (evt.newValue ?? "").Replace(" ", "").ToUpperInvariant();
             if (tidy != evt.newValue) codeField.SetValueWithoutNotify(tidy);
         });
-        // Enter in the code box joins, like pressing JOIN.
+        // Enter in the code box joins, like pressing the arrow.
         codeField.RegisterCallback<KeyDownEvent>(evt =>
         {
             if (evt.keyCode == KeyCode.Return || evt.keyCode == KeyCode.KeypadEnter) OnJoin();
@@ -83,11 +86,13 @@ public class MainMenuController : MonoBehaviour
         joinToggle.clicked += ToggleJoinTicket;
         joinButton.clicked += OnJoin;
         soloButton.clicked += OnSolo;
-        settingsButton.clicked += OnSettings;
+        settingsButton.SetEnabled(false);   // not in yet: shown dimmed rather than explained
         quitButton.clicked += OnQuit;
 
         SetStatus(status);
         SetBusy(busy);
+        // Slide everything in once it has been laid out (the .intro rules in Lanternwake.uss).
+        menu?.schedule.Execute(() => menu.AddToClassList("in")).ExecuteLater(60);
     }
 
     // Four round swatches beside your name: Default (the Keeper's own blue jacket), Yellow, Green, Red.
@@ -110,14 +115,13 @@ public class MainMenuController : MonoBehaviour
     }
 
     // Click a colour to pick it; click it again to go back to "no pick" (the host then gives colours by join order).
-    // If someone in the crew already has your colour, the host gives you the next free one.
+    // If someone in the crew already has your colour, the host gives you the next free one. The picked one hops.
     private void PickColour(int slot)
     {
         crewColour = crewColour == slot ? -1 : slot;
         SessionInfo.PreferredCrewColour = crewColour;
         PlayerPrefs.SetInt(ColourKey, crewColour);
         ShowColourPick();
-        SetStatus(crewColour < 0 ? "Crew colour: given out by join order." : $"Crew colour: {CrewColours.Names[crewColour]}.");
     }
 
     private void ShowColourPick()
@@ -125,24 +129,45 @@ public class MainMenuController : MonoBehaviour
         for (int i = 0; i < swatches.Length; i++) swatches[i]?.EnableInClassList("selected", i == crewColour);
     }
 
-    private void OnHost() => _ = Run("Opening the harbour…", "Couldn't open a voyage", () => RelayConnector.Instance.HostAsync(solo: false));
-    private void OnSolo() => _ = Run("Setting sail…", "Couldn't start a solo voyage", () => RelayConnector.Instance.HostAsync(solo: true));
+    private void OnHost() => _ = Run("Couldn't host", () => RelayConnector.Instance.HostAsync(solo: false));
+    private void OnSolo() => _ = Run("Couldn't start", () => RelayConnector.Instance.HostAsync(solo: true));
+
     private void OnJoin()
     {
         if (busy) return;
-        if (codeField.value.Trim().Length < 6) { SetStatus("Join codes are 6 letters and numbers. Ask your host for theirs."); return; }
-        _ = Run("Joining the crew…", "Couldn't find that voyage. Check the code and try again", () => RelayConnector.Instance.JoinAsync(codeField.value));
+        if (codeField.value.Trim().Length < 6) { ShakeCode(); return; }   // codes are 6 letters and numbers
+        _ = Run("Code not found", () => RelayConnector.Instance.JoinAsync(codeField.value));
     }
-    private void OnSettings() => SetStatus("Settings aren't in yet. They're coming in a later update.");
 
-    // "Join a crew" opens (or closes) the little ticket where you type the host's code.
+    // A short code: the box shakes and rims coral for a moment, instead of a sentence.
+    private void ShakeCode()
+    {
+        codeField.AddToClassList("bad");
+        float until = Time.unscaledTime + 0.35f;
+        IVisualElementScheduledItem shake = null;
+        shake = codeField.schedule.Execute(() =>
+        {
+            float left = until - Time.unscaledTime;
+            codeField.style.translate = left > 0f ? new Translate(UnityEngine.Random.Range(-7f, 7f) * left / 0.35f, 0f) : new Translate(0f, 0f);
+            if (left > 0f) return;
+            shake.Pause();
+            codeField.schedule.Execute(() => codeField.RemoveFromClassList("bad")).ExecuteLater(600);
+        }).Every(16);
+        codeField.Focus();
+    }
+
+    // "Join" opens (or closes) the little ticket where you type the host's code; it pops open, and JOIN stays amber.
     private void ToggleJoinTicket()
     {
         bool open = !joinTicket.ClassListContains("open");
         joinTicket.EnableInClassList("open", open);
-        joinToggle.parent.EnableInClassList("selected", open);   // the whole row (lantern + words) stays lit
-        if (open) codeField.schedule.Execute(() => codeField.Focus());   // after the ticket has been laid out
+        joinTicket.RemoveFromClassList("pop");
+        joinToggle.EnableInClassList("selected", open);
+        if (!open) return;
+        joinTicket.schedule.Execute(() => joinTicket.AddToClassList("pop"));   // after it's been laid out
+        codeField.schedule.Execute(() => codeField.Focus());
     }
+
     private void OnQuit()
     {
 #if UNITY_EDITOR
@@ -154,18 +179,19 @@ public class MainMenuController : MonoBehaviour
 
     private void OnMessage(string message) { LoadingScreen.HideLoadingScreen(); SetStatus(message); SetBusy(false); }
 
-    private async Task Run(string working, string failMessage, Func<Task> action)
+    // The loading screen covers the menu while it connects; if it fails, a short note (the details go to the Console).
+    private async Task Run(string failMessage, Func<Task> action)
     {
-        if (RelayConnector.Instance == null) { SetStatus("Setup error: no RelayConnector on the NetworkManager."); return; }
+        if (RelayConnector.Instance == null) { SetStatus("Setup error: no RelayConnector on the NetworkManager"); return; }
         SaveName();
         SetBusy(true);
-        SetStatus(working);
-        LoadingScreen.ShowLoadingScreen(working.TrimEnd('…'));
-        try { await action(); }                         // on success, FishNet's DefaultScene loads the Game scene
+        SetStatus(null);
+        LoadingScreen.ShowLoadingScreen();
+        try { await action(); }   // on success, FishNet's DefaultScene loads the Game scene
         catch (Exception e)
         {
             LoadingScreen.HideLoadingScreen();
-            SetStatus($"{failMessage}.\n({e.Message})");
+            SetStatus(failMessage);
             Debug.LogException(e);
             SetBusy(false);
         }
@@ -180,10 +206,13 @@ public class MainMenuController : MonoBehaviour
         PlayerPrefs.SetString(NameKey, name);
     }
 
+    // A short note under the buttons, only when there's something to say.
     private void SetStatus(string text)
     {
         status = text ?? "";
-        if (statusLabel != null) statusLabel.text = status;
+        if (statusLabel == null) return;
+        statusLabel.text = status;
+        statusLabel.EnableInClassList("show", status.Length > 0);
     }
 
     private void SetBusy(bool value)

@@ -205,22 +205,24 @@ MonoBehaviour:
   _spectatorInterpolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  <PrefabId>k__BackingField: 65535
+  <PrefabId>k__BackingField: 5
   <SpawnableCollectionId>k__BackingField: 0
   <AssetPathHash>k__BackingField: 5528539720427658831
   SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
-    Rotation: {x: 0, y: 0, z: 0, w: 0}
-    Scale: {x: 0, y: 0, z: 0}
-    IsValid: 0
+    Rotation: {x: 0, y: 0, z: 0, w: 1}
+    Scale: {x: 1, y: 1, z: 1}
+    IsValid: 1
   <IsNested>k__BackingField: 0
   WasActiveDuringEdit: 0
   WasActiveDuringEdit_Set1: 1
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 8816710219002285906}
+  - {fileID: 1554561340530443964}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -231,7 +233,7 @@ MonoBehaviour:
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
-  _initializedTimestamp: 0
+  _initializedTimestamp: -8584061481350399713
 --- !u!114 &8816710219002285906
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244,9 +246,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2836e36774ca1c4bbbee976e17b649c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Transforming.NetworkTransform
-  _componentIndexCache: 255
+  _componentIndexCache: 0
   _addedNetworkObject: {fileID: 208445542171860533}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 208445542171860533}
   _componentConfiguration: 0
   _synchronizeParent: 1
   _packing:
@@ -291,9 +293,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 95ca347a08c519f449e9021ab78b7693, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldItem
-  _componentIndexCache: 255
+  _componentIndexCache: 1
   _addedNetworkObject: {fileID: 208445542171860533}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 208445542171860533}
   data: {fileID: 11400000, guid: 1902b24b3ea9cd745aecffd8d26dc6bd, type: 2}
   settleTime: 0.4
   settleSpeed: 0.25

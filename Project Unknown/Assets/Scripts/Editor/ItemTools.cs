@@ -80,6 +80,95 @@ public static class ItemTools
                   $"Drag them from {PrefabFolder} into the Game scene to place them.");
     }
 
+    // Week 6 tools, as placeholder shapes until the Tripo models (props #13, #14) arrive — then Create Item From
+    // Selected Model swaps the model in and keeps these settings. Neither can be sold (0 Sea Glass).
+    //   Repair Hammer: free (two lie on the boat), held round its handle with the head on top. Fixes leaks (step 4).
+    //   Repair Patch: bought in the shop, stacks 3 to a slot, carried flat on an open palm like the compass.
+    [MenuItem("Lanternwake/Items/Create Week 6 Items (Repair Hammer, Repair Patch)")]
+    internal static void CreateWeek6Items()
+    {
+        ItemData hammer = CreateItem(MakeHammerPlaceholder(), "RepairHammer", heavy: false, displayName: "Repair Hammer", value: 0);
+        ApplyHoldPreset(hammer, hand: new Vector3(0.22f, -0.12f, 0.42f), hold: new Vector3(0f, 0.06f, 0f), viewScale: 1f, grip: 0.9f);
+
+        ItemData patch = CreateItem(MakePatchPlaceholder(), "RepairPatch", heavy: false, displayName: "Repair Patch", value: 0);
+        ApplyHoldPreset(patch, hand: new Vector3(0.16f, -0.16f, 0.4f), hold: new Vector3(0.005f, 0f, 0.03f), viewScale: 0.8f, grip: 0.2f,
+                        handRotation: new Vector3(0f, 0f, -90f), holdRotation: new Vector3(180f, 0f, 90f));   // palm up, face up
+        if (patch.maxStack < 3) { patch.maxStack = 3; EditorUtility.SetDirty(patch); }
+
+        MakeIcon(hammer);
+        MakeIcon(patch);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[ItemTools] Week 6 items ready: Repair Hammer and Repair Patch (prefabs in {PrefabFolder}). " +
+                  "Drag two Repair Hammers onto the boat's deck; the shop sells Repair Patches.");
+    }
+
+    // A carpenter's hammer from Unity shapes: 0.28 m wooden handle along Y, iron head across the top. Pivot near the middle.
+    private static GameObject MakeHammerPlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        var hammer = new GameObject("RepairHammer_Placeholder");
+        AddShape(hammer, PrimitiveType.Cylinder, new Vector3(0f, -0.01f, 0f), new Vector3(0.035f, 0.14f, 0.035f), wood);
+        AddShape(hammer, PrimitiveType.Cube, new Vector3(0f, 0.145f, 0f), new Vector3(0.13f, 0.05f, 0.05f), iron);
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(hammer, $"{PlaceholderFolder}/RepairHammer_Placeholder.prefab");
+        Object.DestroyImmediate(hammer);
+        return asset;
+    }
+
+    // A square wooden patch board with an iron nail in each corner. Pivot at the middle of its underside.
+    private static GameObject MakePatchPlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        var patch = new GameObject("RepairPatch_Placeholder");
+        AddShape(patch, PrimitiveType.Cube, new Vector3(0f, 0.015f, 0f), new Vector3(0.3f, 0.03f, 0.3f), wood);
+        foreach (float x in new[] { -0.12f, 0.12f })
+            foreach (float z in new[] { -0.12f, 0.12f })
+                AddShape(patch, PrimitiveType.Cylinder, new Vector3(x, 0.032f, z), new Vector3(0.022f, 0.003f, 0.022f), iron);
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(patch, $"{PlaceholderFolder}/RepairPatch_Placeholder.prefab");
+        Object.DestroyImmediate(patch);
+        return asset;
+    }
+
+    // Every "Use = Light" item (the lantern) gets a glowing copy of its model's material, swapped in while it's lit
+    // (ItemGlow). Emission map = its own colour texture, so bright parts (the glass) glow and the dark frame stays dark.
+    // Made once next to the original as <Material>_Lit; tune its Emission colour/intensity there. Safe to run again.
+    [MenuItem("Lanternwake/Items/Make Lit Material For Light Items")]
+    private static void MakeLitMaterials()
+    {
+        int made = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:ItemData", new[] { DataFolder }))
+        {
+            var data = AssetDatabase.LoadAssetAtPath<ItemData>(AssetDatabase.GUIDToAssetPath(guid));
+            if (data == null || data.use != ItemUse.Light || data.heldModel == null) continue;
+            Renderer r = data.heldModel.GetComponentInChildren<Renderer>(true);
+            Material normal = r != null ? r.sharedMaterial : null;
+            if (normal == null) { Debug.LogWarning($"[ItemTools] {data.name}: its model has no material to copy.", data); continue; }
+
+            string normalPath = AssetDatabase.GetAssetPath(normal);
+            string folder = string.IsNullOrEmpty(normalPath) || normalPath.EndsWith(".fbx") ? PlaceholderFolder : System.IO.Path.GetDirectoryName(normalPath).Replace('\\', '/');
+            string litPath = $"{folder}/{normal.name}_Lit.mat";
+            var lit = AssetDatabase.LoadAssetAtPath<Material>(litPath);
+            if (lit == null)
+            {
+                lit = new Material(normal) { name = $"{normal.name}_Lit" };
+                lit.EnableKeyword("_EMISSION");
+                lit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                if (lit.HasProperty("_BaseMap")) lit.SetTexture("_EmissionMap", lit.GetTexture("_BaseMap"));
+                lit.SetColor("_EmissionColor", data.lightColour * 1.6f);   // above 1 = HDR: bloom makes it shine
+                AssetDatabase.CreateAsset(lit, litPath);
+            }
+            data.litMaterial = lit;
+            EditorUtility.SetDirty(data);
+            made++;
+            Debug.Log($"[ItemTools] {data.name}: glows with {litPath} while lit (tune its Emission there).", lit);
+        }
+        AssetDatabase.SaveAssets();
+        if (made == 0) Debug.LogWarning("[ItemTools] No Use = Light item with a model found in " + DataFolder);
+    }
+
     [MenuItem("Lanternwake/Items/Make Item Icons")]
     private static void MakeAllIcons()
     {
@@ -147,7 +236,8 @@ public static class ItemTools
 
     // Starting hold values for a test item — only while its values are still the defaults, so your own tuning is kept.
     private static void ApplyHoldPreset(ItemData item, Vector3 hand, Vector3 hold, float viewScale,
-                                        float? grip = null, Vector3? gripOffset = null)
+                                        float? grip = null, Vector3? gripOffset = null,
+                                        Vector3? handRotation = null, Vector3? holdRotation = null)
     {
         var fresh = ScriptableObject.CreateInstance<ItemData>();
         bool untouched = item.handPosition == fresh.handPosition && item.holdPosition == fresh.holdPosition &&
@@ -160,6 +250,8 @@ public static class ItemTools
         item.viewScale = viewScale;
         if (grip.HasValue) item.grip = grip.Value;
         if (gripOffset.HasValue) item.gripOffset = gripOffset.Value;
+        if (handRotation.HasValue) item.handRotation = handRotation.Value;
+        if (holdRotation.HasValue) item.holdRotation = holdRotation.Value;
         EditorUtility.SetDirty(item);
         AssetDatabase.SaveAssets();
     }

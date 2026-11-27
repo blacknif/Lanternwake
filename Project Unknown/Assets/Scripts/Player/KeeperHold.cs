@@ -3,7 +3,8 @@
 // fingers closed round the handle, tilting a little with where you look; a heavy item (crate) is held low in front with
 // both hands on its sides. Runs on every PC from state that is already synced (your held item + the Keeper's
 // animation), so nothing extra goes over the network. On your own PC it shapes your shadow. Lets go while swimming or
-// climbing. The bell's swing plays off PlayerInventory.UseAge.
+// climbing. The bell's swing plays off PlayerInventory.UseAge. At the helm both hands hold the wheel's rim instead
+// (BoatHelm.GetGrip), turning with it.
 using UnityEngine;
 
 // After KeeperAnimator (-50: animation + look bend) and before UniVRM (0: the sleeve/hair physics follow the arm).
@@ -39,13 +40,18 @@ public class KeeperHold : MonoBehaviour
     [Tooltip("Swimming with a heavy item: where it floats, from the Keeper's head (m) — out in front at the waterline.")]
     [SerializeField] private Vector3 swimCarryPosition = new Vector3(0f, -0.2f, 0.5f);
 
+    [Header("At the helm (both hands on the wheel)")]
+    [Tooltip("Which way the elbows point while steering (right arm; the left uses the mirror).")]
+    [SerializeField] private Vector3 wheelElbowDirection = new Vector3(0.6f, -0.7f, -0.3f);
+
     /// <summary>Where a heavy item sits, between both hands (moved every frame). PlayerInventory puts the crate here.</summary>
     public Transform CarryAnchor { get; private set; }
 
     private ArmRig right, left;
     private Transform head;
     private ItemData lastItem;
-    private float weight;
+    private float weight, steerWeight;
+    private BoatHelm lastHelm;
 
     private void Reset()
     {
@@ -63,6 +69,23 @@ public class KeeperHold : MonoBehaviour
     {
         if (keeper == null || inventory == null) return;
         if (right == null && !TryBuild()) return;
+
+        // At the helm: both hands on the rim (blending in and out), and nothing else this frame.
+        BoatHelm helm = BoatHelm.SteeredBy(inventory.NetworkObject);
+        if (helm != null) lastHelm = helm;
+        steerWeight = Mathf.MoveTowards(steerWeight, helm != null ? 1f : 0f, Time.deltaTime / Mathf.Max(0.01f, blendTime));
+        if (steerWeight > 0f && lastHelm != null && left != null
+            && lastHelm.GetGrip(true, out Vector3 rp, out Quaternion rr, out float rc) && lastHelm.GetGrip(false, out Vector3 lp, out Quaternion lr, out float lc))
+        {
+            Quaternion bodyRot = keeper.Animator.transform.rotation;
+            Vector3 mirroredWheel = new Vector3(-wheelElbowDirection.x, wheelElbowDirection.y, wheelElbowDirection.z);
+            float back = ArmRig.HandleOffset(lastHelm.HandleBarRadius);   // hands sit back by the handle's thickness
+            right.Solve(rp - rr * right.PalmLocal * back, rr, right.Upper.position + bodyRot * wheelElbowDirection, steerWeight, forearmTwist);
+            left.Solve(lp - lr * left.PalmLocal * back, lr, left.Upper.position + bodyRot * mirroredWheel, steerWeight, forearmTwist);
+            right.Wrap(lastHelm.HandleBarRadius, rc * steerWeight);   // fingers round the handle; open while a hand moves
+            left.Wrap(lastHelm.HandleBarRadius, lc * steerWeight);
+            return;
+        }
 
         ItemData item = inventory.HeldItem;
         if (item != null && item != lastItem)
@@ -84,8 +107,8 @@ public class KeeperHold : MonoBehaviour
             Vector3 mirrored = new Vector3(-heavyElbowDirection.x, heavyElbowDirection.y, heavyElbowDirection.z);
             right.Solve(CarryAnchor.TransformPoint(g), frame, right.Upper.position + body.rotation * heavyElbowDirection, weight, forearmTwist);
             left.Solve(CarryAnchor.TransformPoint(new Vector3(-g.x, g.y, g.z)), frame, left.Upper.position + body.rotation * mirrored, weight, forearmTwist);
-            right.Curl(lastItem.grip * weight);
-            left.Curl(lastItem.grip * weight);
+            right.Curl(lastItem.grip * weight, lastItem.thumbWrap);
+            left.Curl(lastItem.grip * weight, lastItem.thumbWrap);
             return;
         }
 
@@ -95,7 +118,8 @@ public class KeeperHold : MonoBehaviour
         if (lastItem.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);
         Vector3 pole = right.Upper.position + body.rotation * elbowDirection;
         right.Solve(gripPos, gripRot, pole, weight, forearmTwist);
-        right.Curl(lastItem.grip * weight);
+        if (lastItem.handleRadius > 0f) right.Wrap(lastItem.handleRadius, weight);   // round the handle, on its surface
+        else right.Curl(lastItem.grip * weight, lastItem.thumbWrap);
     }
 
     private bool TryBuild()

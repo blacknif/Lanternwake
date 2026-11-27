@@ -43,6 +43,9 @@ public class BoatEngine : NetworkBehaviour
     /// <summary>Host only: the helmsman is holding W/S/A/D right now (BoatMooring lets go of the dock).</summary>
     public bool HasInput => throttleInput != 0f || steerInput != 0f;
 
+    /// <summary>Host: share of the top speeds the boat can reach (water in the hull slows it: BoatLeaks). 1 = full.</summary>
+    public float SpeedScale { get; set; } = 1f;
+
     // Host-owned wind push (m/s², world space, horizontal). Zero until the Wind system arrives.
     public Vector3 WindPush { get; set; }
 
@@ -71,15 +74,16 @@ public class BoatEngine : NetworkBehaviour
 
         // What speed to aim for, and how hard we're allowed to push to get there.
         float target, limit;
+        float top = topSpeed * Mathf.Clamp(SpeedScale, 0.1f, 1f);
         if (throttleInput > 0.01f)                 // W: go (brakes first if we were reversing)
         {
-            target = topSpeed;
+            target = top;
             limit = ForwardSpeed < -0.3f ? brakeDeceleration : acceleration;
         }
         else if (throttleInput < -0.01f)           // S: brake, then reverse once (nearly) stopped
         {
             bool stillGoingForward = ForwardSpeed > 0.3f;
-            target = stillGoingForward ? 0f : -topSpeed * reverseShare;
+            target = stillGoingForward ? 0f : -top * reverseShare;
             limit = stillGoingForward ? brakeDeceleration : acceleration;
         }
         else                                       // nothing held: glide to a stop

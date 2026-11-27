@@ -4,6 +4,8 @@
 // you walk, dip when you land, pull back while you charge a throw, and lower out of sight while you swim or climb.
 // Everything is drawn smaller AND closer to your eyes by the same amount (Draw Scale): it looks exactly the same, but the
 // hands are always nearer to you than any wall, so they never poke into the scenery.
+// At the helm both hands hold the wheel's rim (BoatHelm.GetGrip) while you look its way, and sink out of view when you
+// look elsewhere, so the arms never stretch across the screen.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -35,6 +37,11 @@ public class FirstPersonHands : MonoBehaviour
     [SerializeField, Range(0f, 2f)] private float viewMotion = 1f;
     [Tooltip("Seconds for the hands to come up when you switch to an item (and to go down when you swim or climb).")]
     [SerializeField] private float raiseTime = 0.25f;
+    [Header("At the helm")]
+    [Tooltip("Which way your elbows point while steering (right arm; the left uses the mirror).")]
+    [SerializeField] private Vector3 wheelElbowDirection = new Vector3(0.6f, -0.8f, -0.3f);
+    [Tooltip("Your hands stay on the wheel while it's within this many degrees of the middle of your view.")]
+    [SerializeField, Range(20f, 90f)] private float wheelViewAngle = 65f;
 
     // Tuned by eye; Movement → View Motion scales them all.
     private const float SwayPerDegreePerSecond = 0.012f;   // 300°/s of turning = 3.6° of lag
@@ -61,6 +68,9 @@ public class FirstPersonHands : MonoBehaviour
     private float raise, bobPhase, bobWeight, sprint, air, landPos, landVel, lastAirVy, lastYaw, lastPitch;
     private Vector2 lookSway;
     private bool hasLastLook, wasGrounded = true;
+    private float steerRaise;
+    private Vector3 rigRootRest;   // where the arms sit relative to your eyes (before any helm pull-back)
+    private BoatHelm lastHelm;
 
     private void Reset()
     {
@@ -89,8 +99,14 @@ public class FirstPersonHands : MonoBehaviour
         if (!built && !TryBuild()) return;
 
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
+        // At the helm your view sits a little behind your head: move the arms forward by the same amount, so they still
+        // come from your shoulders and reach the wheel.
+        Vector3 pull = viewModel.InverseTransformDirection(movement.transform.TransformDirection(Vector3.back * movement.CameraPullBack));
+        rigRoot.localPosition = rigRootRest - pull;
         ItemData item = inventory != null ? inventory.HeldItem : null;
-        bool away = inventory.IsPutAway;   // swimming or on the ladder (holding a crate: only on the ladder)
+        // Swimming or on the ladder (holding a crate: only on the ladder); or your view is on the radar or the map table,
+        // so the item doesn't cover it.
+        bool away = inventory.IsPutAway || movement.ViewFocused;
         if (item != lastItem)
         {
             if (item != null) raise = 0f;   // a new item comes up from below
@@ -99,13 +115,21 @@ public class FirstPersonHands : MonoBehaviour
         raise = Mathf.MoveTowards(raise, item != null && !away ? 1f : 0f, dt / Mathf.Max(0.01f, raiseTime));
         UpdateMotion(dt);
 
+        // At the helm: both hands on the rim while you look its way.
+        BoatHelm helm = BoatHelm.SteeredBy(inventory != null ? inventory.NetworkObject : null);
+        if (helm != null) lastHelm = helm;
+        bool wheelInView = helm != null && !movement.ViewFocused   // looking at the radar: hands step aside
+                           && Vector3.Angle(viewModel.forward, helm.WheelCentre - viewModel.position) < wheelViewAngle;
+        steerRaise = Mathf.MoveTowards(steerRaise, wheelInView ? 1f : 0f, dt / Mathf.Max(0.01f, raiseTime));
+        if (steerRaise > 0.001f && lastHelm != null && left != null && SteerHands(lastHelm)) return;
+
         bool show = item != null && raise > 0.001f;
         if (sway.gameObject.activeSelf != show) sway.gameObject.SetActive(show);   // arms + the item in your fist
         if (!show) return;
         bool twoHands = item.heavy && left != null;
         if (leftSide.activeSelf != twoHands) leftSide.SetActive(twoHands);
 
-        PlaceSway();
+        PlaceSway(raise);
         right.ResetPose();
         Vector3 mirroredElbow = new Vector3(-elbowDirection.x, elbowDirection.y, elbowDirection.z);
         if (twoHands)
@@ -118,16 +142,20 @@ public class FirstPersonHands : MonoBehaviour
             right.Solve(CarryPoint.TransformPoint(g), CarryPoint.rotation, right.Upper.position + sway.rotation * elbowDirection, 1f, forearmTwist);
             left.Solve(CarryPoint.TransformPoint(new Vector3(-g.x, g.y, g.z)), CarryPoint.rotation,
                        left.Upper.position + sway.rotation * mirroredElbow, 1f, forearmTwist);
-            right.Curl(item.grip);
-            left.Curl(item.grip);
+            right.Curl(item.grip, item.thumbWrap);
+            left.Curl(item.grip, item.thumbWrap);
             return;
         }
         Vector3 gripPos = sway.TransformPoint(item.handPosition);
         Quaternion gripRot = sway.rotation * Quaternion.Euler(item.handRotation);
         if (item.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);   // flick
+        PlayerInteractor me = PlayerInteractor.Local;
+        if (item.repair == RepairUse.Hammer && me != null && me.HoldTarget is HullLeak)   // hammering a leak shut
+            gripRot *= Quaternion.Euler(0f, 0f, -HullLeak.HammerSwing(me.HeldTime));   // about the fingers' line: the head comes forward
         Vector3 pole = right.Upper.position + sway.rotation * elbowDirection;
         right.Solve(gripPos, gripRot, pole, 1f, forearmTwist);
-        right.Curl(item.grip);
+        if (item.handleRadius > 0f) right.Wrap(item.handleRadius);   // round the handle, stopping on its surface
+        else right.Curl(item.grip, item.thumbWrap);
     }
 
     // ============ Motion ============
@@ -163,10 +191,35 @@ public class FirstPersonHands : MonoBehaviour
         landPos += landVel * dt;
     }
 
-    private void PlaceSway()
+    // The wheel is a real thing out in the world: its grips are drawn at Draw Scale like everything in your hands, and
+    // sink below your view as you look away from it. False if the wheel has no grips (then: normal hands).
+    private bool SteerHands(BoatHelm helm)
+    {
+        if (!helm.GetGrip(true, out Vector3 rp, out Quaternion rr, out float rc) || !helm.GetGrip(false, out Vector3 lp, out Quaternion lr, out float lc)) return false;
+        if (!sway.gameObject.activeSelf) sway.gameObject.SetActive(true);
+        if (!leftSide.activeSelf) leftSide.SetActive(true);
+        PlaceSway(steerRaise);
+        right.ResetPose();
+        left.ResetPose();
+        float up = 1f - Mathf.Pow(1f - steerRaise, 3f);
+        Vector3 eye = viewModel.position, drop = -viewModel.up * (0.35f * (1f - up));
+        Vector3 Drawn(Vector3 world) => eye + (world + drop - eye) * drawScale;
+        Vector3 mirrored = new Vector3(-wheelElbowDirection.x, wheelElbowDirection.y, wheelElbowDirection.z);
+        // The hands sit back from the handles by the handle's thickness, then the fingers wrap round them (open while a
+        // hand moves to the next handle).
+        float back = ArmRig.HandleOffset(helm.HandleBarRadius) * drawScale;
+        right.Solve(Drawn(rp) - rr * right.PalmLocal * back, rr, right.Upper.position + sway.rotation * wheelElbowDirection, 1f, forearmTwist);
+        left.Solve(Drawn(lp) - lr * left.PalmLocal * back, lr, left.Upper.position + sway.rotation * mirrored, 1f, forearmTwist);
+        right.Wrap(helm.HandleBarRadius, rc);
+        left.Wrap(helm.HandleBarRadius, lc);
+        return true;
+    }
+
+    // lift: 1 = hands up in view, 0 = lowered out of sight (raising for an item, or for the wheel).
+    private void PlaceSway(float lift)
     {
         float m = viewMotion;
-        float up = 1f - Mathf.Pow(1f - raise, 3f);                        // eased: fast start, soft stop
+        float up = 1f - Mathf.Pow(1f - lift, 3f);                         // eased: fast start, soft stop
         float charge = inventory != null ? inventory.ThrowCharge : 0f;  // holding G: wind up
 
         float bobX = Mathf.Sin(bobPhase) * 0.010f * bobWeight * (1f + 0.4f * sprint);
@@ -198,6 +251,7 @@ public class FirstPersonHands : MonoBehaviour
         // Line the copy up so the Keeper's eyes are at the camera, then nudge the shoulders.
         Vector3 eyes = player.InverseTransformPoint(viewModel.position);
         rigRoot.localPosition = player.InverseTransformPoint(keeperRoot.position) - eyes + shoulderOffset;
+        rigRootRest = rigRoot.localPosition;
         rigRoot.localRotation = Quaternion.Inverse(player.rotation) * keeperRoot.rotation;
 
         CarryPoint = new GameObject("CarryPoint").transform;

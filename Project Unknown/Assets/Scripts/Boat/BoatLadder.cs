@@ -34,7 +34,7 @@ public class BoatLadder : MonoBehaviour, IInteractable
 
     // ============ IInteractable (runs on the player's own PC) ============
     public bool CanInteract(PlayerInteractor who) => who.Movement.IsSwimming && Deck != null;
-    public string GetPrompt(PlayerInteractor who) => who.Movement.IsSwimming ? "Climb aboard" : null;
+    public string GetPrompt(PlayerInteractor who) => who.Movement.IsSwimming ? "Climb" : null;
     public void Interact(PlayerInteractor who) => who.Movement.StartClimb(this);
 
     // Waypoints in the BOAT's space (the boat root is the climber's parent). The first two are "on the ladder"

@@ -1,5 +1,6 @@
 // Lanternwake - ItemGlow
-// The lit look of a "Use = Light" item (the lantern): a small glowing flame inside and a warm point light. Added by code
+// The lit look of a "Use = Light" item (the lantern): a small glowing flame inside, a warm point light, and the model
+// itself switched to a glowing copy of its material (ItemData.litMaterial). Added by code
 // to whichever copy needs it — the lantern in a Keeper's hand, in your first-person view (flame only: the real-size
 // copy in your Keeper's hand already lights the world), or lying on the deck.
 using UnityEngine;
@@ -60,6 +61,34 @@ public class ItemGlow : MonoBehaviour
             if (flame.activeSelf != flameOn) flame.SetActive(flameOn);
             flame.transform.localPosition = data.lightOffset;
         }
+
+        // The model itself glows while lit: swap its material for the glowing copy (every copy, even without the flame).
+        bool glowOn = on && data.litMaterial != null;
+        if (glowOn != glowing) SwapMaterials(data, glowOn);
+    }
+
+    private bool glowing;
+    private Renderer[] modelRenderers;
+    private Material[][] normalMaterials;
+
+    private void SwapMaterials(ItemData data, bool glowOn)
+    {
+        if (modelRenderers == null)
+        {
+            // The model's renderers as they are now (before any glow), not the flame we add ourselves.
+            modelRenderers = GetComponentsInChildren<Renderer>(true);
+            if (flame != null) modelRenderers = System.Array.FindAll(modelRenderers, r => r.gameObject != flame);
+            normalMaterials = new Material[modelRenderers.Length][];
+            for (int i = 0; i < modelRenderers.Length; i++) normalMaterials[i] = modelRenderers[i].sharedMaterials;
+        }
+        for (int i = 0; i < modelRenderers.Length; i++)
+        {
+            if (modelRenderers[i] == null) continue;
+            Material[] mats = (Material[])normalMaterials[i].Clone();
+            if (glowOn) for (int m = 0; m < mats.Length; m++) mats[m] = data.litMaterial;
+            modelRenderers[i].sharedMaterials = mats;
+        }
+        glowing = glowOn;
     }
 
     // Unity's built-in sphere, without a collider (a collider here would join the item's physics).

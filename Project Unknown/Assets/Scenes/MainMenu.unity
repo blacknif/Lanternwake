@@ -457,8 +457,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e8c0f5158a7685e4cad0d227f5748e11, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoadingScreen
-  background: {fileID: 2800000, guid: a5602e720ee034046a84317c1be39249, type: 3}
-  pulseInterval: 0.4
+  background: {fileID: 2800000, guid: c24fdc17a23b396408a33b910f396055, type: 3}
+  swingSeconds: 1.8
 --- !u!1931382934 &317936378
 PanelRenderer:
   m_ObjectHideFlags: 0
@@ -708,7 +708,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fea96b5a180d4e24485e7eaab03e7236, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuController
-  background: {fileID: 2800000, guid: a5602e720ee034046a84317c1be39249, type: 3}
+  background: {fileID: 2800000, guid: c24fdc17a23b396408a33b910f396055, type: 3}
 --- !u!1931382934 &1774521257
 PanelRenderer:
   m_ObjectHideFlags: 0

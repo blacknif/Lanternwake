@@ -51,7 +51,7 @@ public static class WeatherSetup
     [MenuItem("Lanternwake/World/Set Up Weather And Fog")]
     private static void SetUp()
     {
-        if (CozyWeather.instance == null && Object.FindFirstObjectByType<CozyWeather>() == null)
+        if (CozyWeather.instance == null && Object.FindAnyObjectByType<CozyWeather>() == null)
         {
             EditorUtility.DisplayDialog("Set Up Weather And Fog", "No COZY Weather Sphere in the open scene. Open the Game scene first.", "OK");
             return;
@@ -135,9 +135,16 @@ public static class WeatherSetup
             AddFx(drizzle, AssetDatabase.LoadAssetAtPath<FXProfile>($"{Cozy}/FX/Audio FX/Light Rain SFX 1.asset"));
             if (thunder != null) AddFx(drizzle, thunder);   // the odd far-off rumble
         }
+        // 18 Nov: the drizzle's rain (COZY's Light Rain SFX 1, measured at volume 0.38) was heard as a buzz. Our own
+        // quieter copy instead, tuned in LW Drizzle Rain → Maximum Volume.
+        bool newRain = AssetDatabase.LoadAssetAtPath<AudioFX>($"{Folder}/LW Drizzle Rain.asset") == null;
+        var rain = Copy<AudioFX>($"{Cozy}/FX/Audio FX/Light Rain SFX 1.asset", $"{Folder}/LW Drizzle Rain.asset");
+        if (newRain && rain != null) { rain.maximumVolume = 0.15f; EditorUtility.SetDirty(rain); }
+        if (drizzle != null && rain != null)
+            SwapFx(drizzle, AssetDatabase.LoadAssetAtPath<FXProfile>($"{Cozy}/FX/Audio FX/Light Rain SFX 1.asset"), rain);
 
         // ---- The open sea's own sky: fog up the screen, thicker near the boat, colours through the day ----
-        CozyWeather cozy = CozyWeather.instance != null ? CozyWeather.instance : Object.FindFirstObjectByType<CozyWeather>();
+        CozyWeather cozy = CozyWeather.instance != null ? CozyWeather.instance : Object.FindAnyObjectByType<CozyWeather>();
         CozyAtmosphereModule globalSky = cozy.GetModule<CozyAtmosphereModule>();
         AtmosphereProfile normalSky = NormalSky(globalSky);
         AtmosphereProfile fogSky = MakeFogSky(normalSky);
@@ -152,7 +159,7 @@ public static class WeatherSetup
         bool oceanFogged = FogTheOcean();
 
         // ---- WeatherSync ----
-        WeatherSync sync = Object.FindFirstObjectByType<WeatherSync>();
+        WeatherSync sync = Object.FindAnyObjectByType<WeatherSync>();
         if (sync == null)
         {
             var go = new GameObject("WeatherSync");
@@ -395,7 +402,7 @@ public static class WeatherSetup
 
     private static float SeaLevel()
     {
-        Ocean ocean = Object.FindFirstObjectByType<Ocean>();
+        Ocean ocean = Object.FindAnyObjectByType<Ocean>();
         return ocean != null ? ocean.SeaLevel : 0f;
     }
 

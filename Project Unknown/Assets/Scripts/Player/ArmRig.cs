@@ -25,6 +25,15 @@ public class ArmRig
 
     private static readonly float[] FingerCurl = { 70f, 85f, 55f };   // degrees at a full fist: knuckle, middle, tip
     private static readonly float[] ThumbCurl = { 20f, 20f, 15f };
+
+    // Wrapping round a handle (Wrap): the Keeper's hand, in metres at its own size.
+    private const float GripDepth = 0.025f;   // the grip point sits this far in front of the finger bones (GripPosition)
+    private const float PalmSkin = 0.012f;    // from the finger bones to the palm's surface
+    private const float FingerSkin = 0.008f;  // a finger's half-thickness: it stops this far off the handle
+    private readonly bool rightHand;
+    private readonly float buildSegment;      // middle finger's first bone when the rig was built (life size): tells how big the hand is drawn now
+    private readonly Vector3[] tipLocal = new Vector3[5];   // fingertip past each last bone, in that bone's frame
+    private readonly bool[] tipKnown = new bool[5];
     private static readonly string[] FingerNames = { "Index", "Middle", "Ring", "Little" };
     private static readonly string[] Segments = { "Proximal", "Intermediate", "Distal" };
 
@@ -62,6 +71,7 @@ public class ArmRig
         upperHinge = Quaternion.Inverse(rU) * hinge;
         lowerHinge = Quaternion.Inverse(rL) * hinge;
         restHand = Quaternion.Inverse(rL) * rH;
+        rightHand = right;
 
         // --- The fist, in the hand's own frame: which way the fingers point, and the line across the knuckles.
         Vector3 Local(Transform t) => t != null ? Quaternion.Inverse(rH) * (rest.Position(t) - rest.Position(hand)) : Vector3.zero;
@@ -97,6 +107,9 @@ public class ArmRig
         list.RemoveAll(t => t == null);
         posed = list.ToArray();
         posedRest = Array.ConvertAll(posed, t => t.localRotation);   // FirstPersonHands builds its copy in the rest pose
+        // Measured on the bones themselves while they're still life size (your first-person copy is only shrunk to its
+        // draw scale after it's built), so Wrap can tell how big the hand is drawn later.
+        buildSegment = fingers[1][0] != null && fingers[1][1] != null ? Vector3.Distance(fingers[1][0].position, fingers[1][1].position) : 0f;
     }
 
     /// <summary>The grip point for a hand that isn't rigged by an ArmRig yet (KeeperAnimator's hand sockets): same frame.</summary>
@@ -181,8 +194,10 @@ public class ArmRig
         }
     }
 
-    /// <summary>Closes the fingers round a handle, on top of their current pose. 0 = as they are, 1 = a full fist.</summary>
-    public void Curl(float amount)
+    /// <summary>Closes the fingers round a handle, on top of their current pose. 0 = as they are, 1 = a full fist.
+    /// thumbWrap = how far the thumb follows: 1 = the light thumb of a lantern/bell hold; ~2 wraps it round a handle
+    /// (the ship's wheel) instead of lying along it like a thumbs-up.</summary>
+    public void Curl(float amount, float thumbWrap = 1f)
     {
         if (amount <= 0f) return;
         Vector3 axis = Hand.rotation * curlAxis;
@@ -191,7 +206,99 @@ public class ArmRig
                 if (chain[s] != null) chain[s].rotation = Quaternion.AngleAxis(FingerCurl[s] * amount, axis) * chain[s].rotation;
         Vector3 tAxis = Hand.rotation * thumbAxis;
         for (int s = 0; s < thumb.Length; s++)
-            if (thumb[s] != null) thumb[s].rotation = Quaternion.AngleAxis(ThumbCurl[s] * amount, tAxis) * thumb[s].rotation;
+            if (thumb[s] != null) thumb[s].rotation = Quaternion.AngleAxis(ThumbCurl[s] * amount * thumbWrap, tAxis) * thumb[s].rotation;
+    }
+
+    // ============ Wrapping round a handle (24 Nov) ============
+    /// <summary>How far a handle of this radius (m) sits further into the palm than the grip point, so it rests on the
+    /// palm's surface instead of sinking into it. 0 for thin handles (and for radius 0 = no handle).</summary>
+    public static float HandleOffset(float radius) => radius > 0f ? Mathf.Max(0f, radius + PalmSkin - GripDepth) : 0f;
+
+    /// <summary>Which way the palm faces, in the Grip's own frame (the right palm faces its -X, the left its +X).</summary>
+    public Vector3 PalmLocal => rightHand ? Vector3.left : Vector3.right;
+
+    /// <summary>Closes the fingers round a handle: a round bar of this radius (m, at the Keeper's own size) running along
+    /// the Grip's Y (thumb side) through the middle of the fist, moved palm-wards by HandleOffset. Each finger bends one
+    /// joint at a time, knuckle first, and stops where it meets the bar (a finger's thickness off it), so fingers neither
+    /// float nor sink in whatever the handle's size; the thumb closes over it the same way. closed scales the bend
+    /// (0 = open, 1 = wrapped) for a hand letting go. Works on top of the current pose, like Curl.</summary>
+    public void Wrap(float radius, float closed = 1f)
+    {
+        if (closed <= 0f || radius <= 0f || Grip == null) return;
+        // First-person hands are drawn smaller than life: measure the hand as drawn and size the handle with it.
+        float scale = buildSegment > 1e-5f && fingers[1][0] != null && fingers[1][1] != null
+            ? Vector3.Distance(fingers[1][0].position, fingers[1][1].position) / buildSegment : 1f;
+        Vector3 along = Grip.up;
+        Vector3 centre = Grip.position + Grip.rotation * PalmLocal * (HandleOffset(radius) * scale);
+        float reach = (radius + FingerSkin) * scale;
+        Vector3 fingerAxis = Hand.rotation * curlAxis, thumbAxisWorld = Hand.rotation * thumbAxis;
+        for (int f = 0; f < fingers.Length; f++) WrapChain(fingers[f], f, fingerAxis, FingerCurl, 1.45f, centre, along, reach, closed);
+        WrapChain(thumb, 4, thumbAxisWorld, ThumbCurl, 2.6f, centre, along, reach, closed);
+    }
+
+    // One finger, knuckle to tip: bend each joint until its bone first touches the bar (scan, then narrow it down).
+    private void WrapChain(Transform[] chain, int id, Vector3 axis, float[] full, float stretch, Vector3 centre, Vector3 along,
+                           float reach, float closed)
+    {
+        for (int s = 0; s < chain.Length; s++)
+        {
+            Transform bone = chain[s];
+            if (bone == null) return;
+            Quaternion start = bone.rotation;
+            float max = full[s] * stretch, hit = max;
+            if (Touches(chain, s, id, centre, along, reach)) hit = 0f;   // already resting on it
+            else
+            {
+                const int Steps = 8;
+                float before = 0f;
+                for (int k = 1; k <= Steps; k++)
+                {
+                    float a = max * k / Steps;
+                    bone.rotation = Quaternion.AngleAxis(a, axis) * start;
+                    if (!Touches(chain, s, id, centre, along, reach)) { before = a; continue; }
+                    float lo = before, hi = a;   // the first touch is between these: halve it down
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float mid = (lo + hi) * 0.5f;
+                        bone.rotation = Quaternion.AngleAxis(mid, axis) * start;
+                        if (Touches(chain, s, id, centre, along, reach)) hi = mid; else lo = mid;
+                    }
+                    hit = lo;
+                    break;
+                }
+            }
+            bone.rotation = Quaternion.AngleAxis(hit * closed, axis) * start;
+        }
+    }
+
+    // Is any part of bone s (from its joint to the next joint, or to the fingertip) within reach of the bar's middle line?
+    private bool Touches(Transform[] chain, int s, int id, Vector3 centre, Vector3 along, float reach)
+    {
+        Vector3 a = chain[s].position;
+        Vector3 b = s + 1 < chain.Length && chain[s + 1] != null ? chain[s + 1].position : Tip(chain, s, id);
+        for (int k = 1; k <= 3; k++)
+        {
+            Vector3 p = Vector3.Lerp(a, b, k / 3f) - centre;
+            if ((p - Vector3.Dot(p, along) * along).sqrMagnitude < reach * reach) return true;
+        }
+        return false;
+    }
+
+    // The fingertip past the last bone: its "end" child if the rig has one, else 0.8 of the bone before it, carried on.
+    private Vector3 Tip(Transform[] chain, int s, int id)
+    {
+        Transform last = chain[s];
+        if (!tipKnown[id])
+        {
+            tipKnown[id] = true;
+            Transform end = null;
+            foreach (Transform c in last)
+                if (c.name.IndexOf("end", StringComparison.OrdinalIgnoreCase) >= 0) { end = c; break; }
+            tipLocal[id] = end != null ? end.localPosition
+                         : s > 0 && chain[s - 1] != null ? last.InverseTransformVector(last.position - chain[s - 1].position) * 0.8f
+                         : Vector3.zero;
+        }
+        return last.TransformPoint(tipLocal[id]);
     }
 
     // The part of rotation q that turns around axis (swing-twist split).

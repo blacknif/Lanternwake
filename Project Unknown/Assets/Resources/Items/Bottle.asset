@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Bottle
   icon: {fileID: 2800000, guid: 9acafc437a72a2947b061b8689bb6d7b, type: 3}
-  seaGlassValue: 1
+  seaGlassValue: 40
   heavy: 0
   use: 0
   worldPrefab: {fileID: 6827468891771092121, guid: 6bc21cbade0e33d49be0b9bdd84ade75, type: 3}
   heldModel: {fileID: 2736709654166489942, guid: 52b99be1e4e80164685236e1a51f0d37, type: 3}
-  handPosition: {x: 0.22, y: -0.1, z: 0.42}
+  handPosition: {x: 0.2, y: -0.12, z: 0.42}
   handRotation: {x: 0, y: 0, z: 0}
   viewScale: 1
-  holdPosition: {x: 0, y: 0, z: 0}
-  holdRotation: {x: 0, y: 0, z: 0}
-  grip: 0.85
+  holdPosition: {x: -0.07, y: 0.06, z: 0.01}
+  holdRotation: {x: 0, y: 180.8, z: 0}
+  grip: 0.35
   gripOffset: {x: 0.25, y: 0, z: 0}
   useSound: {fileID: 0}
   soundRange: 40
@@ -33,3 +33,4 @@ MonoBehaviour:
   lightRange: 10
   lightIntensity: 2.5
   flameMaterial: {fileID: 0}
+  litMaterial: {fileID: 0}

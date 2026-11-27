@@ -11,6 +11,8 @@ public class BoatDeck : MonoBehaviour
     [SerializeField] private Vector3 respawnLocalPosition = new Vector3(0f, 0.6f, 0f);
 
     private static readonly List<BoatDeck> all = new List<BoatDeck>();
+    /// <summary>Every boat in the scene (the crew map fills in around each).</summary>
+    public static IReadOnlyList<BoatDeck> All => all;
 
     // What riders are parented to: the FIRST NetworkBehaviour on the boat, because FishNet's NetworkTransform
     // ("Synchronize Parent") looks the parent up that way. BoatHelm parents the helmsman to the same one.

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Lantern
   icon: {fileID: 2800000, guid: a4f30c9760b16ca4fbd13883906b8cb3, type: 3}
-  seaGlassValue: 8
+  seaGlassValue: 0
   heavy: 0
   use: 2
   worldPrefab: {fileID: 2930978228340773042, guid: 1acfed77ae1929b458170d674f6425f3, type: 3}
@@ -33,3 +33,4 @@ MonoBehaviour:
   lightRange: 10
   lightIntensity: 2.5
   flameMaterial: {fileID: 2100000, guid: 0a7e05c2ed886ec40a21977d2fe55c15, type: 2}
+  litMaterial: {fileID: 2100000, guid: 7999a2c89a548254189599d6939fdd4f, type: 2}
