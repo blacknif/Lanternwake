@@ -69,10 +69,28 @@ public class CrewMap : NetworkBehaviour
         return explored[y * res + x] / 255f;
     }
 
+    private bool repaintPending;
+
+    // A cleared list (a world save loading) means start the picture again, even if the new points arrive in the
+    // same update as the clear.
+    private void Awake() => seen.OnChange += (op, _, _, _, _) => { if (op == SyncListOperation.Clear) repaintPending = true; };
+
     public override void OnStartNetwork()
     {
         base.OnStartNetwork();
         Instance = this;
+    }
+
+    /// <summary>Host only: the explored points for the world save.</summary>
+    public List<Vector2> SavePoints() => new List<Vector2>(seen);
+
+    /// <summary>Host only: the explored points from a loaded world save (WorldSave).</summary>
+    public void LoadSave(List<Vector2> points)
+    {
+        if (!IsServerInitialized) return;
+        seen.Clear();
+        lastCheck.Clear();
+        if (points != null) foreach (Vector2 p in points) seen.Add(p);
     }
 
     public override void OnStopNetwork()
@@ -98,7 +116,8 @@ public class CrewMap : NetworkBehaviour
         if (!IsClientInitialized && !IsServerInitialized) return;
 
         // Every PC: paint the points that arrived since last time, and any place newly on the crew's chart.
-        if (seen.Count < painted) Repaint();   // the list was cleared (a later world load)
+        if ((repaintPending || seen.Count < painted) && explored != null) Repaint();   // the list was cleared (a world load)
+        repaintPending = false;
         int budget = PaintPerFrame;
         while (painted < seen.Count && budget-- > 0)
             PaintCircle(seen[painted++], revealRadius);

@@ -43,6 +43,7 @@ public class GameHud : MonoBehaviour
     private readonly Label[] slotNames = new Label[Slots], slotCounts = new Label[Slots];
     private ItemData[] hotbarItems;   // null = no hotbar (not in a game yet)
     private int[] hotbarCounts;
+    private bool[] hotbarAmmo;   // per slot: the count is a gun's shots (shown even at 1 or 0, without the ×)
     private int hotbarSelected = -1;
     private bool hotbarLocked, hotbarHidden, hotbarIdle;
     private float hotbarTouched;
@@ -124,11 +125,12 @@ public class GameHud : MonoBehaviour
 
     /// <summary>The owner's hotbar: one ItemData (or null) per slot and the selected slot; items = null hides it.
     /// locked = put away while both hands carry something heavy. counts = how many are stacked per slot.</summary>
-    public static void SetHotbar(ItemData[] items, int selected, bool locked = false, int[] counts = null)
+    public static void SetHotbar(ItemData[] items, int selected, bool locked = false, int[] counts = null, bool[] ammo = null)
     {
         if (instance == null) return;
         instance.hotbarItems = items;
         instance.hotbarCounts = counts;
+        instance.hotbarAmmo = ammo;
         instance.hotbarSelected = selected;
         instance.hotbarLocked = locked;
         instance.hotbarTouched = Time.time;   // anything changed: wake it up
@@ -340,7 +342,9 @@ public class GameHud : MonoBehaviour
             slotIcons[i].style.backgroundImage = hasIcon ? new StyleBackground(item.icon) : new StyleBackground(StyleKeyword.None);
             slotNames[i].text = item != null && !hasIcon ? item.displayName : "";   // no icon yet: the name instead
             int count = hotbarCounts != null && i < hotbarCounts.Length ? hotbarCounts[i] : 1;
-            if (slotCounts[i] != null) slotCounts[i].text = item != null && count > 1 ? $"×{count}" : "";
+            bool isAmmo = hotbarAmmo != null && i < hotbarAmmo.Length && hotbarAmmo[i];
+            if (slotCounts[i] != null)
+                slotCounts[i].text = item == null ? "" : isAmmo ? count.ToString() : count > 1 ? $"×{count}" : "";
         }
     }
 

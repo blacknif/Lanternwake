@@ -1,6 +1,6 @@
 // Lanternwake - MainMenuController (UI Toolkit, Panel Renderer). Lives in the MainMenu scene on the object with the Panel Renderer.
 // The "sticker" menu (24 Nov): your name tag with the crew colours, then one-word buttons (Solo / Host / Join / Settings /
-// Quit); Join opens a small ticket for the code. As few words as possible: a wrong code shakes the box instead of a
+// Quit); Join opens a small ticket for the code, Solo / Host open the 3 save-slot cards. As few words as possible: a wrong code shakes the box instead of a
 // sentence, Settings shows dimmed until it exists, and only real problems get a short note ("Disconnected").
 // Panel Renderer calls OnUIReload (versioned) when the UI is built or live-reloaded; all element lookups happen there.
 using System;
@@ -18,11 +18,14 @@ public class MainMenuController : MonoBehaviour
     private PanelRenderer panelRenderer;
     private int uiVersion;
     private TextField nameField, codeField;
-    private VisualElement menu, joinTicket;
+    private VisualElement menu, joinTicket, slotTicket;
     private Button hostButton, joinButton, joinToggle, soloButton, settingsButton, quitButton;
     private Label statusLabel;
     private readonly Button[] swatches = new Button[CrewColours.Count];
     private int crewColour = -1;
+    private readonly VisualElement[] slotCards = new VisualElement[SaveSlots.Count];
+    private Button slotOpener;        // SOLO or HOST, whichever opened the slot cards
+    private float ignoreCardClicksUntil;
 
     private string status = "";
     private bool busy;
@@ -61,6 +64,7 @@ public class MainMenuController : MonoBehaviour
         settingsButton = root.Q<Button>("settings-button");
         quitButton = root.Q<Button>("quit-button");
         statusLabel = root.Q<Label>("status-label");
+        slotTicket = root.Q<VisualElement>("slot-ticket");
 
         root.Q<Label>("version-label").text = $"v{GameInfo.VERSION}";
         if (background != null) root.Q("screen").style.backgroundImage = new StyleBackground(background);
@@ -82,10 +86,11 @@ public class MainMenuController : MonoBehaviour
             if (evt.keyCode == KeyCode.Return || evt.keyCode == KeyCode.KeypadEnter) OnJoin();
         }, TrickleDown.TrickleDown);
 
-        hostButton.clicked += OnHost;
+        hostButton.clicked += () => ToggleSlots(hostButton);
         joinToggle.clicked += ToggleJoinTicket;
         joinButton.clicked += OnJoin;
-        soloButton.clicked += OnSolo;
+        soloButton.clicked += () => ToggleSlots(soloButton);
+        BuildSlotCards();
         settingsButton.SetEnabled(false);   // not in yet: shown dimmed rather than explained
         quitButton.clicked += OnQuit;
 
@@ -129,8 +134,127 @@ public class MainMenuController : MonoBehaviour
         for (int i = 0; i < swatches.Length; i++) swatches[i]?.EnableInClassList("selected", i == crewColour);
     }
 
-    private void OnHost() => _ = Run("Couldn't host", () => RelayConnector.Instance.HostAsync(solo: false));
-    private void OnSolo() => _ = Run("Couldn't start", () => RelayConnector.Instance.HostAsync(solo: true));
+    // ============ Save slots ============
+    // SOLO / HOST open the slot ticket right under themselves; clicking the same button again closes it.
+    private void ToggleSlots(Button opener)
+    {
+        if (busy || slotTicket == null) return;
+        bool open = !(slotTicket.ClassListContains("open") && slotOpener == opener);
+        slotOpener = opener;
+        soloButton.EnableInClassList("selected", open && opener == soloButton);
+        hostButton.EnableInClassList("selected", open && opener == hostButton);
+        slotTicket.RemoveFromClassList("pop");
+        slotTicket.EnableInClassList("open", open);
+        if (!open) return;
+        if (joinTicket.ClassListContains("open")) ToggleJoinTicket();   // one ticket at a time
+        VisualElement list = slotTicket.parent;
+        list.Remove(slotTicket);
+        list.Insert(list.IndexOf(opener) + 1, slotTicket);
+        RefreshSlotCards();
+        slotTicket.schedule.Execute(() => slotTicket.AddToClassList("pop"));
+    }
+
+    private void CloseSlots()
+    {
+        if (slotTicket == null || !slotTicket.ClassListContains("open")) return;
+        slotTicket.RemoveFromClassList("open");
+        slotTicket.RemoveFromClassList("pop");
+        soloButton.RemoveFromClassList("selected");
+        hostButton.RemoveFromClassList("selected");
+    }
+
+    private void BuildSlotCards()
+    {
+        if (slotTicket == null) return;
+        slotTicket.Clear();
+        for (int i = 0; i < SaveSlots.Count; i++)
+        {
+            int slot = i;
+            var card = new VisualElement { name = $"slot-card-{slot}" };
+            card.AddToClassList("slot-card");
+            card.AddManipulator(new Clickable(() => OnCardClicked(slot)));
+            // Right-click a saved card: arm it (it tilts and shows the bin). Right-click again to disarm.
+            card.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (evt.button != 1 || !SaveSlots.Exists(slot)) return;
+                ArmCard(card.ClassListContains("armed") ? -1 : slot);
+                evt.StopPropagation();
+            });
+            slotTicket.Add(card);
+            slotCards[slot] = card;
+        }
+    }
+
+    // A saved voyage: sun + day, gem + Sea Glass. An empty slot: a big +. Each card also gets its (hidden) bin.
+    private void RefreshSlotCards()
+    {
+        for (int slot = 0; slot < SaveSlots.Count; slot++)
+        {
+            VisualElement card = slotCards[slot];
+            if (card == null) continue;
+            card.Clear();
+            card.RemoveFromClassList("armed");
+            WorldSaveData save = SaveSlots.Load(slot);
+            if (save == null)
+            {
+                card.Add(Text("+", "slot-plus"));
+                continue;
+            }
+            var dayRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            dayRow.AddToClassList("slot-row");
+            dayRow.Add(Piece("slot-sun"));
+            dayRow.Add(Text(save.DayNumber.ToString(), "slot-day"));
+            var gemRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            gemRow.AddToClassList("slot-row");
+            VisualElement gem = Piece("hud-gem");
+            gem.Add(Piece("hud-gem-shine"));
+            gemRow.Add(gem);
+            gemRow.Add(Text(save.seaGlass.ToString(), "slot-gems"));
+            card.Add(dayRow);
+            card.Add(gemRow);
+
+            int s = slot;
+            var bin = new Button(() => DeleteSlot(s)) { text = "X", name = $"slot-bin-{slot}" };
+            bin.AddToClassList("slot-bin");
+            card.Add(bin);
+        }
+    }
+
+    private static Label Text(string text, string cls)
+    {
+        var label = new Label(text) { pickingMode = PickingMode.Ignore };
+        label.AddToClassList(cls);
+        return label;
+    }
+
+    private static VisualElement Piece(string cls)
+    {
+        var piece = new VisualElement { pickingMode = PickingMode.Ignore };
+        piece.AddToClassList(cls);
+        return piece;
+    }
+
+    private void ArmCard(int slot)
+    {
+        for (int i = 0; i < slotCards.Length; i++) slotCards[i]?.EnableInClassList("armed", i == slot);
+    }
+
+    private void DeleteSlot(int slot)
+    {
+        SaveSlots.Delete(slot);
+        ignoreCardClicksUntil = Time.unscaledTime + 0.3f;   // the same click must not also start a new voyage there
+        RefreshSlotCards();
+    }
+
+    private void OnCardClicked(int slot)
+    {
+        if (busy || Time.unscaledTime < ignoreCardClicksUntil) return;
+        if (slotCards[slot].ClassListContains("armed")) { ArmCard(-1); return; }   // a click on an armed card disarms it
+        ArmCard(-1);
+        SessionInfo.SaveSlot = slot;
+        bool solo = slotOpener == soloButton;
+        _ = Run(solo ? "Couldn't start" : "Couldn't host", () => RelayConnector.Instance.HostAsync(solo));
+    }
 
     private void OnJoin()
     {
@@ -160,6 +284,7 @@ public class MainMenuController : MonoBehaviour
     private void ToggleJoinTicket()
     {
         bool open = !joinTicket.ClassListContains("open");
+        if (open) CloseSlots();   // one ticket at a time
         joinTicket.EnableInClassList("open", open);
         joinTicket.RemoveFromClassList("pop");
         joinToggle.EnableInClassList("selected", open);
@@ -222,5 +347,6 @@ public class MainMenuController : MonoBehaviour
         hostButton.SetEnabled(!busy); joinButton.SetEnabled(!busy); joinToggle.SetEnabled(!busy); soloButton.SetEnabled(!busy);
         nameField.SetEnabled(!busy); codeField.SetEnabled(!busy);
         foreach (Button swatch in swatches) swatch?.SetEnabled(!busy);
+        foreach (VisualElement card in slotCards) card?.SetEnabled(!busy);
     }
 }

@@ -11,6 +11,7 @@ using UnityEngine;
 [DefaultExecutionOrder(-40)]
 public class KeeperHold : MonoBehaviour
 {
+    private PlayerWeapons weapons;   // found when a weapon is first held
     [Tooltip("Player (KeeperAnimator): the Keeper to pose.")]
     [SerializeField] private KeeperAnimator keeper;
     [Tooltip("Player (PlayerInventory): what this player is holding.")]
@@ -116,6 +117,11 @@ public class KeeperHold : MonoBehaviour
         Vector3 gripPos = head.position + look * carryPosition;
         Quaternion gripRot = look * Quaternion.Euler(carryRotation) * Quaternion.Euler(lastItem.handRotation);
         if (lastItem.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);
+        if (lastItem.weapon != null)
+        {
+            if (weapons == null) weapons = GetComponent<PlayerWeapons>();
+            if (weapons != null) gripRot *= weapons.HandMotion(lastItem);   // crewmates see your swing / kick too
+        }
         Vector3 pole = right.Upper.position + body.rotation * elbowDirection;
         right.Solve(gripPos, gripRot, pole, weight, forearmTwist);
         if (lastItem.handleRadius > 0f) right.Wrap(lastItem.handleRadius, weight);   // round the handle, on its surface

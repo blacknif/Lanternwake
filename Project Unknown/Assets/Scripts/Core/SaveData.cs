@@ -1,0 +1,79 @@
+// Lanternwake - SaveData
+// What one world save holds, as plain fields JsonUtility can write. The host writes it; guests never touch saves.
+// Leaks, water in the boat and health are left out on purpose (Chu, 28 Nov): a loaded game starts dry and healthy,
+// with the boat moored at Driftwood Harbour where the scene puts it.
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+[Serializable]
+public class WorldSaveData
+{
+    public const int CurrentFormat = 1;
+
+    public int format = CurrentFormat;
+    public string savedAtUtc;            // ISO 8601, for the slot card and "newest first"
+    public double day;                   // days since the voyage began; the fraction is the time of day (0.5 = noon)
+    public List<RegionWeatherSave> weather = new List<RegionWeatherSave>();
+    public int seaGlass;
+    public List<string> charts = new List<string>();
+    public List<Vector2> explored = new List<Vector2>();   // CrewMap's reveal points (world X, Z)
+    public int storyStage;               // not used yet (the lighthouses)
+    public List<string> upgrades = new List<string>();     // not used yet (engine / hull / lantern tiers)
+    public bool hasBoatItems;            // false in saves from before items were saved: keep the scene's own items then
+    public List<BoatItemSave> boatItems = new List<BoatItemSave>();
+    public List<PlayerItemsSave> players = new List<PlayerItemsSave>();   // hotbars, by player name
+    public List<SpawnerSave> spawners = new List<SpawnerSave>();         // creatures killed today, per spawn area
+
+    /// <summary>Day 1 is the first day.</summary>
+    public int DayNumber => (int)Math.Floor(day) + 1;
+}
+
+/// <summary>An item lying on the boat, where it lies relative to the boat.</summary>
+[Serializable]
+public class BoatItemSave
+{
+    public string id;
+    public Vector3 position;
+    public Quaternion rotation;
+    public bool lit;
+    public int ammo = -1;     // guns only
+    public int loaded = -1;
+}
+
+/// <summary>One player's hotbar and the heavy item in their arms, kept under their name.</summary>
+[Serializable]
+public class PlayerItemsSave
+{
+    public string name;
+    public List<SlotSave> slots = new List<SlotSave>();
+    public int selected;
+    public string carried = "";
+}
+
+[Serializable]
+public class SlotSave
+{
+    public string id = "";
+    public bool on;
+    public int count;
+    public int ammo = -1;     // guns only (-1 = full, e.g. saves from before guns)
+    public int loaded = -1;
+}
+
+/// <summary>A creature spawn area: which day it last refilled, and how many of its creatures were killed since.</summary>
+[Serializable]
+public class SpawnerSave
+{
+    public string id;
+    public int day;
+    public int killed;
+}
+
+[Serializable]
+public class RegionWeatherSave
+{
+    public string name;
+    public bool relit;
+    public int choice;   // entry in the region's unlit / relit list
+}

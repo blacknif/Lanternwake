@@ -14,6 +14,8 @@ using UnityEngine;
 public class RelayConnector : MonoBehaviour
 {
     public static RelayConnector Instance { get; private set; }
+    /// <summary>The host is about to end the voyage (Leave): last chance to save.</summary>
+    public static event System.Action BeforeLeave;
 
     [SerializeField] private NetworkManager networkManager;
     [SerializeField] private int maxGuests = 3;          // host + 3 friends = 4 players
@@ -85,6 +87,7 @@ public class RelayConnector : MonoBehaviour
     /// Leave the voyage. If you're the host, this ends it for everyone.
     public void Leave()
     {
+        if (networkManager.IsServerStarted) BeforeLeave?.Invoke();   // the host's world save, while the world still exists
         leaving = true;
         if (networkManager.IsServerStarted) networkManager.ServerManager.StopConnection(true);
         if (networkManager.IsClientStarted) networkManager.ClientManager.StopConnection();

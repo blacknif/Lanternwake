@@ -72,6 +72,12 @@ public class CrewPurse : NetworkBehaviour
         return true;
     }
 
+    /// <summary>Host only: the amount from a loaded world save (WorldSave).</summary>
+    public void LoadSave(int amount)
+    {
+        if (IsServerStarted) seaGlass.Value = Mathf.Max(0, amount);
+    }
+
     // Test tool (Play, as the host): right-click the component's header.
     [ContextMenu("Host: +100 Sea Glass (test)")]
     private void AddTestSeaGlass()

@@ -15,6 +15,8 @@
             <ui:VisualElement class="menu-list">
                 <ui:Button name="solo-button" text="SOLO" class="menu-btn menu-btn-main intro intro-3" />
                 <ui:Button name="host-button" text="HOST" class="menu-btn intro intro-4" />
+                <!-- The 3 world-save cards, under SOLO or HOST (whichever opened them); MainMenuController builds them -->
+                <ui:VisualElement name="slot-ticket" class="ticket slot-ticket" />
                 <ui:Button name="join-toggle" text="JOIN" class="menu-btn intro intro-5" />
                 <ui:VisualElement name="join-ticket" class="ticket">
                     <ui:TextField name="code-field" max-length="6" class="code-field" />

@@ -12,6 +12,7 @@ using UnityEngine.Rendering;
 
 public class FirstPersonHands : MonoBehaviour
 {
+    private PlayerWeapons weapons;   // found when a weapon is first held
     [Tooltip("Player (PlayerMovement): your speed, jumps and look.")]
     [SerializeField] private PlayerMovement movement;
     [Tooltip("Player (KeeperAnimator): the Keeper whose arms are copied.")]
@@ -149,6 +150,11 @@ public class FirstPersonHands : MonoBehaviour
         Vector3 gripPos = sway.TransformPoint(item.handPosition);
         Quaternion gripRot = sway.rotation * Quaternion.Euler(item.handRotation);
         if (item.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);   // flick
+        if (item.weapon != null)
+        {
+            if (weapons == null) weapons = GetComponent<PlayerWeapons>();
+            if (weapons != null) gripRot *= weapons.HandMotion(item);   // a swing or a gun's kick
+        }
         PlayerInteractor me = PlayerInteractor.Local;
         if (item.repair == RepairUse.Hammer && me != null && me.HoldTarget is HullLeak)   // hammering a leak shut
             gripRot *= Quaternion.Euler(0f, 0f, -HullLeak.HammerSwing(me.HeldTime));   // about the fingers' line: the head comes forward

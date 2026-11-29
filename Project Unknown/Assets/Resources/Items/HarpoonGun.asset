@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2098a010f66a75e40ba23a1779f0d3b0, type: 3}
+  m_Name: HarpoonGun
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  displayName: Harpoon Gun
+  icon: {fileID: 2800000, guid: 7a17ba58e2f0b4f4ba3464a5119f4f4a, type: 3}
+  seaGlassValue: 0
+  maxStack: 1
+  heavy: 0
+  use: 0
+  repair: 0
+  weapon: {fileID: 11400000, guid: a69750befb7d5824f9482c6b02f170a3, type: 2}
+  worldPrefab: {fileID: 519732398659171280, guid: b6944cbbd33405f4e85859615865fe43, type: 3}
+  heldModel: {fileID: 710107397199646723, guid: 8807f8e8da1ae7c4b9ede486c3fa3893, type: 3}
+  handPosition: {x: 0.2, y: -0.14, z: 0.4}
+  handRotation: {x: 0, y: 0, z: 0}
+  viewScale: 1
+  holdPosition: {x: 0, y: 0, z: 0}
+  holdRotation: {x: 0, y: 0, z: 0}
+  grip: 0.9
+  thumbWrap: 2.2
+  handleRadius: 0.02
+  gripOffset: {x: 0.25, y: 0, z: 0}
+  useSound: {fileID: 0}
+  soundRange: 40
+  lightOffset: {x: 0, y: 0, z: 0}
+  lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+  lightRange: 10
+  lightIntensity: 2.5
+  flameMaterial: {fileID: 0}
+  litMaterial: {fileID: 0}

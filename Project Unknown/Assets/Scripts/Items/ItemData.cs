@@ -30,6 +30,8 @@ public class ItemData : ScriptableObject
     [Tooltip("Fixes leaks in the hull: Hammer (hold E, kept) or Patch (E, used up). Lanternwake → Boat → Add Leaks sets " +
              "it on the Repair Hammer and Repair Patch.")]
     public RepairUse repair;
+    [Tooltip("Makes it a weapon: left mouse fires or swings it (Lanternwake → Combat → Create Harpoon Gun).")]
+    public WeaponData weapon;
 
     [Header("Looks")]
     [Tooltip("The item lying in the world: NetworkObject + NetworkTransform + Rigidbody + collider + WorldItem.")]

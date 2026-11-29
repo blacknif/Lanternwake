@@ -1,0 +1,137 @@
+// Lanternwake - HarpoonFlight
+// How a shot flies (shared by every gun): fast, dropping a little, slowing hard and stopping under water, passing
+// through players (no friendly fire), items, triggers and our own boat (so you can shoot over the rail).
+// Step() is the maths, used by PlayerWeapons' harpoon on a rope. The component is a free-flying shot for guns without
+// a rope (pistols later): every PC flies its own copy from the same start, only the host's copy deals the damage,
+// and it sticks where it lands.
+using UnityEngine;
+
+public class HarpoonFlight : MonoBehaviour
+{
+    /// <summary>What a shot passes through: players and dropped items.</summary>
+    public static int Mask => ~(LayerMask.GetMask("Player") | GameLayers.ItemMask);
+
+    /// <summary>One step of flight. Moves pos/vel on. True when it hit something (hit is filled in); ended = it ran
+    /// out of range or stopped under water without hitting anything.</summary>
+    public static bool Step(WeaponData w, ref Vector3 pos, ref Vector3 vel, ref float flown, ref float underwater,
+                            float dt, out RaycastHit hit, out bool ended)
+    {
+        hit = default;
+        ended = false;
+        Ocean ocean = Ocean.Instance;
+        bool wet = ocean != null && pos.y < ocean.GetHeight(pos);
+        if (wet)
+        {
+            vel *= Mathf.Exp(-4f * dt);   // water is thick: it slows quickly
+            if (underwater > w.underwaterRange || vel.magnitude < 2f) { ended = true; return false; }
+        }
+        else vel.y -= w.projectileGravity * dt;
+
+        Vector3 step = vel * dt;
+        if (Nearest(pos, step, out hit)) { pos = hit.point; return true; }
+        pos += step;
+        flown += step.magnitude;
+        if (wet) underwater += step.magnitude;
+        if (flown > w.range) ended = true;
+        return false;
+    }
+
+    // The nearest thing along this step that isn't our boat.
+    private static bool Nearest(Vector3 from, Vector3 step, out RaycastHit nearest)
+    {
+        nearest = default;
+        float length = step.magnitude;
+        if (length < 0.0001f) return false;
+        float best = float.MaxValue;
+        foreach (RaycastHit h in Physics.RaycastAll(from, step / length, length, Mask, QueryTriggerInteraction.Ignore))
+        {
+            if (h.distance >= best || h.collider.GetComponentInParent<BoatDeck>() != null) continue;
+            best = h.distance;
+            nearest = h;
+        }
+        return best < float.MaxValue;
+    }
+
+    // ============ The free-flying shot (guns without a rope) ============
+    private WeaponData weapon;
+    private Vector3 velocity;
+    private bool authoritative, stuck;
+    private float flown, underwater;
+    private FishNet.Object.NetworkObject shooter;
+
+    private static Mesh rodMesh;
+    private static Material rodMaterial;
+
+    /// <summary>Starts a shot. visible = draw it on this PC; authoritative = this copy deals the damage (host only).</summary>
+    public static void Launch(WeaponData weapon, Vector3 origin, Vector3 direction, bool authoritative, bool visible,
+                              FishNet.Object.NetworkObject shooter)
+    {
+        if (weapon == null || (!authoritative && !visible)) return;
+        var go = new GameObject(authoritative ? "Shot (host)" : "Shot");
+        go.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction));
+        var flight = go.AddComponent<HarpoonFlight>();
+        flight.weapon = weapon;
+        flight.velocity = direction.normalized * weapon.projectileSpeed;
+        flight.authoritative = authoritative;
+        flight.shooter = shooter;
+        if (visible) MakeLook(weapon, go.transform);
+    }
+
+    /// <summary>The shot's look under `parent`: the weapon's Projectile Model, or a plain dark rod with its tip at the pivot.</summary>
+    public static GameObject MakeLook(WeaponData weapon, Transform parent)
+    {
+        if (weapon.projectileModel != null)
+        {
+            GameObject look = Instantiate(weapon.projectileModel, parent, false);
+            foreach (Collider c in look.GetComponentsInChildren<Collider>()) Destroy(c);
+            return look;
+        }
+        if (rodMesh == null)
+        {
+            GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            rodMesh = temp.GetComponent<MeshFilter>().sharedMesh;
+            Destroy(temp);
+            rodMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            rodMaterial.SetColor("_BaseColor", new Color(0.25f, 0.24f, 0.22f));
+        }
+        var rod = new GameObject("Rod");
+        rod.transform.SetParent(parent, false);
+        rod.transform.localPosition = new Vector3(0f, 0f, -0.45f);
+        rod.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        rod.transform.localScale = new Vector3(0.03f, 0.45f, 0.03f);
+        rod.AddComponent<MeshFilter>().sharedMesh = rodMesh;
+        rod.AddComponent<MeshRenderer>().sharedMaterial = rodMaterial;
+        return rod;
+    }
+
+    private void Update()
+    {
+        if (stuck) return;
+        Vector3 pos = transform.position;
+        if (Step(weapon, ref pos, ref velocity, ref flown, ref underwater, Time.deltaTime, out RaycastHit hit, out bool ended))
+        {
+            Stick(hit);
+            return;
+        }
+        if (ended) { Destroy(gameObject); return; }
+        transform.position = pos;
+        if (velocity.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(velocity);
+    }
+
+    private void Stick(RaycastHit hit)
+    {
+        stuck = true;
+        transform.position = hit.point;
+        transform.SetParent(hit.collider.transform, true);   // rides along with what it hit
+        if (authoritative)
+        {
+            IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
+            if (target != null)
+                target.TakeHit(new HitInfo { damage = weapon.damage, kind = weapon.killType, point = hit.point,
+                                             direction = velocity.normalized, attacker = shooter });
+            Debug.Log($"[Weapons] {weapon.name} hit {hit.collider.name}{(target != null ? " (damaged)" : "")}.");
+        }
+        if (weapon.hitSound != null) AudioSource.PlayClipAtPoint(weapon.hitSound, hit.point);
+        Destroy(gameObject, weapon.stickSeconds);
+    }
+}

@@ -51,14 +51,14 @@
     rotate: 1deg;
 }
 /* The name is clearly something you can type into: a faint underline always; on hover a white box, an amber underline,
-   the text cursor, and the whole tag lifts a little; while typing the underline turns coral. */
+   and the whole tag lifts a little; while typing the underline turns coral. */
 .name-tag { transition-property: translate; transition-duration: 0.12s; }
 .name-tag:hover { translate: 0 -3px; }
-.name-field { margin: 0; padding: 0; width: 240px; cursor: text; }
+.name-field { margin: 0; padding: 0; width: 240px; }
 .name-field .unity-base-text-field__input {
     margin: 0; padding: 2px 12px; height: 46px;
     background-color: rgba(0, 0, 0, 0); border-width: 0 0 3px 0; border-color: rgba(15, 27, 38, 0.22); border-radius: 10px;
-    font-size: 30px; color: #0F1B26; cursor: text;
+    font-size: 30px; color: #0F1B26;
     -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
     --unity-cursor-color: #E0503F; --unity-selection-color: rgba(245, 166, 35, 0.45);
     transition-property: background-color, border-color; transition-duration: 0.12s;
@@ -128,6 +128,48 @@
 .ticket-button:hover { background-color: #FFBE4D; border-color: #0F1B26; translate: 0 -2px; }
 .ticket-button:active { translate: 0 3px; border-bottom-width: 4px; }
 .ticket-button:disabled { opacity: 0.45; }
+
+/* Save slots: SOLO / HOST open a ticket with 3 white cards. A saved voyage shows a sun + its day and a gem + the
+   crew's Sea Glass; an empty slot is a big +. Right-click a saved card: it tilts and a coral bin pops on its corner. */
+.slot-ticket { padding: 12px 4px 12px 12px; }
+.slot-card {
+    width: 136px; height: 116px; margin: 0 8px 0 0; padding: 0;
+    align-items: center; justify-content: center;
+    background-color: #FFFFFF; border-width: 3px; border-bottom-width: 7px; border-color: #0F1B26; border-radius: 14px;
+    transition-property: translate, background-color, rotate; transition-duration: 0.12s;
+}
+.slot-card:hover { background-color: #F5A623; translate: 0 -3px; }
+.slot-card:active { translate: 0 3px; border-bottom-width: 4px; }
+.slot-card:disabled { opacity: 0.45; }
+.slot-card.armed { rotate: -3deg; background-color: #F4EFE4; }
+.slot-row { flex-direction: row; align-items: center; }
+.slot-sun {
+    width: 22px; height: 22px; margin: 0 8px 0 0; border-radius: 11px;
+    background-color: #F5A623; border-width: 3px; border-color: #0F1B26;
+}
+.slot-card:hover .slot-sun { background-color: #FFFFFF; }
+.slot-day {
+    margin: 0; padding: 0; font-size: 46px; color: #0F1B26;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Black.ttf?fileID=12800000&guid=d476a2f3a9afa2646a825d0fdfd88c51&type=3");
+}
+.slot-gems {
+    margin: 0 0 0 10px; padding: 0; font-size: 24px; color: #0F1B26;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Bold.ttf?fileID=12800000&guid=5d89e1ea64d6f894ebd5fa9e737d11f3&type=3");
+}
+.slot-plus {
+    margin: 0; padding: 0; font-size: 64px; color: #0F1B26;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Black.ttf?fileID=12800000&guid=d476a2f3a9afa2646a825d0fdfd88c51&type=3");
+}
+.slot-bin {
+    display: none; position: absolute; right: -12px; top: -12px;
+    width: 40px; height: 40px; min-width: 40px; margin: 0; padding: 0; border-radius: 20px;
+    background-color: #E0503F; border-width: 3px; border-bottom-width: 6px; border-color: #0F1B26;
+    font-size: 22px; color: #F4EFE4; -unity-text-align: middle-center;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Black.ttf?fileID=12800000&guid=d476a2f3a9afa2646a825d0fdfd88c51&type=3");
+    transition-property: translate; transition-duration: 0.1s;
+}
+.slot-bin:hover { background-color: #F06A5A; border-color: #0F1B26; translate: 0 -2px; }
+.slot-card.armed .slot-bin { display: flex; }
 
 /* A short note when something needs saying ("Disconnected"): a slate sticker under the buttons */
 .status {

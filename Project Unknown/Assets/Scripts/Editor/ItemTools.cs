@@ -132,6 +132,343 @@ public static class ItemTools
         return asset;
     }
 
+    // ==================================================================== week 7: weapons
+
+    private const string WeaponFolder = "Assets/Data/Weapons";
+    private const string PlayerPrefabPath = "Assets/Prefabs/Base Player.prefab";
+
+    // The Harpoon Gun (item + weapon), the Repair Hammer's swing, and PlayerWeapons on the player. Safe to run again:
+    // weapon numbers and hold values you've tuned are kept.
+    [MenuItem("Lanternwake/Combat/Create Harpoon Gun")]
+    internal static void CreateHarpoonGun()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(WeaponFolder)) { Directory.CreateDirectory(WeaponFolder); AssetDatabase.Refresh(); }
+
+        WeaponData harpoon = WeaponAsset("HarpoonGun_Weapon", w =>
+        {
+            w.killType = KillType.Harpoon; w.damage = 1f; w.shotInterval = 1.2f;
+            w.magazineSize = 1; w.reloadSeconds = 1.2f; w.maxAmmo = 6;
+            w.projectileSpeed = 40f; w.projectileGravity = 3f; w.range = 80f; w.underwaterRange = 6f; w.stickSeconds = 10f;
+            w.projectileModel = MakeHarpoonBoltPlaceholder();
+        });
+        if (!harpoon.tethered)   // 30 Nov (Chu): one harpoon on a 25 m rope instead of 6 free shots
+        {
+            harpoon.tethered = true; harpoon.ropeLength = 25f; harpoon.reelSpeed = 5f; harpoon.returnSpeed = 35f;
+            harpoon.shotInterval = 0.4f;
+            EditorUtility.SetDirty(harpoon);
+        }
+        WeaponData hammerSwing = WeaponAsset("RepairHammer_Weapon", w =>
+        {
+            w.killType = KillType.Melee; w.damage = 1f; w.shotInterval = 0.6f;
+            w.magazineSize = 0; w.maxAmmo = 0; w.meleeRange = 1.8f; w.meleeRadius = 0.35f;
+        });
+
+        ItemData gun = CreateItem(MakeHarpoonGunPlaceholder(), "HarpoonGun", heavy: false, displayName: "Harpoon Gun", value: 0);
+        ApplyHoldPreset(gun, hand: new Vector3(0.2f, -0.14f, 0.4f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
+        if (gun.weapon == null) { gun.weapon = harpoon; gun.thumbWrap = 2.2f; gun.handleRadius = 0.02f; EditorUtility.SetDirty(gun); }
+
+        ItemData hammer = AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/RepairHammer.asset");
+        if (hammer != null && hammer.weapon == null) { hammer.weapon = hammerSwing; EditorUtility.SetDirty(hammer); }
+
+        MakeIcon(gun);
+        AddWeaponsToPlayer();
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Harpoon Gun ready (Assets/Prefabs/Items/HarpoonGun, weapons in Assets/Data/Weapons). " +
+                  "Drag a HarpoonGun onto the boat's deck, then Lanternwake → Combat → Add Supply Chest At Scene View.");
+    }
+
+    // Made with these numbers the first time only, so your tuning stays.
+    private static WeaponData WeaponAsset(string name, System.Action<WeaponData> firstTime)
+    {
+        string path = $"{WeaponFolder}/{name}.asset";
+        var w = AssetDatabase.LoadAssetAtPath<WeaponData>(path);
+        if (w != null) return w;
+        w = ScriptableObject.CreateInstance<WeaponData>();
+        firstTime(w);
+        AssetDatabase.CreateAsset(w, path);
+        return w;
+    }
+
+    private static void AddWeaponsToPlayer()
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath) == null)
+        {
+            Debug.LogWarning($"[ItemTools] {PlayerPrefabPath} not found: add Player Weapons to the player prefab by hand.");
+            return;
+        }
+        GameObject player = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+        if (player.GetComponent<PlayerWeapons>() == null)
+        {
+            player.AddComponent<PlayerWeapons>();
+            PrefabUtility.SaveAsPrefabAsset(player, PlayerPrefabPath);
+            Debug.Log("[ItemTools] Added Player Weapons to Base Player.");
+        }
+        PrefabUtility.UnloadPrefabContents(player);
+    }
+
+    // A harpoon gun from Unity shapes: a wooden grip along Y at the pivot (the fist holds it there), an iron barrel
+    // along +Z above it with a harpoon tip showing, and a short stock behind. About 0.8 m long.
+    private static GameObject MakeHarpoonGunPlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        Material brass = PlaceholderMaterial("Harpoon_Brass_Mat", new Color32(0xC0, 0x8A, 0x2E, 0xFF));
+        var gun = new GameObject("HarpoonGun_Placeholder");
+        AddShape(gun, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0f), new Vector3(0.04f, 0.06f, 0.04f), wood);                         // grip
+        AddShape(gun, PrimitiveType.Cylinder, new Vector3(0f, 0.08f, 0.18f), new Vector3(0.055f, 0.3f, 0.055f), iron, new Vector3(90f, 0f, 0f));   // barrel
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.08f, 0.51f), new Vector3(0.03f, 0.03f, 0.06f), brass);                       // harpoon tip
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.065f, -0.15f), new Vector3(0.06f, 0.09f, 0.22f), wood);                      // stock
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(gun, $"{PlaceholderFolder}/HarpoonGun_Placeholder.prefab");
+        Object.DestroyImmediate(gun);
+        return asset;
+    }
+
+    // What flies: a 0.9 m iron shaft with a brass tip, pointing along +Z, its tip at the pivot.
+    private static GameObject MakeHarpoonBoltPlaceholder()
+    {
+        EnsureFolders();
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        Material brass = PlaceholderMaterial("Harpoon_Brass_Mat", new Color32(0xC0, 0x8A, 0x2E, 0xFF));
+        var bolt = new GameObject("HarpoonBolt_Placeholder");
+        AddShape(bolt, PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.45f), new Vector3(0.025f, 0.45f, 0.025f), iron, new Vector3(90f, 0f, 0f));
+        AddShape(bolt, PrimitiveType.Cube, new Vector3(0f, 0f, -0.03f), new Vector3(0.04f, 0.04f, 0.08f), brass);
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(bolt, $"{PlaceholderFolder}/HarpoonBolt_Placeholder.prefab");
+        Object.DestroyImmediate(bolt);
+        return asset;
+    }
+
+    // The boat's ammo box, where the middle of the Scene view looks (point it at the deck), part of the boat.
+    [MenuItem("Lanternwake/Combat/Add Supply Chest At Scene View")]
+    private static void AddSupplyChest()
+    {
+        SceneView sceneView = SceneView.lastActiveSceneView;
+        if (sceneView == null) { EditorUtility.DisplayDialog("Supply Chest", "Open a Scene view first.", "OK"); return; }
+        // The nearest boat collider under the middle of the view. Triggers (the weather-area boxes cover the whole
+        // harbour) and anything that isn't the boat are looked through.
+        Physics.SyncTransforms();
+        Ray ray = sceneView.camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        BoatDeck deck = null;
+        Vector3 at = Vector3.zero;
+        float nearest = float.MaxValue;
+        foreach (RaycastHit h in Physics.RaycastAll(ray, 1000f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            BoatDeck d = h.collider.GetComponentInParent<BoatDeck>();
+            if (d == null || h.distance >= nearest) continue;
+            nearest = h.distance;
+            deck = d;
+            at = h.point;
+        }
+        // Fallback: an object on the boat selected in the Hierarchy (e.g. one of the Items): the chest goes there.
+        if (deck == null && Selection.activeTransform != null && Selection.activeTransform.GetComponentInParent<BoatDeck>() != null)
+        {
+            deck = Selection.activeTransform.GetComponentInParent<BoatDeck>();
+            at = Selection.activeTransform.position;
+        }
+        if (deck == null)
+        {
+            EditorUtility.DisplayDialog("Supply Chest", "Point the middle of the Scene view at the boat's deck (or select something " +
+                                        "lying on the deck in the Hierarchy), then try again.", "OK");
+            return;
+        }
+        RaycastHit hit = default;
+        hit.point = at;
+
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material teal = PlaceholderMaterial("Chest_Teal_Mat", new Color32(0x4F, 0xC1, 0xB6, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        var chest = new GameObject("SupplyChest");
+        Undo.RegisterCreatedObjectUndo(chest, "Add Supply Chest");
+        AddShape(chest, PrimitiveType.Cube, new Vector3(0f, 0.22f, 0f), new Vector3(0.8f, 0.44f, 0.5f), wood);     // box
+        AddShape(chest, PrimitiveType.Cube, new Vector3(0f, 0.47f, 0f), new Vector3(0.84f, 0.08f, 0.54f), teal);   // lid
+        AddShape(chest, PrimitiveType.Cube, new Vector3(0f, 0.3f, 0.26f), new Vector3(0.1f, 0.12f, 0.03f), iron);  // latch
+        var box = chest.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.255f, 0f);
+        box.size = new Vector3(0.84f, 0.51f, 0.54f);
+        chest.AddComponent<SupplyChest>();
+
+        Vector3 facing = Vector3.ProjectOnPlane(-sceneView.camera.transform.forward, deck.transform.up);
+        chest.transform.SetParent(deck.transform, true);
+        chest.transform.SetPositionAndRotation(hit.point,
+            Quaternion.LookRotation(facing.sqrMagnitude > 0.001f ? facing : deck.transform.forward, deck.transform.up));   // latch towards you
+        Selection.activeGameObject = chest;
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(chest.scene);
+        Debug.Log($"[ItemTools] Supply Chest added on {deck.name}. Move or turn it as you like, then save the scene.", chest);
+    }
+
+    // A teal practice "eel" to hit (week 7 step 2b): 2 m long, lying flat where the middle of the Scene view looks
+    // (on the sea, at the surface). 3 hits, comes back 8 s after dying, drops a Pearl Clam.
+    [MenuItem("Lanternwake/Combat/Add Test Creature At Scene View")]
+    private static void AddTestCreature()
+    {
+        SceneView sceneView = SceneView.lastActiveSceneView;
+        if (sceneView == null) { EditorUtility.DisplayDialog("Test Creature", "Open a Scene view first.", "OK"); return; }
+        Physics.SyncTransforms();
+        Ray ray = sceneView.camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        Ocean ocean = Object.FindAnyObjectByType<Ocean>();
+        float sea = ocean != null ? ocean.SeaLevel : 0f;
+        Vector3 at;
+        if (Physics.Raycast(ray, out RaycastHit hit, 1000f, ~0, QueryTriggerInteraction.Ignore) && hit.point.y > sea) at = hit.point + Vector3.up * 0.35f;
+        else if (new Plane(Vector3.up, new Vector3(0f, sea, 0f)).Raycast(ray, out float d) && d < 1000f) at = ray.GetPoint(d);
+        else { EditorUtility.DisplayDialog("Test Creature", "Point the middle of the Scene view at the sea or the ground.", "OK"); return; }
+
+        EnsureFolders();
+        Material teal = PlaceholderMaterial("Creature_Teal_Mat", new Color32(0x4F, 0xC1, 0xB6, 0xFF));
+        Material eye = PlaceholderMaterial("Creature_Eye_Mat", new Color32(0x0F, 0x1B, 0x26, 0xFF));
+        var root = new GameObject("TestCreature");
+        Undo.RegisterCreatedObjectUndo(root, "Add Test Creature");
+        AddShape(root, PrimitiveType.Capsule, Vector3.zero, new Vector3(0.6f, 1f, 0.6f), teal, new Vector3(90f, 0f, 0f));   // body along Z
+        AddShape(root, PrimitiveType.Sphere, new Vector3(0.18f, 0.12f, 0.8f), Vector3.one * 0.12f, eye);
+        AddShape(root, PrimitiveType.Sphere, new Vector3(-0.18f, 0.12f, 0.8f), Vector3.one * 0.12f, eye);
+        var capsule = root.AddComponent<CapsuleCollider>();
+        capsule.direction = 2;
+        capsule.radius = 0.3f;
+        capsule.height = 2f;
+        var body = root.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        root.AddComponent<NetworkObject>();
+        var netTransform = root.AddComponent<NetworkTransform>();
+        SetField(netTransform, "_clientAuthoritative", false);   // the host moves creatures
+        var creature = root.AddComponent<Creature>();
+        creature.SetUpForTesting(3f, 8f, AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/PearlClam.asset"));
+
+        Vector3 facing = Vector3.ProjectOnPlane(sceneView.camera.transform.forward, Vector3.up);
+        root.transform.SetPositionAndRotation(at, Quaternion.LookRotation(facing.sqrMagnitude > 0.001f ? -facing : Vector3.forward));
+        Selection.activeGameObject = root;
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
+        Debug.Log("[ItemTools] Test Creature added (3 hits, back 8 s after dying, drops a Pearl Clam). Save the scene.", root);
+    }
+
+    // ==================================================================== week 7: eel and crab (placeholders)
+
+    private const string CreatureFolder = "Assets/Prefabs/Creatures";
+
+    // Placeholder Eel and Crab prefabs (networked creatures) until the Tripo models are in. Safe to run again:
+    // the prefabs are rebuilt, keeping FishNet's path hash.
+    [MenuItem("Lanternwake/Combat/Create Eel And Crab")]
+    internal static void CreateEelAndCrab()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(CreatureFolder)) { Directory.CreateDirectory(CreatureFolder); AssetDatabase.Refresh(); }
+        Material green = PlaceholderMaterial("Eel_Green_Mat", new Color32(0x2E, 0x5A, 0x4A, 0xFF));
+        Material orange = PlaceholderMaterial("Crab_Orange_Mat", new Color32(0xD9, 0x64, 0x3A, 0xFF));
+        Material eye = PlaceholderMaterial("Creature_Eye_Mat", new Color32(0x0F, 0x1B, 0x26, 0xFF));
+
+        // Eel: six body pieces along +Z (head first), 2.4 m long, swaying side to side (EelBrain).
+        var eel = new GameObject("Eel");
+        float[] z = { 1.0f, 0.6f, 0.2f, -0.2f, -0.6f, -1.0f };
+        for (int i = 0; i < z.Length; i++)
+        {
+            float w = Mathf.Lerp(0.42f, 0.18f, i / (z.Length - 1f));
+            var seg = new GameObject($"Segment{i}");
+            seg.transform.SetParent(eel.transform, false);
+            seg.transform.localPosition = new Vector3(0f, 0f, z[i]);
+            AddShape(seg, PrimitiveType.Sphere, Vector3.zero, new Vector3(w, w * 0.8f, 0.55f), green);
+            if (i == 0)
+            {
+                AddShape(seg, PrimitiveType.Sphere, new Vector3(0.13f, 0.1f, 0.12f), Vector3.one * 0.08f, eye);
+                AddShape(seg, PrimitiveType.Sphere, new Vector3(-0.13f, 0.1f, 0.12f), Vector3.one * 0.08f, eye);
+            }
+        }
+        var eelShape = eel.AddComponent<CapsuleCollider>();
+        eelShape.direction = 2; eelShape.radius = 0.22f; eelShape.height = 2.4f;
+        SaveCreature(eel, 3f, "GlassFloat", typeof(EelBrain));
+
+        // Crab: a flat orange shell on six legs, two claws in front (+Z), 0.9 m across.
+        var crab = new GameObject("Crab");
+        AddShape(crab, PrimitiveType.Sphere, new Vector3(0f, 0.25f, 0f), new Vector3(0.7f, 0.3f, 0.55f), orange);
+        AddShape(crab, PrimitiveType.Sphere, new Vector3(0.12f, 0.42f, 0.22f), Vector3.one * 0.07f, eye);
+        AddShape(crab, PrimitiveType.Sphere, new Vector3(-0.12f, 0.42f, 0.22f), Vector3.one * 0.07f, eye);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var claw = new GameObject(side < 0 ? "ClawL" : "ClawR");
+            claw.transform.SetParent(crab.transform, false);
+            claw.transform.localPosition = new Vector3(0.3f * side, 0.25f, 0.3f);
+            AddShape(claw, PrimitiveType.Sphere, new Vector3(0.1f * side, 0f, 0.12f), new Vector3(0.22f, 0.14f, 0.28f), orange);
+            for (int i = 0; i < 3; i++)
+            {
+                var leg = new GameObject($"Leg{(side < 0 ? 0 : 3) + i}");
+                leg.transform.SetParent(crab.transform, false);
+                leg.transform.localPosition = new Vector3(0.36f * side, 0.12f, -0.15f + i * 0.15f);
+                AddShape(leg, PrimitiveType.Cube, Vector3.zero, new Vector3(0.4f, 0.04f, 0.04f), orange, new Vector3(0f, 0f, -25f * side));
+            }
+        }
+        var crabShape = crab.AddComponent<BoxCollider>();
+        crabShape.center = new Vector3(0f, 0.25f, 0.05f);
+        crabShape.size = new Vector3(0.95f, 0.4f, 0.75f);
+        SaveCreature(crab, 2f, "PearlClam", typeof(CrabBrain));
+
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[ItemTools] Eel and Crab placeholders ready in {CreatureFolder}. " +
+                  "Next: Lanternwake → Combat → Add Eel Spawner / Add Crab Spawner At Scene View.");
+    }
+
+    // Networking, physics and the creature parts around a placeholder body, saved as a prefab.
+    private static void SaveCreature(GameObject root, float health, string dropItem, System.Type brain)
+    {
+        var body = root.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        string path = $"{CreatureFolder}/{root.name}.prefab";
+        var previous = AssetDatabase.LoadAssetAtPath<NetworkObject>(path);
+        var nob = root.AddComponent<NetworkObject>();
+        if (previous != null && previous.AssetPathHash != 0) nob.SetAssetPathHash(previous.AssetPathHash);
+        var netTransform = root.AddComponent<NetworkTransform>();
+        SetField(netTransform, "_clientAuthoritative", false);   // the host moves creatures
+        var creature = root.AddComponent<Creature>();
+        creature.SetUpForTesting(health, 0f, AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/{dropItem}.asset"));
+        root.AddComponent(brain);
+        PrefabUtility.SaveAsPrefabAsset(root, path);
+        Object.DestroyImmediate(root);
+    }
+
+    [MenuItem("Lanternwake/Combat/Add Eel Spawner At Scene View")]
+    private static void AddEelSpawner() => AddSpawner("Eel", CreatureSpawner.Ground.Water, 3, new Vector3(300f, 20f, 300f));
+
+    [MenuItem("Lanternwake/Combat/Add Crab Spawner At Scene View")]
+    private static void AddCrabSpawner() => AddSpawner("Crab", CreatureSpawner.Ground.Beach, 4, new Vector3(140f, 30f, 140f));
+
+    // A spawn area where the middle of the Scene view looks (open sea for eels, the middle of an island for crabs).
+    private static void AddSpawner(string kind, CreatureSpawner.Ground ground, int count, Vector3 size)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<NetworkObject>($"{CreatureFolder}/{kind}.prefab");
+        if (prefab == null) { EditorUtility.DisplayDialog("Spawner", "Run Lanternwake → Combat → Create Eel And Crab first.", "OK"); return; }
+        SceneView sceneView = SceneView.lastActiveSceneView;
+        if (sceneView == null) { EditorUtility.DisplayDialog("Spawner", "Open a Scene view first.", "OK"); return; }
+        Physics.SyncTransforms();
+        Ray ray = sceneView.camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        Ocean ocean = Object.FindAnyObjectByType<Ocean>();
+        float sea = ocean != null ? ocean.SeaLevel : 0f;
+        Vector3 at;
+        if (Physics.Raycast(ray, out RaycastHit hit, 3000f, ~0, QueryTriggerInteraction.Ignore) && hit.point.y > sea) at = hit.point;
+        else if (new Plane(Vector3.up, new Vector3(0f, sea, 0f)).Raycast(ray, out float d) && d < 3000f) at = ray.GetPoint(d);
+        else { EditorUtility.DisplayDialog("Spawner", "Point the middle of the Scene view at the sea or an island.", "OK"); return; }
+        at.y = sea;
+
+        int n = 1;
+        foreach (CreatureSpawner existing in Object.FindObjectsByType<CreatureSpawner>(FindObjectsSortMode.None))
+            if (existing.name.StartsWith($"{kind}Spawner")) n++;
+        var go = new GameObject($"{kind}Spawner_{n}");   // the name is its save id: keep it unique
+        Undo.RegisterCreatedObjectUndo(go, $"Add {kind} Spawner");
+        go.transform.position = at;
+        var spawner = go.AddComponent<CreatureSpawner>();
+        SetField(spawner, "prefab", prefab);
+        SetField(spawner, "ground", (int)ground);
+        SetField(spawner, "count", count);
+        SetField(spawner, "size", size);
+        Selection.activeGameObject = go;
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(go.scene);
+        Debug.Log($"[ItemTools] {go.name} added ({count} {kind}s, box {size.x:F0} x {size.z:F0} m; resize Size on it). Save the scene.", go);
+    }
+
+    private static void AddShape(GameObject parent, PrimitiveType type, Vector3 position, Vector3 scale, Material mat, Vector3 euler)
+    {
+        AddShape(parent, type, position, scale, mat);
+        parent.transform.GetChild(parent.transform.childCount - 1).localRotation = Quaternion.Euler(euler);
+    }
+
     // Every "Use = Light" item (the lantern) gets a glowing copy of its model's material, swapped in while it's lit
     // (ItemGlow). Emission map = its own colour texture, so bright parts (the glass) glow and the dark frame stays dark.
     // Made once next to the original as <Material>_Lit; tune its Emission colour/intensity there. Safe to run again.
@@ -449,6 +786,10 @@ public static class ItemTools
         SerializedProperty p = so.FindProperty(field);
         if (p == null) { Debug.LogWarning($"[ItemTools] {target.GetType().Name} has no field '{field}'."); return; }
         if (value is bool b) p.boolValue = b;
+        else if (value is int i && p.propertyType == SerializedPropertyType.Enum) p.enumValueIndex = i;
+        else if (value is int n) p.intValue = n;
+        else if (value is float f) p.floatValue = f;
+        else if (value is Vector3 v) p.vector3Value = v;
         else if (value is Object o) p.objectReferenceValue = o;
         so.ApplyModifiedPropertiesWithoutUndo();
     }

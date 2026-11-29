@@ -13,6 +13,8 @@ public static class IslandDecorator
     private const string PrefabFolder = "Assets/Prefabs/Props";
     private const string TreeFolder = "Assets/Prefabs/Props/Trees";
     private const string PalmTreePath = TreeFolder + "/PalmTree_Tree.prefab";
+    private const string BushTreePath = TreeFolder + "/Bush_Tree.prefab";
+    private const string OldBushPath = ModelFolder + "/Bush.fbx";   // bushes were the bare model before 29 Nov
     private const string ContainerName = "Decoration";
     private const float ClearRadius = 12f;     // around the dock, the shop and each spawn point
     private const float PathHalfWidth = 3f;    // the walk from the dock to the shop
@@ -59,7 +61,7 @@ public static class IslandDecorator
         foreach (Rule rule in Rules())
         {
             GameObject prefab = rule.name == "PalmTree" ? PalmTreePrefab()
-                              : rule.name == "Bush" ? AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelFolder}/Bush.fbx")
+                              : rule.name == "Bush" ? BushTreePrefab()
                               : AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{rule.name}.prefab");
             if (prefab == null) { EditorUtility.DisplayDialog("Island Maker", $"Can't find the {rule.name} prop.", "OK"); return; }
             prefabs[rule.name] = prefab;
@@ -133,17 +135,32 @@ public static class IslandDecorator
         Debug.Log($"[IslandMaker] Decorated '{terrain.name}' (seed {seed}, density {density:0.##}): {report}— save the scene.", terrain);
     }
 
-    /// <summary>Removes our palms and bushes from the terrain and deletes its Decoration object.</summary>
+    /// <summary>Removes our palms and bushes (and their tree types) from the terrain and deletes its Decoration object.</summary>
     public static void Clear(Terrain terrain, bool log = true)
     {
         TerrainData data = terrain.terrainData;
         Undo.RegisterCompleteObjectUndo(data, "Clear island decoration");
-        var ours = new HashSet<int>();
+        // Keep everyone else's trees, renumbered to the tree types that are left (an unused old type would still warn).
         TreePrototype[] protos = data.treePrototypes;
+        var keptProtos = new List<TreePrototype>();
+        var newIndex = new int[protos.Length];
         for (int i = 0; i < protos.Length; i++)
-            if (protos[i].prefab != null && IsOurs(protos[i].prefab)) ours.Add(i);
+        {
+            bool ours = protos[i].prefab != null && IsOurs(protos[i].prefab);
+            newIndex[i] = ours ? -1 : keptProtos.Count;
+            if (!ours) keptProtos.Add(protos[i]);
+        }
         var kept = new List<TreeInstance>();
-        foreach (TreeInstance t in data.treeInstances) if (!ours.Contains(t.prototypeIndex)) kept.Add(t);
+        foreach (TreeInstance t in data.treeInstances)
+        {
+            if (t.prototypeIndex < 0 || t.prototypeIndex >= newIndex.Length || newIndex[t.prototypeIndex] < 0) continue;
+            TreeInstance moved = t;
+            moved.prototypeIndex = newIndex[t.prototypeIndex];
+            kept.Add(moved);
+        }
+        data.SetTreeInstances(new TreeInstance[0], false);
+        data.treePrototypes = keptProtos.ToArray();
+        data.RefreshPrototypes();
         data.SetTreeInstances(kept.ToArray(), false);
         EditorUtility.SetDirty(data);
 
@@ -181,15 +198,51 @@ public static class IslandDecorator
     private static bool IsOurs(GameObject prefab)
     {
         string path = AssetDatabase.GetAssetPath(prefab);
-        return path == PalmTreePath || path == $"{ModelFolder}/Bush.fbx";
+        return path == PalmTreePath || path == BushTreePath || path == OldBushPath;
+    }
+
+    // Terrain trees without an LOD Group must use Unity's old Nature shaders (else a warning every load). With a
+    // one-level LOD Group they draw with our own URP materials, no warning; they just vanish when tiny on screen.
+    private static void AddLodGroup(GameObject root)
+    {
+        LODGroup group = root.GetComponent<LODGroup>();
+        if (group == null) group = root.AddComponent<LODGroup>();
+        group.SetLODs(new[] { new LOD(0.01f, root.GetComponentsInChildren<Renderer>()) });
+        group.RecalculateBounds();
+    }
+
+    // An existing tree prefab made before LOD Groups were added gets one now.
+    private static GameObject WithLodGroup(string path)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (prefab == null || prefab.GetComponent<LODGroup>() != null) return prefab;
+        GameObject contents = PrefabUtility.LoadPrefabContents(path);
+        AddLodGroup(contents);
+        PrefabUtility.SaveAsPrefabAsset(contents, path);
+        PrefabUtility.UnloadPrefabContents(contents);
+        return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+    }
+
+    // The bush as a terrain tree: the model plus an LOD Group, no collider (you walk through bushes).
+    private static GameObject BushTreePrefab()
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(BushTreePath) != null) return WithLodGroup(BushTreePath);
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(OldBushPath);
+        if (model == null) return null;
+        if (!AssetDatabase.IsValidFolder(TreeFolder)) AssetDatabase.CreateFolder(PrefabFolder, "Trees");
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
+        go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        AddLodGroup(go);
+        PrefabUtility.SaveAsPrefabAsset(go, BushTreePath);
+        Object.DestroyImmediate(go);
+        return AssetDatabase.LoadAssetAtPath<GameObject>(BushTreePath);
     }
 
     // The palm as a terrain tree needs its collider on the root: one upright capsule round the bottom of the trunk
     // (the fronds stay walk-under). Made once from the model, in Assets/Prefabs/Props/Trees.
     private static GameObject PalmTreePrefab()
     {
-        var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PalmTreePath);
-        if (existing != null) return existing;
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(PalmTreePath) != null) return WithLodGroup(PalmTreePath);
         var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelFolder}/PalmTree.fbx");
         if (model == null) return null;
         if (!AssetDatabase.IsValidFolder(TreeFolder)) AssetDatabase.CreateFolder(PrefabFolder, "Trees");
@@ -216,6 +269,7 @@ public static class IslandDecorator
         capsule.radius = 0.35f;
         capsule.height = 3.5f;
         capsule.center = new Vector3(trunk.x, 1.75f, trunk.z);
+        AddLodGroup(go);
         PrefabUtility.SaveAsPrefabAsset(go, PalmTreePath);
         Object.DestroyImmediate(go);
         Debug.Log($"[IslandMaker] Made {PalmTreePath}: palm {top:F1} m tall, trunk collider at ({trunk.x:F2}, {trunk.z:F2}).");

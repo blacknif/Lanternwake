@@ -22,6 +22,13 @@ public class PlayerIdentity : NetworkBehaviour
     // Host only: every player currently in the game, to see which colours are taken.
     private static readonly List<PlayerIdentity> PlayersOnServer = new List<PlayerIdentity>();
 
+    /// <summary>Host: every player in the game right now.</summary>
+    public static IReadOnlyList<PlayerIdentity> OnServer => PlayersOnServer;
+    /// <summary>Host: a player's name has arrived from their PC (WorldSave gives them back their saved hotbar).</summary>
+    public static event System.Action<PlayerIdentity> NameArrived;
+    /// <summary>Host: a player is leaving (WorldSave keeps their hotbar for when they come back).</summary>
+    public static event System.Action<PlayerIdentity> Leaving;
+
     public string PlayerName => playerName.Value;
     public int CrewColour => CrewColours.Clamp(crewColour.Value);
 
@@ -41,6 +48,7 @@ public class PlayerIdentity : NetworkBehaviour
     public override void OnStopServer()
     {
         base.OnStopServer();
+        Leaving?.Invoke(this);
         PlayersOnServer.Remove(this);   // their colour is free again
     }
 
@@ -60,6 +68,7 @@ public class PlayerIdentity : NetworkBehaviour
         if (clean.Length > MaxNameLength) clean = clean.Substring(0, MaxNameLength);
         playerName.Value = clean;
         crewColour.Value = PickColour(wantedColour);
+        NameArrived?.Invoke(this);
     }
 
     // Your pick if it's free; otherwise the next free colour after it. With no pick (-1) it starts at Default, so

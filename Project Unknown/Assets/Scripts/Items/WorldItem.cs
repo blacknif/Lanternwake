@@ -42,6 +42,21 @@ public class WorldItem : NetworkBehaviour, IInteractable
 
     public ItemData Data => data;
     public bool Lit => lit.Value;
+    /// <summary>Host: the boat it has become part of (null while loose, floating or still settling).</summary>
+    public BoatDeck StuckOn => stuckOn;
+    /// <summary>Host: already picked up (about to disappear).</summary>
+    public bool Taken => taken;
+    /// <summary>Host: a gun's shots while it lies here (-1 = never fired = full). Only the host needs them: they
+    /// go back into the hotbar slot on pickup.</summary>
+    public int Ammo { get; private set; } = -1;
+    public int Loaded { get; private set; } = -1;
+    public void SetAmmo(int ammo, int loaded) { Ammo = ammo; Loaded = loaded; }
+
+    /// <summary>Host: a freshly spawned item from a world save goes straight onto the boat, no settling.</summary>
+    public void PlaceOnBoat(BoatDeck deck)
+    {
+        if (IsServerInitialized && deck != null && stuckOn == null) StickTo(deck);
+    }
 
     /// <summary>Host: switch its light on/off (a lantern you put down keeps its state).</summary>
     public void SetLit(bool on) => lit.Value = on;

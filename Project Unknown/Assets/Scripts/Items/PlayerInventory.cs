@@ -10,13 +10,16 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
-/// <summary>One hotbar slot: which item ("" = empty), whether it's switched on (a lantern's light), and how many are
-/// stacked in it (items with Max Stack above 1, e.g. Repair Patches; 0 is read as 1 for a filled slot).</summary>
+/// <summary>One hotbar slot: which item ("" = empty), whether it's switched on (a lantern's light), how many are
+/// stacked in it (items with Max Stack above 1, e.g. Repair Patches; 0 is read as 1 for a filled slot), and for a gun
+/// its shots: Ammo = all it carries, Loaded = how many of those are in the magazine.</summary>
 public struct ItemSlot
 {
     public string Id;
     public bool On;
     public int Count;
+    public int Ammo;
+    public int Loaded;
 }
 
 public class PlayerInventory : NetworkBehaviour
@@ -72,6 +75,8 @@ public class PlayerInventory : NetworkBehaviour
     public string SlotItem(int i) => i >= 0 && i < slots.Count ? slots[i].Id ?? "" : "";
     /// <summary>How many items are in slot i (0 = empty).</summary>
     public int SlotCountOf(int i) => i >= 0 && i < slots.Count ? CountOf(slots[i]) : 0;
+    /// <summary>Everything about slot i (an empty slot if it doesn't exist yet).</summary>
+    public ItemSlot Slot(int i) => i >= 0 && i < slots.Count ? slots[i] : new ItemSlot { Id = "" };
     private static int CountOf(ItemSlot slot) => string.IsNullOrEmpty(slot.Id) ? 0 : Mathf.Max(1, slot.Count);
     /// <summary>Carrying a heavy item in both hands (the hotbar is put away meanwhile).</summary>
     public bool CarryingHeavy => !string.IsNullOrEmpty(carried.Value);
@@ -226,7 +231,7 @@ public class PlayerInventory : NetworkBehaviour
         string id = item.Data.Id;
         if (item.Data.heavy) carried.Value = id;
         else if (stack >= 0) slots[slot] = new ItemSlot { Id = id, On = slots[slot].On, Count = CountOf(slots[slot]) + 1 };
-        else slots[slot] = new ItemSlot { Id = id, On = item.Lit, Count = 1 };   // a lit lantern stays lit
+        else slots[slot] = WithAmmo(new ItemSlot { Id = id, On = item.Lit, Count = 1 }, item.Data, item.Ammo, item.Loaded);   // a lit lantern stays lit
         base.ServerManager.Despawn(itemObject);   // gone from the world for everyone (a scene item is just switched off)
         PickedUpTargetRpc(base.Owner, id);
     }
@@ -240,6 +245,7 @@ public class PlayerInventory : NetworkBehaviour
         ItemData data = ItemData.Find(heavy ? carried.Value : SlotItem(slot));
         if (data == null || data.worldPrefab == null) return;
         bool on = !heavy && slots[slot].On;
+        ItemSlot droppedSlot = heavy ? default : slots[slot];
 
         aim = aim.sqrMagnitude > 0.01f ? aim.normalized : transform.forward;
         Vector3 flat = Vector3.ProjectOnPlane(aim, Vector3.up);
@@ -268,6 +274,7 @@ public class PlayerInventory : NetworkBehaviour
         {
             dropped.Launch(motion + throwVelocity);
             dropped.SetLit(on);
+            if (data.weapon != null) dropped.SetAmmo(droppedSlot.Ammo, droppedSlot.Loaded);   // a gun keeps its shots
         }
 
         if (heavy) carried.Value = "";
@@ -291,7 +298,7 @@ public class PlayerInventory : NetworkBehaviour
         if (stack >= 0) { slots[stack] = new ItemSlot { Id = item.Id, On = slots[stack].On, Count = CountOf(slots[stack]) + 1 }; return true; }
         int free = FreeSlot();
         if (free < 0) return false;
-        slots[free] = new ItemSlot { Id = item.Id, Count = 1 };
+        slots[free] = WithAmmo(new ItemSlot { Id = item.Id, Count = 1 }, item, -1, -1);   // bought: fully loaded
         return true;
     }
 
@@ -314,6 +321,55 @@ public class PlayerInventory : NetworkBehaviour
         if (!IsServerStarted || CarryingHeavy || HeldItem == null) return false;
         RemoveOne(selected.Value);
         return true;
+    }
+
+    // ============ Host: weapons (PlayerWeapons calls these) ============
+    /// <summary>Host: set a gun's shots in slot i (firing, reloading, the Supply Chest).</summary>
+    public void SetAmmo(int i, int ammo, int loaded)
+    {
+        if (!IsServerStarted || i < 0 || i >= slots.Count || string.IsNullOrEmpty(slots[i].Id)) return;
+        ItemSlot s = slots[i];
+        s.Ammo = Mathf.Max(0, ammo);
+        s.Loaded = Mathf.Clamp(loaded, 0, s.Ammo);
+        slots[i] = s;
+    }
+
+    // A gun's shots in a new slot: what it had (from the world, -1 = never set = full), or full.
+    private static ItemSlot WithAmmo(ItemSlot slot, ItemData item, int ammo, int loaded)
+    {
+        WeaponData w = item != null ? item.weapon : null;
+        if (w == null || !w.UsesAmmo) return slot;
+        slot.Ammo = ammo >= 0 ? Mathf.Min(ammo, w.maxAmmo) : w.FullAmmo;
+        slot.Loaded = loaded >= 0 ? Mathf.Clamp(loaded, 0, Mathf.Min(slot.Ammo, w.magazineSize)) : Mathf.Min(slot.Ammo, w.magazineSize);
+        return slot;
+    }
+
+    // ============ Host: the world save ============
+    /// <summary>Host: this player's hotbar and arms, for the world save.</summary>
+    public PlayerItemsSave SaveItems(string playerName)
+    {
+        var save = new PlayerItemsSave { name = playerName, selected = selected.Value, carried = carried.Value ?? "" };
+        foreach (ItemSlot s in slots)
+            save.slots.Add(new SlotSave { id = s.Id ?? "", on = s.On, count = CountOf(s), ammo = s.Ammo, loaded = s.Loaded });
+        return save;
+    }
+
+    /// <summary>Host: give back a saved hotbar (replaces whatever is in it). Unknown items are left out.</summary>
+    public void LoadItems(PlayerItemsSave save)
+    {
+        if (!IsServerStarted || save == null) return;
+        while (slots.Count < SlotCount) slots.Add(new ItemSlot { Id = "" });
+        for (int i = 0; i < SlotCount; i++)
+        {
+            SlotSave s = save.slots != null && i < save.slots.Count ? save.slots[i] : null;
+            ItemData item = s != null ? ItemData.Find(s.id) : null;
+            slots[i] = item == null ? new ItemSlot { Id = "" }
+                                    : WithAmmo(new ItemSlot { Id = item.Id, On = s.on, Count = Mathf.Clamp(s.count, 1, Mathf.Max(1, item.maxStack)) },
+                                               item, s.ammo, s.loaded);
+        }
+        ItemData heavy = ItemData.Find(save.carried);
+        carried.Value = heavy != null && heavy.heavy ? heavy.Id : "";
+        selected.Value = Mathf.Clamp(save.selected, 0, SlotCount - 1);
     }
 
     // One fewer in a slot: the stack shrinks, or the slot empties.
@@ -399,8 +455,14 @@ public class PlayerInventory : NetworkBehaviour
         if (!base.IsOwner) return;
         var items = new ItemData[SlotCount];
         var counts = new int[SlotCount];
-        for (int i = 0; i < SlotCount; i++) { items[i] = ItemData.Find(SlotItem(i)); counts[i] = SlotCountOf(i); }
-        GameHud.SetHotbar(items, CarryingHeavy ? -1 : selected.Value, locked: CarryingHeavy, counts: counts);
+        var ammo = new bool[SlotCount];
+        for (int i = 0; i < SlotCount; i++)
+        {
+            items[i] = ItemData.Find(SlotItem(i));
+            ammo[i] = items[i] != null && items[i].weapon != null && items[i].weapon.UsesAmmo;
+            counts[i] = ammo[i] ? slots[i].Ammo : SlotCountOf(i);   // a gun shows its shots instead of a stack
+        }
+        GameHud.SetHotbar(items, CarryingHeavy ? -1 : selected.Value, locked: CarryingHeavy, counts: counts, ammo: ammo);
     }
 
     // The held item, on every PC: in your Keeper's hands (crewmates see it; on your own PC it only casts a shadow), and

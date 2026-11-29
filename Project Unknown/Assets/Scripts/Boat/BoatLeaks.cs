@@ -125,6 +125,12 @@ public class BoatLeaks : NetworkBehaviour
         LeakObserversRpc(best);
     }
 
+    /// <summary>Host: a creature rammed the hull here (the eel). Makes a leak like a hard bump, same cooldown and limit.</summary>
+    public void CreatureBump(Vector3 point)
+    {
+        if (IsServerInitialized && !washing) MakeLeak(point);
+    }
+
     /// <summary>Your own PC (HullLeak): ask the host to fix leak i with what you're holding.</summary>
     public void RequestRepair(int spot) => RepairServerRpc(spot);
 

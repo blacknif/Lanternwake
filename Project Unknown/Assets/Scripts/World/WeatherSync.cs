@@ -201,6 +201,37 @@ public class WeatherSync : NetworkBehaviour
         nextWeatherAt[i] = Clock() + Duration(list, index);
     }
 
+    // ============ Host: the world save ============
+    /// <summary>Days since the voyage began; the fraction is the time of day. Same on every PC.</summary>
+    public double Day => dayAtZero.Value + Clock() / DaySeconds;
+
+    /// <summary>Host: each area's lighthouse and current weather, for the world save.</summary>
+    public List<RegionWeatherSave> SaveWeather()
+    {
+        var list = new List<RegionWeatherSave>();
+        for (int i = 0; i < regions.Count && i < weatherOf.Count; i++)
+            list.Add(new RegionWeatherSave { name = regions[i].name, relit = Relit(i), choice = Choice(i) });
+        return list;
+    }
+
+    /// <summary>Host: carry on the clock and the weather from a loaded world save. Areas missing from the save (or
+    /// whose saved weather no longer exists) keep their new-game weather.</summary>
+    public void LoadSave(double day, List<RegionWeatherSave> weather)
+    {
+        if (!IsServerInitialized) return;
+        if (day > 0.0) dayAtZero.Value = day - Clock() / DaySeconds;
+        if (weather == null) return;
+        foreach (RegionWeatherSave saved in weather)
+        {
+            int i = IndexOf(saved.name);
+            if (i < 0 || i >= weatherOf.Count) continue;
+            List<WeatherChoice> list = regions[i].Choices(saved.relit);
+            int choice = Valid(list, saved.choice) ? saved.choice : FirstValid(list);
+            weatherOf[i] = Pack(choice, saved.relit);
+            nextWeatherAt[i] = Clock() + Duration(list, choice);
+        }
+    }
+
     // Right-click the component during Play on the host.
     [ContextMenu("Host: Relight or Darken the Shallows (test)")]
     private void ToggleShallowsForTesting()

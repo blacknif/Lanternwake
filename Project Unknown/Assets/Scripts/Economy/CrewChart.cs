@@ -61,6 +61,16 @@ public class CrewChart : NetworkBehaviour
         return true;
     }
 
+    /// <summary>Host only: the places from a loaded world save (WorldSave). The start places are always kept.</summary>
+    public void LoadSave(IEnumerable<string> places)
+    {
+        if (!IsServerStarted) return;
+        known.Clear();
+        foreach (string place in knownAtStart) if (!Knows(place)) known.Add(place);
+        if (places == null) return;
+        foreach (string place in places) if (!string.IsNullOrEmpty(place) && !Knows(place)) known.Add(place);
+    }
+
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
