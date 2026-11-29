@@ -5,7 +5,7 @@
 // Boats: standing on a BoatDeck makes you its child so it carries you (and everyone sees you on its deck).
 // Water: deeper than chest height you swim. You ride the waves at the surface; Ctrl/C dives, Space swims up, W follows
 // your view underwater, and letting go floats you back up (breath and drowning: PlayerHealth). Climb a boat's ladder
-// with E, or hold R to return to the boat when you've drifted far away. Downed: you can only look around.
+// with E to get back aboard (no shortcut back: Chu, 30 Nov). Downed: you can only look around.
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -54,9 +54,6 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float maxDiveDepth = 9f;
 
     [Header("Getting back aboard")]
-    [Tooltip("Swim further than this from the boat and 'Hold R to return to the boat' appears (m).")]
-    [SerializeField] private float returnToBoatDistance = 40f;
-    [SerializeField] private float returnHoldTime = 1f;
     [Tooltip("How fast you climb a boat's ladder, m/s.")]
     [SerializeField] private float climbSpeed = 1.6f;
 
@@ -69,7 +66,7 @@ public class PlayerMovement : NetworkBehaviour
     private Vector3 horizontalVelocity;
     private float verticalVelocity, pitch, lastGroundedTime = -1f, lastJumpPressedTime = -1f;
     private Vector3 lastSafePosition;
-    private float offDeckTime, underwaterTime, returnHeld;
+    private float offDeckTime, underwaterTime;
     private bool surfacing;
     private BoatDeck lastDeck;
     private Vector3 lastDeckPosition, deckVelocity;
@@ -83,7 +80,6 @@ public class PlayerMovement : NetworkBehaviour
     public bool IsSwimming { get; private set; }
     public bool IsClimbing => climbPath != null;
     public bool IsOnLadder => climbPath != null && climbIndex <= 1;   // hands on the rungs (not stepping over the rail)
-    public bool CanReturnToBoat { get; private set; }               // swimming far from the boat: "Hold R" shows
     public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;   // read by KeeperAnimator
     /// <summary>Fires on your own PC the moment a jump starts (KeeperAnimator turns it into the Jump animation).</summary>
     public event System.Action Jumped;
@@ -133,11 +129,6 @@ public class PlayerMovement : NetworkBehaviour
         {
             Move(kb, dt);
             UpdateBoatRiding(dt);
-            UpdateReturnToBoat(kb, dt);
-        }
-        else
-        {
-            CanReturnToBoat = false;
         }
     }
 
@@ -313,19 +304,6 @@ public class PlayerMovement : NetworkBehaviour
     {
         if (!IsOwner || MovementLocked || IsClimbing || CurrentDeck != null) return;
         PutBackOnDeck(BoatDeck.Nearest(transform.position));
-    }
-
-    // Drifted far from the boat while swimming: "Hold R to return to the boat" (PlayerInteractor shows the prompt).
-    private void UpdateReturnToBoat(Keyboard kb, float dt)
-    {
-        BoatDeck nearest = IsSwimming ? BoatDeck.Nearest(transform.position) : null;
-        CanReturnToBoat = !IsDowned && nearest != null && (nearest.transform.position - transform.position).sqrMagnitude
-                          > returnToBoatDistance * returnToBoatDistance;
-        returnHeld = CanReturnToBoat && !uiMode && kb.rKey.isPressed ? returnHeld + dt : 0f;
-        if (returnHeld < returnHoldTime) return;
-        returnHeld = 0f;
-        CanReturnToBoat = false;
-        PutBackOnDeck(nearest);
     }
 
     // ============ Ladders (BoatLadder calls this on your own PC when you press E) ============

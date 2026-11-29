@@ -21,6 +21,9 @@ public class ItemData : ScriptableObject
     public Texture2D icon;
     [Tooltip("Sea Glass the crew gets for it in the dock's sell zone. 0 = can't be sold (tools: Lantern, Bell).")]
     public int seaGlassValue = 1;
+    [Tooltip("A creature part: how cleanly it was taken shows as 0–3 stars, and sets its price (Sea Glass Value × " +
+             "0.5 crushed by a ram, ×1 hammer, ×1.5 harpoon, ×2 stunned + harpoon). Keep Max Stack 1 for these.")]
+    public bool graded;
     [Tooltip("How many fit in one hotbar slot (Repair Patch 3). 1 = no stacking.")]
     [Min(1)] public int maxStack = 1;
     [Tooltip("Heavy = lifted with both hands, carried slowly (no sprint, no jumping), not in the hotbar.")]
@@ -86,6 +89,18 @@ public class ItemData : ScriptableObject
     [Tooltip("The model's own material while lit: a glowing copy, so the lantern itself shines (bloom adds the halo). " +
              "Lanternwake → Items → Make Lit Material For Light Items makes it. Empty = the model doesn't glow.")]
     public Material litMaterial;
+
+    /// <summary>A part's grade: 0 = not graded (anything else), 1–4 = 0–3 stars. Stored with the item in hand,
+    /// in the world and in saves.</summary>
+    public static int Stars(int grade) => Mathf.Clamp(grade - 1, 0, 3);
+
+    /// <summary>What the crew gets for one, at this grade.</summary>
+    public int SellPrice(int grade)
+    {
+        if (!graded || grade <= 0) return seaGlassValue;
+        float[] times = { 0.5f, 1f, 1.5f, 2f };
+        return Mathf.Max(1, Mathf.RoundToInt(seaGlassValue * times[Stars(grade)]));
+    }
 
     /// <summary>The asset's file name: the id sent over the network and stored in the hotbar.</summary>
     public string Id => name;

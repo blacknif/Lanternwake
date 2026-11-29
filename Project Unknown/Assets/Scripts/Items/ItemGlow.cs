@@ -12,6 +12,10 @@ public class ItemGlow : MonoBehaviour
     private GameObject flame;
     private static Mesh sphere;
 
+    private static readonly System.Collections.Generic.HashSet<Light> lit = new System.Collections.Generic.HashSet<Light>();
+    /// <summary>Every lantern light shining right now on this PC (FogLayer thins the Fog around them).</summary>
+    public static System.Collections.Generic.IReadOnlyCollection<Light> LitLamps => lit;
+
     /// <summary>Shows or hides the glow on target. withLight = also light the world; withFlame = show the flame.
     /// Cheap to call every frame (values are re-read, so tuning the ItemData during Play shows straight away).</summary>
     public static void Apply(GameObject target, ItemData data, bool on, bool withLight, bool withFlame)
@@ -24,6 +28,9 @@ public class ItemGlow : MonoBehaviour
         }
         glow.Set(data, on, withLight, withFlame);
     }
+
+    private void OnDisable() { if (lamp != null) lit.Remove(lamp); }
+    private void OnEnable() { if (lamp != null && lamp.enabled) lit.Add(lamp); }
 
     private void Set(ItemData data, bool on, bool withLight, bool withFlame)
     {
@@ -39,6 +46,7 @@ public class ItemGlow : MonoBehaviour
         if (lamp != null)
         {
             lamp.enabled = lightOn;
+            if (lightOn) lit.Add(lamp); else lit.Remove(lamp);
             lamp.transform.localPosition = data.lightOffset;
             lamp.color = data.lightColour;
             lamp.range = data.lightRange;

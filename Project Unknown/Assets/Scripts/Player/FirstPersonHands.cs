@@ -147,7 +147,9 @@ public class FirstPersonHands : MonoBehaviour
             left.Curl(item.grip, item.thumbWrap);
             return;
         }
-        Vector3 gripPos = sway.TransformPoint(item.handPosition);
+        if (weapons == null) weapons = GetComponent<PlayerWeapons>();
+        Vector3 lift = weapons != null ? weapons.LanternLift(item) : Vector3.zero;   // the lantern held up to flare
+        Vector3 gripPos = sway.TransformPoint(item.handPosition + lift);
         Quaternion gripRot = sway.rotation * Quaternion.Euler(item.handRotation);
         if (item.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);   // flick
         if (item.weapon != null)

@@ -67,7 +67,7 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
             WorldItem item = c.GetComponentInParent<WorldItem>();
             if (item == null || item.Data == null || inside.Contains(item)) continue;
             inside.Add(item);
-            if (item.Data.seaGlassValue > 0) { sellCount++; sellTotal += item.Data.seaGlassValue; }
+            if (item.Data.seaGlassValue > 0) { sellCount++; sellTotal += item.Data.SellPrice(item.Grade); }
             else unsellable++;   // tools (Lantern, Bell) are worth 0: they stay in the zone
         }
     }
@@ -126,7 +126,7 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
         int sold = 0, value = 0;
         foreach (WorldItem item in inside)
         {
-            int worth = item.Data.seaGlassValue;
+            int worth = item.Data.SellPrice(item.Grade);
             if (worth <= 0 || !item.IsSpawned || !item.TryTake()) continue;   // TryTake: nobody can pick it up mid-sale
             sold++;
             value += worth;

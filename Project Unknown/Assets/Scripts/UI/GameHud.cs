@@ -43,7 +43,9 @@ public class GameHud : MonoBehaviour
     private readonly Label[] slotNames = new Label[Slots], slotCounts = new Label[Slots];
     private ItemData[] hotbarItems;   // null = no hotbar (not in a game yet)
     private int[] hotbarCounts;
-    private bool[] hotbarAmmo;   // per slot: the count is a gun's shots (shown even at 1 or 0, without the ×)
+    private bool[] hotbarAmmo;
+    private int[] hotbarGrades;   // per slot: a creature part's grade (ItemData.Stars), 0 = no stars shown
+    private readonly VisualElement[] slotStars = new VisualElement[Slots];   // per slot: the count is a gun's shots (shown even at 1 or 0, without the ×)
     private int hotbarSelected = -1;
     private bool hotbarLocked, hotbarHidden, hotbarIdle;
     private float hotbarTouched;
@@ -104,7 +106,7 @@ public class GameHud : MonoBehaviour
 
     // ============ What the game tells the HUD ============
     /// <summary>"E  Steer". usable = false: just a note, no key (e.g. "Hotbar full"). null hides it. key = the letter
-    /// on the key cap (E; R for "Back to boat"). A price made with GameHud.Price(n) shows as a gem and the number.</summary>
+    /// on the key cap (E). A price made with GameHud.Price(n) shows as a gem and the number.</summary>
     public static void SetPrompt(string text, bool usable, string key = "E")
     {
         if (instance == null || (instance.prompt == text && instance.promptUsable == usable && instance.promptKeyText == key)) return;
@@ -125,12 +127,13 @@ public class GameHud : MonoBehaviour
 
     /// <summary>The owner's hotbar: one ItemData (or null) per slot and the selected slot; items = null hides it.
     /// locked = put away while both hands carry something heavy. counts = how many are stacked per slot.</summary>
-    public static void SetHotbar(ItemData[] items, int selected, bool locked = false, int[] counts = null, bool[] ammo = null)
+    public static void SetHotbar(ItemData[] items, int selected, bool locked = false, int[] counts = null, bool[] ammo = null, int[] grades = null)
     {
         if (instance == null) return;
         instance.hotbarItems = items;
         instance.hotbarCounts = counts;
         instance.hotbarAmmo = ammo;
+        instance.hotbarGrades = grades;
         instance.hotbarSelected = selected;
         instance.hotbarLocked = locked;
         instance.hotbarTouched = Time.time;   // anything changed: wake it up
@@ -343,6 +346,12 @@ public class GameHud : MonoBehaviour
             slotNames[i].text = item != null && !hasIcon ? item.displayName : "";   // no icon yet: the name instead
             int count = hotbarCounts != null && i < hotbarCounts.Length ? hotbarCounts[i] : 1;
             bool isAmmo = hotbarAmmo != null && i < hotbarAmmo.Length && hotbarAmmo[i];
+            int grade = item != null && hotbarGrades != null && i < hotbarGrades.Length ? hotbarGrades[i] : 0;
+            if (slotStars[i] != null)
+            {
+                slotStars[i].EnableInClassList("show", grade > 0);
+                for (int s = 0; s < 3; s++) slotStars[i][s].EnableInClassList("on", s < ItemData.Stars(grade));
+            }
             if (slotCounts[i] != null)
                 slotCounts[i].text = item == null ? "" : isAmmo ? count.ToString() : count > 1 ? $"×{count}" : "";
         }
@@ -490,6 +499,16 @@ public class GameHud : MonoBehaviour
             slotIcons[i] = root.Q<VisualElement>($"slot-icon-{i}");
             slotNames[i] = root.Q<Label>($"slot-name-{i}");
             slotCounts[i] = root.Q<Label>($"slot-count-{i}");
+            // Three little diamonds along the slot's bottom for a creature part: amber for each star it earned.
+            slotStars[i] = new VisualElement { name = $"slot-stars-{i}", pickingMode = PickingMode.Ignore };
+            slotStars[i].AddToClassList("hud-stars");
+            for (int s = 0; s < 3; s++)
+            {
+                var star = new VisualElement { pickingMode = PickingMode.Ignore };
+                star.AddToClassList("hud-star");
+                slotStars[i].Add(star);
+            }
+            slotRoots[i]?.Add(slotStars[i]);
         }
         toast = root.Q<Label>("toast");
         ShowHotbar();

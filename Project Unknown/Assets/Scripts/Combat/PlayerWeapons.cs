@@ -5,6 +5,7 @@
 //    back too, and a hooked creature can't swim further than the rope.
 //  · other guns (pistols later) fire free shots that use ammo; R reloads early, an empty magazine reloads by itself.
 //  · a melee weapon (the Repair Hammer) swings.
+//  · a lit lantern: hold right mouse to raise it; after a moment it flares and stuns creatures in front of you.
 // Your PC shows it at once; the host checks it, flies the shot that counts, deals the damage and keeps the harpoon's
 // state (SyncVars), so everyone sees the same rope. Friendly fire is off: shots and swings pass through players.
 // On the Player prefab next to PlayerInventory (Lanternwake → Combat → Create Harpoon Gun adds it).
@@ -23,6 +24,18 @@ public class PlayerWeapons : NetworkBehaviour
     [SerializeField] private float muzzleForward = 0.6f;
     [Tooltip("A harpoon stuck in rock or wood comes back after this long (s).")]
     [SerializeField] private float stuckSeconds = 0.6f;
+
+    [Header("Lantern flare (hold right mouse with a lit lantern)")]
+    [Tooltip("Seconds of holding it up before it flares.")]
+    [SerializeField] private float flareWindUp = 0.5f;
+    [Tooltip("Seconds before it can flare again.")]
+    [SerializeField] private float flareCooldown = 8f;
+    [Tooltip("Stuns creatures this close (m)...")]
+    [SerializeField] private float flareRange = 8f;
+    [Tooltip("...within this many degrees of where you look.")]
+    [SerializeField] private float flareAngle = 60f;
+    [Tooltip("How long they stay stunned (s).")]
+    [SerializeField] private float stunSeconds = 4f;
 
     private PlayerInventory inventory;
     private PlayerMovement movement;
@@ -59,6 +72,22 @@ public class PlayerWeapons : NetworkBehaviour
     private static Material ropeMaterial;
 
     private Harpoon State => (Harpoon)harpoon.Value;
+
+    // ---- the lantern ----
+    private float raise;                 // owner: 0 = lantern down, 1 = held up (right mouse)
+    private float raiseHeldSince = -1f;  // owner
+    private float nextFlareLocal;        // owner
+    private float serverNextFlare;       // host
+    private float lastFlare = -100f;     // every PC: the lift at the moment it flares
+
+    /// <summary>How far up the lantern is lifted right now, in the view (owner) or the hand (everyone): view-space metres.</summary>
+    public Vector3 LanternLift(ItemData held)
+    {
+        if (held == null || held.use != ItemUse.Light) return Vector3.zero;
+        float pulse = Mathf.Clamp01(1f - (Time.time - lastFlare) / 0.5f);
+        float up = Mathf.Max(raise, pulse);
+        return new Vector3(-0.05f, 0.16f, 0.12f) * up;
+    }
 
     /// <summary>How the held weapon moves in the hand right now (swing / recoil), on every PC.</summary>
     public Quaternion HandMotion(ItemData held) =>
@@ -109,6 +138,7 @@ public class PlayerWeapons : NetworkBehaviour
         WeaponData w = HeldWeapon;
         bool blocked = mouse == null || kb == null || w == null || view == null || HandsBlocked;
 
+        LanternInput(mouse);
         if (w != null && w.tethered) { HarpoonInput(w, mouse, blocked); return; }
         if (reelSent) { reelSent = false; ReelServerRpc(false); }
         if (blocked) return;
@@ -152,6 +182,69 @@ public class PlayerWeapons : NetworkBehaviour
         else if ((State == Harpoon.Hooked && mouse.rightButton.wasPressedThisFrame) ||
                  (State == Harpoon.Stuck && mouse.leftButton.wasPressedThisFrame))
             LetGoServerRpc();
+    }
+
+    // A lit lantern in hand: hold right mouse to lift it; after the wind-up it flares (then needs a rest).
+    private void LanternInput(Mouse mouse)
+    {
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        bool lantern = held != null && held.use == ItemUse.Light && inventory.HeldOn && mouse != null && view != null && !HandsBlocked;
+        bool holding = lantern && mouse.rightButton.isPressed;
+        raise = Mathf.MoveTowards(raise, holding ? 1f : 0f, Time.deltaTime * 6f);
+        if (!holding) { raiseHeldSince = -1f; return; }
+        if (raiseHeldSince < 0f) raiseHeldSince = Time.time;
+        if (Time.time - raiseHeldSince < flareWindUp || Time.time < nextFlareLocal) return;
+        nextFlareLocal = Time.time + flareCooldown;
+        raiseHeldSince = Time.time + flareCooldown;   // one flare per hold
+        Vector3 at = view.transform.position + view.transform.forward * 0.5f + view.transform.up * 0.05f;
+        ShowFlare(held, at);
+        FlareServerRpc(view.transform.position, view.transform.forward);
+    }
+
+    [ServerRpc]
+    private void FlareServerRpc(Vector3 eyes, Vector3 look)
+    {
+        ItemData held = inventory.HeldItem;
+        if (held == null || held.use != ItemUse.Light || !inventory.HeldOn || HandsBlocked) return;
+        if (Time.time < serverNextFlare - 0.25f) return;   // faster than the lantern allows
+        if (Vector3.Distance(eyes, transform.position + Vector3.up * 1.5f) > maxOriginDistance) return;
+        serverNextFlare = Time.time + flareCooldown;
+        look = look.sqrMagnitude > 0.01f ? look.normalized : transform.forward;
+
+        int stunnedCount = 0;
+        foreach (Creature c in Creature.All)
+        {
+            if (c == null || !c.IsAlive) continue;
+            Vector3 to = c.transform.position - eyes;
+            if (to.magnitude > flareRange || Vector3.Angle(look, to) > flareAngle) continue;
+            c.Stun(stunSeconds);
+            stunnedCount++;
+        }
+        foreach (SnapjawBoss boss in SnapjawBoss.All)
+        {
+            if (boss == null) continue;
+            Vector3 to = boss.transform.position - eyes;
+            // He's big: measured to the edge of his shell, not his middle.
+            if (to.magnitude - 2f > flareRange || Vector3.Angle(look, to) > flareAngle + 15f) continue;
+            boss.Stun(stunSeconds);
+            stunnedCount++;
+        }
+        if (stunnedCount > 0) Debug.Log($"[Weapons] Lantern flare stunned {stunnedCount} creature(s).");
+        FlareObserversRpc(eyes + look * 0.5f);
+    }
+
+    [ObserversRpc(ExcludeOwner = true)]
+    private void FlareObserversRpc(Vector3 at)
+    {
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        Transform hand = keeper != null ? keeper.RightHandSocket : null;
+        ShowFlare(held, hand != null ? hand.position : at);
+    }
+
+    private void ShowFlare(ItemData lantern, Vector3 at)
+    {
+        lastFlare = Time.time;
+        LanternFlare.Play(at, lantern != null ? lantern.lightColour : new Color(1f, 0.72f, 0.4f), flareRange);
     }
 
     // ============ Host ============

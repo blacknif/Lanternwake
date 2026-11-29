@@ -39,10 +39,17 @@ public abstract class CreatureBrain : MonoBehaviour
         }
         Animate(dt);
         if (!creature.IsServerInitialized || !creature.IsAlive) return;
-        if (creature.IsStunned) return;                                     // frozen while stunned
+        if (creature.IsStunned) { Sway(); return; }                         // frozen, swaying, while stunned
+        swayFrom = transform.rotation;
         if (creature.IsHooked) { FightReel(dt); return; }
         Think(dt);
     }
+
+    private Quaternion swayFrom = Quaternion.identity;
+
+    // Dazed: rocks gently round where it was facing.
+    private void Sway() =>
+        transform.rotation = swayFrom * Quaternion.Euler(Mathf.Sin(Time.time * 1.7f) * 4f, Mathf.Sin(Time.time * 1.1f) * 12f, Mathf.Sin(Time.time * 2.3f) * 5f);
 
     /// <summary>Host: what it does this frame when free (not stunned, not hooked).</summary>
     protected abstract void Think(float dt);

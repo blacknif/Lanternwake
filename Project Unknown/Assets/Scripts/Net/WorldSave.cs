@@ -35,6 +35,13 @@ public class WorldSave : MonoBehaviour
     private readonly List<PlayerIdentity> arrivedEarly = new List<PlayerIdentity>();       // named before the save loaded
 
     public int Slot => slot;
+    /// <summary>Host: how far the story has got (0 = start, 1 = Old Snapjaw beaten, 2 = Shallows lighthouse lit).
+    /// Kept in the save.</summary>
+    public int StoryStage
+    {
+        get => current != null ? current.storyStage : 0;
+        set { if (current == null) current = new WorldSaveData(); current.storyStage = Mathf.Max(0, value); }
+    }
     /// <summary>The slot has been read (or there was nothing to read): creature spawners wait for this.</summary>
     public static bool IsLoaded => Instance != null && Instance.loaded;
 
@@ -156,6 +163,7 @@ public class WorldSave : MonoBehaviour
                 lit = item.Lit,
                 ammo = item.Ammo,
                 loaded = item.Loaded,
+                grade = item.Grade,
             });
         }
         return list;
@@ -185,6 +193,7 @@ public class WorldSave : MonoBehaviour
             if (!go.TryGetComponent(out WorldItem placed)) continue;
             placed.SetLit(saved.lit);
             placed.SetAmmo(saved.ammo, saved.loaded);
+            if (data.graded) placed.SetGrade(saved.grade);
             placed.PlaceOnBoat(deck);
         }
     }

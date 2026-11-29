@@ -121,6 +121,7 @@ public class CreatureSpawner : MonoBehaviour
             float above = hit.point.y - sea;
             if (above < beachHeight.x || above > beachHeight.y || hit.normal.y < 0.85f) continue;   // the sand, not a cliff
             if (hit.collider.GetComponentInParent<BoatDeck>() != null) continue;
+            if (SnapjawBoss.InsideAnyArena(hit.point)) continue;   // the boss's arena stays clear
             at = hit.point;
             return true;
         }

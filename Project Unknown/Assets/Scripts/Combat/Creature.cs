@@ -43,6 +43,10 @@ public class Creature : NetworkBehaviour, IDamageable
              "(real creatures respawn through their area's spawner instead).")]
     [SerializeField, Min(0f)] private float respawnSeconds;
 
+    private static readonly List<Creature> all = new List<Creature>();
+    /// <summary>Every creature in the game right now (the lantern's flare looks through these).</summary>
+    public static IReadOnlyList<Creature> All => all;
+
     private readonly SyncVar<bool> alive = new SyncVar<bool>(true);
     private readonly SyncVar<bool> stunned = new SyncVar<bool>();
 
@@ -64,6 +68,11 @@ public class Creature : NetworkBehaviour, IDamageable
     public bool IsStunned => stunned.Value;
     public bool IsHooked => hooks > 0;
 
+    /// <summary>The parts' grade for a kill like this (ItemData.Stars): 3 stars stunned + harpoon, 2 harpoon,
+    /// 1 hammer, 0 rammed.</summary>
+    public static int Grade(KillType kind, bool wasStunned) =>
+        1 + (kind == KillType.Harpoon ? (wasStunned ? 3 : 2) : kind == KillType.Ram ? 0 : 1);
+
     /// <summary>What a kill like this makes the parts worth.</summary>
     public static float Multiplier(KillType kind, bool wasStunned) =>
         kind == KillType.Harpoon ? (wasStunned ? 2f : 1.5f) : kind == KillType.Ram ? 0.5f : 1f;
@@ -79,6 +88,9 @@ public class Creature : NetworkBehaviour, IDamageable
         GetComponent<Rigidbody>().isKinematic = true;   // moved by its own code (and the reel), never knocked about
     }
 
+    private void OnEnable() => all.Add(this);
+    private void OnDisable() => all.Remove(this);
+
     public override void OnStartServer()
     {
         base.OnStartServer();
@@ -90,7 +102,7 @@ public class Creature : NetworkBehaviour, IDamageable
     private void Update()
     {
         if (IsServerInitialized && stunned.Value && Time.time >= stunEnds) stunned.Value = false;
-        if (flashUntil > 0f) UpdateFlash();
+        if (flashUntil > 0f || stunned.Value || glowing) UpdateGlow();
     }
 
     // ============ Host ============
@@ -137,17 +149,18 @@ public class Creature : NetworkBehaviour, IDamageable
     private void Die(KillType kind, bool wasStunned)
     {
         float multiplier = Multiplier(kind, wasStunned);
-        Debug.Log($"[Creature] {name} killed by {kind}{(wasStunned ? " while stunned" : "")}: parts worth ×{multiplier:0.#}.", this);
+        Debug.Log($"[Creature] {name} killed by {kind}{(wasStunned ? " while stunned" : "")}: " +
+                  $"{ItemData.Stars(Grade(kind, wasStunned))} stars, parts worth ×{multiplier:0.#}.", this);
         alive.Value = false;
         stunned.Value = false;
         hooks = 0;
-        SpawnDrops(multiplier);
+        SpawnDrops(Grade(kind, wasStunned));
         Died?.Invoke(this);
         StartCoroutine(AfterDeath());
     }
 
-    // Parts pop up out of where it died (their worth comes with step 2e's stars).
-    private void SpawnDrops(float multiplier)
+    // Parts pop up out of where it died, graded by how cleanly it was taken.
+    private void SpawnDrops(int grade)
     {
         foreach (Drop drop in drops)
         {
@@ -158,7 +171,10 @@ public class Creature : NetworkBehaviour, IDamageable
                 GameObject go = Instantiate(drop.item.worldPrefab, at, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
                 ServerManager.Spawn(go);
                 if (go.TryGetComponent(out WorldItem item))
+                {
                     item.Launch(Vector3.up * 3f + UnityEngine.Random.insideUnitSphere * 1.5f);
+                    if (drop.item.graded) item.SetGrade(grade);
+                }
             }
         }
     }
@@ -181,19 +197,26 @@ public class Creature : NetworkBehaviour, IDamageable
     [ObserversRpc(RunLocally = true)]
     private void FlashObserversRpc() => flashUntil = Time.time + 0.15f;
 
-    // A quick flash to white and back, without touching the shared materials.
-    private void UpdateFlash()
+    private bool glowing;
+    private static readonly Color StunGlow = new Color(1f, 0.62f, 0.15f);   // lantern amber: "shoot it now"
+
+    // A quick flash to white when hit; a soft pulsing amber glow while stunned. Through a property block, so the
+    // shared materials aren't changed.
+    private void UpdateGlow()
     {
-        float t = Mathf.Clamp01((flashUntil - Time.time) / 0.15f);
+        float flash = Mathf.Clamp01((flashUntil - Time.time) / 0.15f);
+        float stun = stunned.Value ? 0.35f + 0.15f * Mathf.Sin(Time.time * 4f) : 0f;
+        Color glow = Color.white * (flash * 2f) + StunGlow * stun;
+        glowing = flash > 0f || stun > 0f;
         foreach (Renderer r in looks)
         {
             if (r == null) continue;
             r.GetPropertyBlock(block);
-            block.SetColor("_EmissionColor", Color.white * (t * 2f));
+            block.SetColor("_EmissionColor", glow);
             r.SetPropertyBlock(block);
-            if (t > 0f) r.sharedMaterial.EnableKeyword("_EMISSION");
+            if (glowing) r.sharedMaterial.EnableKeyword("_EMISSION");
         }
-        if (t <= 0f) flashUntil = 0f;
+        if (flash <= 0f) flashUntil = 0f;
     }
 
     private void ShowAlive(bool isAlive)
@@ -222,12 +245,12 @@ public class Creature : NetworkBehaviour, IDamageable
 
 #if UNITY_EDITOR
     /// <summary>Editor (Add Test Creature): health, seconds until it comes back, and one drop.</summary>
-    public void SetUpForTesting(float health, float respawn, ItemData drop)
+    public void SetUpForTesting(float health, float respawn, params ItemData[] dropItems)
     {
         maxHealth = health;
         respawnSeconds = respawn;
         drops.Clear();
-        if (drop != null) drops.Add(new Drop { item = drop });
+        foreach (ItemData d in dropItems) if (d != null) drops.Add(new Drop { item = d });
         UnityEditor.EditorUtility.SetDirty(this);
     }
 #endif

@@ -38,7 +38,8 @@ public class WorldItem : NetworkBehaviour, IInteractable
     private BoatDeck touchingDeck; // host only: the deck it's lying on, from the physics contacts
     private float lastDeckTouch = -1f, stillSince = -1f;
     private BoatDeck stuckOn;      // host only: the boat it has become part of
-    private readonly SyncVar<bool> lit = new SyncVar<bool>();   // a lantern's light (only used by Use = Light items)
+    private readonly SyncVar<bool> lit = new SyncVar<bool>();
+    private readonly SyncVar<byte> grade = new SyncVar<byte>();   // a creature part's grade (ItemData.Stars), 0 = none   // a lantern's light (only used by Use = Light items)
 
     public ItemData Data => data;
     public bool Lit => lit.Value;
@@ -51,6 +52,10 @@ public class WorldItem : NetworkBehaviour, IInteractable
     public int Ammo { get; private set; } = -1;
     public int Loaded { get; private set; } = -1;
     public void SetAmmo(int ammo, int loaded) { Ammo = ammo; Loaded = loaded; }
+    /// <summary>A creature part's grade (0 = not graded). Same on every PC.</summary>
+    public int Grade => grade.Value;
+    /// <summary>Host: set a part's grade (its stars).</summary>
+    public void SetGrade(int value) => grade.Value = (byte)Mathf.Clamp(value, 0, 4);
 
     /// <summary>Host: a freshly spawned item from a world save goes straight onto the boat, no settling.</summary>
     public void PlaceOnBoat(BoatDeck deck)

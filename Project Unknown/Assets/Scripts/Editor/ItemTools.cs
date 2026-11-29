@@ -341,6 +341,191 @@ public static class ItemTools
         Debug.Log("[ItemTools] Test Creature added (3 hits, back 8 s after dying, drops a Pearl Clam). Save the scene.", root);
     }
 
+    // ==================================================================== week 7: creature parts (placeholders)
+
+    // Eel Fillet / Eel Fang / Crab Claw / Crab Shell: graded items (0–3 stars) the eel and crab drop. Safe to run again:
+    // values, grades and hold tuning you've changed are kept.
+    [MenuItem("Lanternwake/Combat/Create Creature Parts")]
+    internal static void CreateCreatureParts()
+    {
+        EnsureFolders();
+        Material flesh = PlaceholderMaterial("Fillet_Mat", new Color32(0xE8, 0x9A, 0x88, 0xFF));
+        Material ivory = PlaceholderMaterial("Fang_Mat", new Color32(0xF1, 0xEA, 0xD6, 0xFF));
+        Material orange = PlaceholderMaterial("Crab_Orange_Mat", new Color32(0xD9, 0x64, 0x3A, 0xFF));
+        Material cream = PlaceholderMaterial("Shell_Cream_Mat", new Color32(0xF4, 0xD9, 0xB0, 0xFF));
+
+        Part("EelFillet", "Eel Fillet", 10, p =>
+        {
+            AddShape(p, PrimitiveType.Cube, new Vector3(0f, 0.025f, 0f), new Vector3(0.28f, 0.05f, 0.12f), flesh);
+            AddShape(p, PrimitiveType.Cube, new Vector3(0f, 0.051f, 0f), new Vector3(0.26f, 0.004f, 0.02f), cream);
+        });
+        Part("EelFang", "Eel Fang", 5, p =>
+        {
+            AddShape(p, PrimitiveType.Capsule, new Vector3(0f, 0.07f, 0f), new Vector3(0.035f, 0.07f, 0.035f), ivory, new Vector3(0f, 0f, 12f));
+        });
+        Part("CrabClaw", "Crab Claw", 6, p =>
+        {
+            AddShape(p, PrimitiveType.Sphere, new Vector3(0f, 0.05f, 0f), new Vector3(0.14f, 0.09f, 0.2f), orange);
+            AddShape(p, PrimitiveType.Cube, new Vector3(0.035f, 0.05f, 0.13f), new Vector3(0.03f, 0.04f, 0.1f), orange, new Vector3(0f, -12f, 0f));
+            AddShape(p, PrimitiveType.Cube, new Vector3(-0.035f, 0.05f, 0.13f), new Vector3(0.03f, 0.04f, 0.1f), orange, new Vector3(0f, 12f, 0f));
+        });
+        Part("CrabShell", "Crab Shell", 4, p =>
+        {
+            AddShape(p, PrimitiveType.Sphere, new Vector3(0f, 0.04f, 0f), new Vector3(0.32f, 0.1f, 0.26f), orange);
+            AddShape(p, PrimitiveType.Sphere, new Vector3(0f, 0.035f, 0f), new Vector3(0.3f, 0.06f, 0.24f), cream);
+        });
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Creature parts ready: Eel Fillet 10, Eel Fang 5, Crab Claw 6, Crab Shell 4 (before stars). " +
+                  "Run Create Eel And Crab again so they drop them.");
+    }
+
+    private static ItemData Part(string id, string displayName, int value, System.Action<GameObject> build)
+    {
+        var model = new GameObject($"{id}_Placeholder");
+        build(model);
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(model, $"{PlaceholderFolder}/{id}_Placeholder.prefab");
+        Object.DestroyImmediate(model);
+        bool isNew = AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/{id}.asset") == null;
+        ItemData item = CreateItem(asset, id, heavy: false, displayName: displayName, value: value);
+        ApplyHoldPreset(item, hand: new Vector3(0.18f, -0.15f, 0.4f), hold: new Vector3(0f, 0.02f, 0.03f), viewScale: 1f, grip: 0.5f);
+        if (isNew) { item.graded = true; item.maxStack = 1; EditorUtility.SetDirty(item); }
+        MakeIcon(item);
+        return item;
+    }
+
+    // ==================================================================== week 7: Old Snapjaw (placeholder)
+
+    // The Snapjaw Shell trophy (heavy, graded, 150) and the Ember Heart (heavy, the lighthouse key). Safe to run again.
+    [MenuItem("Lanternwake/Combat/Create Snapjaw Items")]
+    internal static void CreateSnapjawItems()
+    {
+        EnsureFolders();
+        Material grey = PlaceholderMaterial("Snapjaw_Shell_Mat", new Color32(0x8C, 0x8A, 0x82, 0xFF));
+        Material barnacle = PlaceholderMaterial("Snapjaw_Barnacle_Mat", new Color32(0xD8, 0xD2, 0xC2, 0xFF));
+        Material ember = EmberMaterial();
+
+        var shellModel = new GameObject("SnapjawShell_Placeholder");
+        AddShape(shellModel, PrimitiveType.Sphere, new Vector3(0f, 0.15f, 0f), new Vector3(0.9f, 0.3f, 0.75f), grey);
+        AddShape(shellModel, PrimitiveType.Sphere, new Vector3(0.18f, 0.27f, 0.1f), Vector3.one * 0.1f, barnacle);
+        AddShape(shellModel, PrimitiveType.Sphere, new Vector3(-0.2f, 0.25f, -0.12f), Vector3.one * 0.08f, barnacle);
+        GameObject shellAsset = PrefabUtility.SaveAsPrefabAsset(shellModel, $"{PlaceholderFolder}/SnapjawShell_Placeholder.prefab");
+        Object.DestroyImmediate(shellModel);
+        bool shellNew = AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/SnapjawShell.asset") == null;
+        ItemData shell = CreateItem(shellAsset, "SnapjawShell", heavy: true, displayName: "Snapjaw Shell", value: 150);
+        ApplyHoldPreset(shell, hand: new Vector3(0f, -0.36f, 0.45f), hold: Vector3.zero, viewScale: 1f, grip: 0.3f,
+                        gripOffset: new Vector3(0.46f, 0f, 0f));
+        if (shellNew) { shell.graded = true; EditorUtility.SetDirty(shell); }
+        MakeIcon(shell);
+
+        var heartModel = new GameObject("EmberHeart_Placeholder");
+        AddShape(heartModel, PrimitiveType.Sphere, new Vector3(0f, 0.2f, 0f), Vector3.one * 0.4f, ember);
+        GameObject heartAsset = PrefabUtility.SaveAsPrefabAsset(heartModel, $"{PlaceholderFolder}/EmberHeart_Placeholder.prefab");
+        Object.DestroyImmediate(heartModel);
+        ItemData heart = CreateItem(heartAsset, "EmberHeart", heavy: true, displayName: "Ember Heart", value: 0);
+        ApplyHoldPreset(heart, hand: new Vector3(0f, -0.3f, 0.42f), hold: Vector3.zero, viewScale: 1f, grip: 0.3f,
+                        gripOffset: new Vector3(0.22f, 0f, 0f));
+        MakeIcon(heart);
+
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Snapjaw Shell (150, graded) and Ember Heart (the lighthouse key) ready.");
+    }
+
+    // A glowing ember: warm orange that shines (bloom gives it a halo).
+    private static Material EmberMaterial()
+    {
+        string path = $"{PlaceholderFolder}/Ember_Mat.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat != null) return mat;
+        mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        mat.SetColor("_BaseColor", new Color32(0xFF, 0x8A, 0x2A, 0xFF));
+        mat.EnableKeyword("_EMISSION");
+        mat.SetColor("_EmissionColor", new Color(1f, 0.45f, 0.1f) * 3f);
+        mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        AssetDatabase.CreateAsset(mat, path);
+        return mat;
+    }
+
+    // Old Snapjaw, asleep where the middle of the Scene view looks (a beach on Coral Steps). A scene object: there's
+    // only one of him. About 4 m across: orange body, grey barnacled shell (lifts open from the back), one big claw.
+    [MenuItem("Lanternwake/Combat/Add Old Snapjaw At Scene View")]
+    private static void AddSnapjaw()
+    {
+        if (Object.FindAnyObjectByType<SnapjawBoss>() != null &&
+            !EditorUtility.DisplayDialog("Old Snapjaw", "There's already an Old Snapjaw in the scene. Add another?", "Add", "Cancel")) return;
+        SceneView sceneView = SceneView.lastActiveSceneView;
+        if (sceneView == null) { EditorUtility.DisplayDialog("Old Snapjaw", "Open a Scene view first.", "OK"); return; }
+        Physics.SyncTransforms();
+        Ray ray = sceneView.camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        if (!Physics.Raycast(ray, out RaycastHit hit, 3000f, ~0, QueryTriggerInteraction.Ignore))
+        { EditorUtility.DisplayDialog("Old Snapjaw", "Point the middle of the Scene view at the beach where he sleeps.", "OK"); return; }
+
+        EnsureFolders();
+        CreateSnapjawItems();
+        Material orange = PlaceholderMaterial("Crab_Orange_Mat", new Color32(0xD9, 0x64, 0x3A, 0xFF));
+        Material grey = PlaceholderMaterial("Snapjaw_Shell_Mat", new Color32(0x8C, 0x8A, 0x82, 0xFF));
+        Material barnacle = PlaceholderMaterial("Snapjaw_Barnacle_Mat", new Color32(0xD8, 0xD2, 0xC2, 0xFF));
+        Material crack = PlaceholderMaterial("Snapjaw_Crack_Mat", new Color32(0x2A, 0x1E, 0x18, 0xFF));
+        Material eye = PlaceholderMaterial("Creature_Eye_Mat", new Color32(0x0F, 0x1B, 0x26, 0xFF));
+
+        var root = new GameObject("OldSnapjaw");
+        Undo.RegisterCreatedObjectUndo(root, "Add Old Snapjaw");
+        var body = new GameObject("Body");
+        body.transform.SetParent(root.transform, false);
+        AddShape(body, PrimitiveType.Sphere, new Vector3(0f, 0.8f, 0f), new Vector3(3f, 1.2f, 2.4f), orange);
+        // The shell: pivot at its back edge so it lifts open like a lid.
+        var shellPivot = new GameObject("Shell");
+        shellPivot.transform.SetParent(body.transform, false);
+        shellPivot.transform.localPosition = new Vector3(0f, 1.1f, -1.4f);
+        AddShape(shellPivot, PrimitiveType.Sphere, new Vector3(0f, 0.15f, 1.4f), new Vector3(3.6f, 1.3f, 3f), grey);
+        Vector3[] barnacles = { new Vector3(0.8f, 0.75f, 1.6f), new Vector3(-0.9f, 0.7f, 1.1f), new Vector3(0.2f, 0.8f, 0.6f),
+                                new Vector3(-0.4f, 0.75f, 2.1f), new Vector3(1.1f, 0.6f, 0.7f) };
+        foreach (Vector3 b in barnacles) AddShape(shellPivot, PrimitiveType.Sphere, b, Vector3.one * 0.28f, barnacle);
+        for (int i = 0; i < 2; i++)   // shown one by one as he loses rounds
+        {
+            var c = new GameObject($"Crack{i + 1}");
+            c.transform.SetParent(shellPivot.transform, false);
+            AddShape(c, PrimitiveType.Cube, new Vector3(i == 0 ? 0.5f : -0.6f, 0.79f, 1.4f), new Vector3(0.08f, 0.04f, 1.6f), crack,
+                     new Vector3(0f, i == 0 ? 25f : -30f, 0f));
+        }
+        // Claws: the big one on his right, the small one on his left; eye stalks; six legs.
+        var big = new GameObject("ClawBig");
+        big.transform.SetParent(body.transform, false);
+        big.transform.localPosition = new Vector3(1.3f, 0.8f, 1.2f);
+        AddShape(big, PrimitiveType.Sphere, new Vector3(0.2f, 0f, 0.7f), new Vector3(1.1f, 0.75f, 1.5f), orange);
+        var small = new GameObject("ClawSmall");
+        small.transform.SetParent(body.transform, false);
+        small.transform.localPosition = new Vector3(-1.2f, 0.8f, 1.1f);
+        AddShape(small, PrimitiveType.Sphere, new Vector3(-0.1f, 0f, 0.5f), new Vector3(0.7f, 0.5f, 1f), orange);
+        foreach (float x in new[] { -0.35f, 0.35f })
+        {
+            AddShape(body, PrimitiveType.Cylinder, new Vector3(x, 1.5f, 1.05f), new Vector3(0.1f, 0.3f, 0.1f), orange);
+            AddShape(body, PrimitiveType.Sphere, new Vector3(x, 1.85f, 1.05f), Vector3.one * 0.22f, eye);
+        }
+        foreach (float side in new[] { -1f, 1f })
+            for (int i = 0; i < 3; i++)
+                AddShape(body, PrimitiveType.Cube, new Vector3(1.6f * side, 0.35f, -0.7f + i * 0.6f), new Vector3(1.4f, 0.15f, 0.15f),
+                         orange, new Vector3(0f, 0f, -25f * side));
+
+        var box = root.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.9f, 0.2f);
+        box.size = new Vector3(3.8f, 1.8f, 3.6f);
+        var rb = root.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
+        root.AddComponent<NetworkObject>();
+        var netTransform = root.AddComponent<NetworkTransform>();
+        SetField(netTransform, "_clientAuthoritative", false);
+        var boss = root.AddComponent<SnapjawBoss>();
+        SetField(boss, "trophy", AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/SnapjawShell.asset"));
+        SetField(boss, "emberHeart", AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/EmberHeart.asset"));
+
+        Vector3 facing = Vector3.ProjectOnPlane(-sceneView.camera.transform.forward, Vector3.up);
+        root.transform.SetPositionAndRotation(hit.point, Quaternion.LookRotation(facing.sqrMagnitude > 0.001f ? facing : Vector3.forward));
+        Selection.activeGameObject = root;
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
+        Debug.Log("[ItemTools] Old Snapjaw added (asleep). Select him to see his arena circle (12.5 m). Save the scene.", root);
+    }
+
     // ==================================================================== week 7: eel and crab (placeholders)
 
     private const string CreatureFolder = "Assets/Prefabs/Creatures";
@@ -374,7 +559,7 @@ public static class ItemTools
         }
         var eelShape = eel.AddComponent<CapsuleCollider>();
         eelShape.direction = 2; eelShape.radius = 0.22f; eelShape.height = 2.4f;
-        SaveCreature(eel, 3f, "GlassFloat", typeof(EelBrain));
+        SaveCreature(eel, 3f, typeof(EelBrain), "EelFillet", "EelFang");
 
         // Crab: a flat orange shell on six legs, two claws in front (+Z), 0.9 m across.
         var crab = new GameObject("Crab");
@@ -398,7 +583,7 @@ public static class ItemTools
         var crabShape = crab.AddComponent<BoxCollider>();
         crabShape.center = new Vector3(0f, 0.25f, 0.05f);
         crabShape.size = new Vector3(0.95f, 0.4f, 0.75f);
-        SaveCreature(crab, 2f, "PearlClam", typeof(CrabBrain));
+        SaveCreature(crab, 2f, typeof(CrabBrain), "CrabClaw", "CrabShell");
 
         AssetDatabase.SaveAssets();
         Debug.Log($"[ItemTools] Eel and Crab placeholders ready in {CreatureFolder}. " +
@@ -406,7 +591,7 @@ public static class ItemTools
     }
 
     // Networking, physics and the creature parts around a placeholder body, saved as a prefab.
-    private static void SaveCreature(GameObject root, float health, string dropItem, System.Type brain)
+    private static void SaveCreature(GameObject root, float health, System.Type brain, params string[] dropItems)
     {
         var body = root.AddComponent<Rigidbody>();
         body.isKinematic = true;
@@ -418,7 +603,15 @@ public static class ItemTools
         var netTransform = root.AddComponent<NetworkTransform>();
         SetField(netTransform, "_clientAuthoritative", false);   // the host moves creatures
         var creature = root.AddComponent<Creature>();
-        creature.SetUpForTesting(health, 0f, AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/{dropItem}.asset"));
+        // Its parts (Create Creature Parts makes them); until then the old stand-ins (Glass Float / Pearl Clam).
+        var drops = new List<ItemData>();
+        foreach (string id in dropItems)
+        {
+            ItemData d = AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/{id}.asset");
+            if (d != null) drops.Add(d);
+        }
+        if (drops.Count == 0) drops.Add(AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/{(brain == typeof(EelBrain) ? "GlassFloat" : "PearlClam")}.asset"));
+        creature.SetUpForTesting(health, 0f, drops.ToArray());
         root.AddComponent(brain);
         PrefabUtility.SaveAsPrefabAsset(root, path);
         Object.DestroyImmediate(root);

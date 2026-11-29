@@ -30,6 +30,8 @@ public class FogLayer : MonoBehaviour
     [SerializeField, Range(0.005f, 0.5f)] private float heightFalloff = 0.06f;
     [Tooltip("Metres around you kept clear, so your own boat and crew stay crisp.")]
     [SerializeField, Range(0f, 30f)] private float nearClear = 6f;
+    [Tooltip("A lit lantern keeps the Fog back this far around it (m): standing by one, your clear circle grows to this.")]
+    [SerializeField, Range(0f, 40f)] private float lanternClear = 12f;
     [Tooltip("Seconds to settle when the fog changes (sailing in or out of it, a weather fading).")]
     [SerializeField, Min(0.1f)] private float settleSeconds = 2f;
 
@@ -56,8 +58,22 @@ public class FogLayer : MonoBehaviour
 
     /// <summary>How foggy it is where your camera is right now (0–1): readouts, radar range later.</summary>
     public float Amount => amount;
+    private float lanternShown;
 
     private void OnDisable() => Shader.SetGlobalFloat(AmountId, 0f);
+
+    // The nearest lit lantern pushes the Fog back around you: the full circle right beside it, shrinking as you walk
+    // away (the Fog's clear zone is measured from your eyes). Eased, so lighting one fades the fog back softly.
+    private float LanternClear()
+    {
+        Camera cam = Camera.main;
+        float want = 0f;
+        if (cam != null)
+            foreach (Light lamp in ItemGlow.LitLamps)
+                if (lamp != null) want = Mathf.Max(want, lanternClear - Vector3.Distance(cam.transform.position, lamp.transform.position) * 0.5f);
+        lanternShown = Mathf.MoveTowards(lanternShown, want, Time.deltaTime * lanternClear * 0.8f);
+        return lanternShown;
+    }
 
     private void LateUpdate()
     {
@@ -73,7 +89,7 @@ public class FogLayer : MonoBehaviour
         Shader.SetGlobalFloat(DensityId, density);
         Shader.SetGlobalFloat(FalloffId, heightFalloff);
         Shader.SetGlobalFloat(SeaLevelId, ocean != null ? ocean.SeaLevel : 0f);
-        Shader.SetGlobalFloat(NearClearId, nearClear);
+        Shader.SetGlobalFloat(NearClearId, Mathf.Max(nearClear, LanternClear()));
 
         UpdateWisps(cozy);
     }

@@ -72,7 +72,7 @@ public class Shopkeeper : MonoBehaviour, IInteractable, IHoldToUse
         ItemData held = Held(who);
         if (held == null) return null;                          // empty hands: nothing to sell, nothing to say
         if (held.seaGlassValue <= 0) return "Can't sell";      // tools
-        return "Sell" + GameHud.Price(held.seaGlassValue);
+        return "Sell" + GameHud.Price(held.SellPrice(who.Inventory.HeldGrade));
     }
 
     public void Interact(PlayerInteractor who)

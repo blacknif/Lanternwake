@@ -94,10 +94,12 @@ public class Shop : NetworkBehaviour
         if (player == null || keeper == null || CrewPurse.Instance == null) return;
         if (Vector3.Distance(player.transform.position, keeper.transform.position) > maxDistance) return;
         PlayerInventory inventory = player.GetComponent<PlayerInventory>();
-        ItemData sold = inventory != null ? inventory.TakeHeldForSale() : null;   // null: empty hands, or worth nothing
+        int grade = 0;
+        ItemData sold = inventory != null ? inventory.TakeHeldForSale(out grade) : null;   // null: empty hands, or worth nothing
         if (sold == null) return;
-        CrewPurse.Instance.Add(sold.seaGlassValue);
-        KeeperBoughtObserversRpc(sold.Id, sold.seaGlassValue, CrewPurse.Instance.SeaGlass);
+        int price = sold.SellPrice(grade);   // a creature part: more for a cleaner kill
+        CrewPurse.Instance.Add(price);
+        KeeperBoughtObserversRpc(sold.Id, price, CrewPurse.Instance.SeaGlass);
     }
 
     // ============ What players see ============

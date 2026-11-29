@@ -20,6 +20,7 @@ public struct ItemSlot
     public int Count;
     public int Ammo;
     public int Loaded;
+    public int Grade;   // a creature part's stars + 1 (0 = not graded)
 }
 
 public class PlayerInventory : NetworkBehaviour
@@ -231,7 +232,7 @@ public class PlayerInventory : NetworkBehaviour
         string id = item.Data.Id;
         if (item.Data.heavy) carried.Value = id;
         else if (stack >= 0) slots[slot] = new ItemSlot { Id = id, On = slots[slot].On, Count = CountOf(slots[slot]) + 1 };
-        else slots[slot] = WithAmmo(new ItemSlot { Id = id, On = item.Lit, Count = 1 }, item.Data, item.Ammo, item.Loaded);   // a lit lantern stays lit
+        else slots[slot] = WithAmmo(new ItemSlot { Id = id, On = item.Lit, Count = 1, Grade = item.Grade }, item.Data, item.Ammo, item.Loaded);   // a lit lantern stays lit
         base.ServerManager.Despawn(itemObject);   // gone from the world for everyone (a scene item is just switched off)
         PickedUpTargetRpc(base.Owner, id);
     }
@@ -275,6 +276,7 @@ public class PlayerInventory : NetworkBehaviour
             dropped.Launch(motion + throwVelocity);
             dropped.SetLit(on);
             if (data.weapon != null) dropped.SetAmmo(droppedSlot.Ammo, droppedSlot.Loaded);   // a gun keeps its shots
+            if (data.graded) dropped.SetGrade(droppedSlot.Grade);                              // a part keeps its stars
         }
 
         if (heavy) carried.Value = "";
@@ -302,12 +304,17 @@ public class PlayerInventory : NetworkBehaviour
         return true;
     }
 
+    /// <summary>The grade of what's in your hands (a creature part's stars + 1; 0 = not graded).</summary>
+    public int HeldGrade => CarryingHeavy ? 0 : Slot(selected.Value).Grade;
+
     /// <summary>Host: take ONE of what this player holds, to sell it (the shopkeeper). Null (and nothing taken) if
-    /// the hands are empty or it can't be sold (worth 0: tools).</summary>
-    public ItemData TakeHeldForSale()
+    /// the hands are empty or it can't be sold (worth 0: tools). grade = a part's stars + 1.</summary>
+    public ItemData TakeHeldForSale(out int grade)
     {
+        grade = 0;
         if (!IsServerStarted) return null;
         ItemData held = HeldItem;
+        grade = HeldGrade;
         if (held == null || held.seaGlassValue <= 0) return null;
         if (CarryingHeavy) carried.Value = "";
         else RemoveOne(selected.Value);
@@ -350,7 +357,7 @@ public class PlayerInventory : NetworkBehaviour
     {
         var save = new PlayerItemsSave { name = playerName, selected = selected.Value, carried = carried.Value ?? "" };
         foreach (ItemSlot s in slots)
-            save.slots.Add(new SlotSave { id = s.Id ?? "", on = s.On, count = CountOf(s), ammo = s.Ammo, loaded = s.Loaded });
+            save.slots.Add(new SlotSave { id = s.Id ?? "", on = s.On, count = CountOf(s), ammo = s.Ammo, loaded = s.Loaded, grade = s.Grade });
         return save;
     }
 
@@ -364,8 +371,8 @@ public class PlayerInventory : NetworkBehaviour
             SlotSave s = save.slots != null && i < save.slots.Count ? save.slots[i] : null;
             ItemData item = s != null ? ItemData.Find(s.id) : null;
             slots[i] = item == null ? new ItemSlot { Id = "" }
-                                    : WithAmmo(new ItemSlot { Id = item.Id, On = s.on, Count = Mathf.Clamp(s.count, 1, Mathf.Max(1, item.maxStack)) },
-                                               item, s.ammo, s.loaded);
+                                    : WithAmmo(new ItemSlot { Id = item.Id, On = s.on, Count = Mathf.Clamp(s.count, 1, Mathf.Max(1, item.maxStack)),
+                                                              Grade = item.graded ? s.grade : 0 }, item, s.ammo, s.loaded);
         }
         ItemData heavy = ItemData.Find(save.carried);
         carried.Value = heavy != null && heavy.heavy ? heavy.Id : "";
@@ -456,13 +463,15 @@ public class PlayerInventory : NetworkBehaviour
         var items = new ItemData[SlotCount];
         var counts = new int[SlotCount];
         var ammo = new bool[SlotCount];
+        var grades = new int[SlotCount];
         for (int i = 0; i < SlotCount; i++)
         {
             items[i] = ItemData.Find(SlotItem(i));
             ammo[i] = items[i] != null && items[i].weapon != null && items[i].weapon.UsesAmmo;
             counts[i] = ammo[i] ? slots[i].Ammo : SlotCountOf(i);   // a gun shows its shots instead of a stack
+            grades[i] = items[i] != null && items[i].graded ? slots[i].Grade : 0;
         }
-        GameHud.SetHotbar(items, CarryingHeavy ? -1 : selected.Value, locked: CarryingHeavy, counts: counts, ammo: ammo);
+        GameHud.SetHotbar(items, CarryingHeavy ? -1 : selected.Value, locked: CarryingHeavy, counts: counts, ammo: ammo, grades: grades);
     }
 
     // The held item, on every PC: in your Keeper's hands (crewmates see it; on your own PC it only casts a shadow), and

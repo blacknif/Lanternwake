@@ -39,6 +39,7 @@ public class BoatItemSave
     public bool lit;
     public int ammo = -1;     // guns only
     public int loaded = -1;
+    public int grade;         // creature parts only: stars + 1
 }
 
 /// <summary>One player's hotbar and the heavy item in their arms, kept under their name.</summary>
@@ -59,6 +60,7 @@ public class SlotSave
     public int count;
     public int ammo = -1;     // guns only (-1 = full, e.g. saves from before guns)
     public int loaded = -1;
+    public int grade;         // creature parts only: stars + 1
 }
 
 /// <summary>A creature spawn area: which day it last refilled, and how many of its creatures were killed since.</summary>

@@ -348,6 +348,14 @@
     transition-property: translate, rotate; transition-duration: 0.2s; transition-timing-function: ease-out-back;
 }
 .hud-slot.selected { translate: 0 -10px; rotate: -3deg; }
+/* A creature part's stars: three small diamonds on the slot's bottom edge, amber for each star (none = crushed by a ram) */
+.hud-stars { display: none; position: absolute; left: 0; right: 0; bottom: -7px; flex-direction: row; justify-content: center; }
+.hud-stars.show { display: flex; }
+.hud-star {
+    width: 11px; height: 11px; margin: 0 3px; rotate: 45deg; border-radius: 2px;
+    background-color: #33495A; border-width: 2px; border-color: #0F1B26;
+}
+.hud-star.on { background-color: #F5A623; }
 .hud-slot-face {
     flex-grow: 1; border-radius: 14px; background-color: #1D3448; border-width: 3px; border-color: #F4EFE4;
     justify-content: center; align-items: center;
