@@ -33,6 +33,8 @@ public class PlayerInteractor : NetworkBehaviour
     private IInteractable holdTarget;
     private float held;
     private bool waitForRelease;
+    // A crew hold (ISharedHold, the lighthouse lamp): the one you're holding E on now, if any.
+    private ISharedHold sharedHolding;
 
     private void Awake()
     {
@@ -53,6 +55,7 @@ public class PlayerInteractor : NetworkBehaviour
         base.OnStopClient();
         if (Local != this) return;
         Local = null;
+        SetSharedHold(null);
         GameHud.SetPrompt(null, false);
         GameHud.SetPromptProgress(0f);
     }
@@ -86,7 +89,13 @@ public class PlayerInteractor : NetworkBehaviour
         float progress = 0f;
         if (usable && target != null && kb != null)
         {
-            if (target is IHoldToUse hold && hold.HoldSeconds > 0f)
+            if (target is ISharedHold shared && shared.SharedHoldNow)
+            {
+                // Held together (the lighthouse): the host counts everyone holding; the bar shows the shared total.
+                SetSharedHold(eHeld ? shared : null);
+                progress = shared.SharedProgress;
+            }
+            else if (target is IHoldToUse hold && hold.HoldSeconds > 0f)
             {
                 // Hold E (the sell bell, shop shelves): the bar under the prompt fills; let go and it starts again.
                 if (target != holdTarget) { holdTarget = target; held = 0f; }
@@ -107,7 +116,18 @@ public class PlayerInteractor : NetworkBehaviour
             holdTarget = null;
             held = 0f;
         }
+        if (!(target is ISharedHold sh && sh.SharedHoldNow) || !usable) SetSharedHold(null);
         if (!eHeld) waitForRelease = false;
         GameHud.SetPromptProgress(progress);
+    }
+
+    // Tell the old crew hold you let go, and the new one you're holding.
+    private void SetSharedHold(ISharedHold now)
+    {
+        if (ReferenceEquals(now, sharedHolding)) return;
+        bool gone = sharedHolding is Object old && old == null;   // destroyed meanwhile
+        if (sharedHolding != null && !gone) sharedHolding.SetHolding(this, false);
+        sharedHolding = now;
+        now?.SetHolding(this, true);
     }
 }

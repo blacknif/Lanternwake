@@ -68,10 +68,12 @@ public class FogLayer : MonoBehaviour
     {
         Camera cam = Camera.main;
         float want = 0f;
+        // In an area whose lighthouse is relit, a lantern holds the Fog back twice as far.
+        float clear = lanternClear * (WeatherSync.Instance != null && WeatherSync.Instance.RelitHere ? 2f : 1f);
         if (cam != null)
             foreach (Light lamp in ItemGlow.LitLamps)
-                if (lamp != null) want = Mathf.Max(want, lanternClear - Vector3.Distance(cam.transform.position, lamp.transform.position) * 0.5f);
-        lanternShown = Mathf.MoveTowards(lanternShown, want, Time.deltaTime * lanternClear * 0.8f);
+                if (lamp != null) want = Mathf.Max(want, clear - Vector3.Distance(cam.transform.position, lamp.transform.position) * 0.5f);
+        lanternShown = Mathf.MoveTowards(lanternShown, want, Time.deltaTime * clear * 0.8f);
         return lanternShown;
     }
 

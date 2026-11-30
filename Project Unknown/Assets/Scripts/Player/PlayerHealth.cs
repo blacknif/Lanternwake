@@ -124,6 +124,22 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
         downedAt = Time.time;
     }
 
+    /// <summary>Host: hurt this player and throw them (a big hit, like Old Snapjaw's claws): `push` is the speed they
+    /// fly off with (m/s). Not while downed (and a hit that downs you doesn't throw you).</summary>
+    public void Hurt(float amount, Vector3 push)
+    {
+        if (!IsServerInitialized || downed.Value) return;
+        Damage(amount);
+        if (!downed.Value && push.sqrMagnitude > 0.01f) KnockTargetRpc(Owner, push);
+    }
+
+    // Your own PC moves you (client-authoritative), so the throw happens there.
+    [TargetRpc]
+    private void KnockTargetRpc(NetworkConnection conn, Vector3 push)
+    {
+        if (movement != null) movement.Knock(push);
+    }
+
     private void ServerTick(float dt)
     {
         if (downed.Value)

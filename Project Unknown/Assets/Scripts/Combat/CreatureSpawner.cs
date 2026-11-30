@@ -18,6 +18,10 @@ public class CreatureSpawner : MonoBehaviour
     [SerializeField] private Ground ground = Ground.Water;
     [Tooltip("How many live here each day.")]
     [SerializeField, Min(0)] private int count = 3;
+    [Tooltip("The area this spawner is in (a WeatherSync region name). Once its lighthouse is relit, fewer live here.")]
+    [SerializeField] private string region = "Shallows";
+    [Tooltip("Share of Count that still live here once the area is relit (0.45: 5 → 2, 6 → 3).")]
+    [SerializeField, Range(0f, 1f)] private float relitShare = 0.45f;
     [Tooltip("The box they spawn in (m), centred on this object. Drawn in the Scene view when selected.")]
     [SerializeField] private Vector3 size = new Vector3(200f, 20f, 200f);
     [Tooltip("Water: the sea floor must be at least this deep (m) where one spawns.")]
@@ -72,8 +76,15 @@ public class CreatureSpawner : MonoBehaviour
         int today = Today();
         if (today != refillDay) { refillDay = today; killed = 0; }   // dawn: everyone's back
         living.RemoveAll(c => c == null);
-        int wanted = count - killed - living.Count;
+        int wanted = Count() - killed - living.Count;   // once relit, the extras still alive stay until killed
         for (int i = 0; i < wanted; i++) if (!SpawnOne()) break;
+    }
+
+    // How many live here each day: fewer once the area's lighthouse is relit.
+    private int Count()
+    {
+        bool relit = !string.IsNullOrEmpty(region) && WeatherSync.Instance != null && WeatherSync.Instance.IsRelit(region);
+        return relit ? Mathf.RoundToInt(count * relitShare) : count;
     }
 
     // The day number changes at dawn (6:00), not midnight: a night's kills come back with the morning.

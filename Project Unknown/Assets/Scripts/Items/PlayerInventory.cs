@@ -330,6 +330,15 @@ public class PlayerInventory : NetworkBehaviour
         return true;
     }
 
+    /// <summary>Host: take the heavy thing this player is carrying, if it's this item (the Ember Heart into the
+    /// lighthouse lamp). False if they carry something else or nothing.</summary>
+    public bool TakeCarried(ItemData item)
+    {
+        if (!IsServerStarted || item == null || !CarryingHeavy || carried.Value != item.Id) return false;
+        carried.Value = "";
+        return true;
+    }
+
     // ============ Host: weapons (PlayerWeapons calls these) ============
     /// <summary>Host: set a gun's shots in slot i (firing, reloading, the Supply Chest).</summary>
     public void SetAmmo(int i, int ammo, int loaded)

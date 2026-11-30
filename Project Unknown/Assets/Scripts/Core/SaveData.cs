@@ -18,12 +18,14 @@ public class WorldSaveData
     public int seaGlass;
     public List<string> charts = new List<string>();
     public List<Vector2> explored = new List<Vector2>();   // CrewMap's reveal points (world X, Z)
-    public int storyStage;               // not used yet (the lighthouses)
+    public int storyStage;               // 0 start · 1 Old Snapjaw beaten · 2 Shallows lighthouse relit
+    public List<string> flags = new List<string>();        // story details, e.g. "Shallows heart placed"
     public List<string> upgrades = new List<string>();     // not used yet (engine / hull / lantern tiers)
     public bool hasBoatItems;            // false in saves from before items were saved: keep the scene's own items then
     public List<BoatItemSave> boatItems = new List<BoatItemSave>();
     public List<PlayerItemsSave> players = new List<PlayerItemsSave>();   // hotbars, by player name
     public List<SpawnerSave> spawners = new List<SpawnerSave>();         // creatures killed today, per spawn area
+    public List<SpawnerSave> lootBeaches = new List<SpawnerSave>();      // washed-up items picked up today, per beach
 
     /// <summary>Day 1 is the first day.</summary>
     public int DayNumber => (int)Math.Floor(day) + 1;

@@ -42,6 +42,21 @@ public class WorldSave : MonoBehaviour
         get => current != null ? current.storyStage : 0;
         set { if (current == null) current = new WorldSaveData(); current.storyStage = Mathf.Max(0, value); }
     }
+    /// <summary>Host: a story detail kept in the save (e.g. "Shallows heart placed").</summary>
+    public bool HasFlag(string flag) => current != null && current.flags != null && current.flags.Contains(flag);
+
+    public void SetFlag(string flag)
+    {
+        if (current == null) current = new WorldSaveData();
+        if (current.flags == null) current.flags = new List<string>();
+        if (!current.flags.Contains(flag)) current.flags.Add(flag);
+    }
+
+    public void ClearFlag(string flag)
+    {
+        if (current != null && current.flags != null) current.flags.Remove(flag);
+    }
+
     /// <summary>The slot has been read (or there was nothing to read): creature spawners wait for this.</summary>
     public static bool IsLoaded => Instance != null && Instance.loaded;
 
@@ -99,6 +114,7 @@ public class WorldSave : MonoBehaviour
 
         current = SaveSlots.Load(slot);
         CreatureSpawner.LoadAll(current != null ? current.spawners : null);
+        LootBeach.LoadAll(current != null ? current.lootBeaches : null);
         if (current == null)
         {
             current = new WorldSaveData();
@@ -235,6 +251,7 @@ public class WorldSave : MonoBehaviour
         data.boatItems = SaveBoatItems();
         data.hasBoatItems = true;
         data.spawners = CreatureSpawner.SaveAll();
+        data.lootBeaches = LootBeach.SaveAll();
         if (!SaveSlots.Write(slot, data)) return;
         current = data;
         Debug.Log($"[WorldSave] Saved slot {slot + 1}: day {data.DayNumber}, {data.seaGlass} Sea Glass.");

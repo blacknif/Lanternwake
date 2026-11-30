@@ -77,6 +77,19 @@ public class WeatherSync : NetworkBehaviour
     /// <summary>0–1 through the day (0.5 = noon), the same on every PC.</summary>
     public float TimeOfDay => (float)Frac(dayAtZero.Value + Clock() / DaySeconds);
 
+    /// <summary>Any PC: is the area your camera is in relit? (A relit area's lanterns push the Fog back twice as far.)</summary>
+    public bool RelitHere { get { if (weatherOf.Count == 0) return false; int i = RegionAtCamera(); return i >= 0 && i < weatherOf.Count && Relit(i); } }
+
+    /// <summary>The box an area covers (its biome's collider), e.g. to show it on the map. False if it has none.</summary>
+    public bool AreaBounds(string region, out Bounds bounds)
+    {
+        bounds = default;
+        int i = IndexOf(region);
+        if (i < 0 || regions[i].biome == null || !regions[i].biome.TryGetComponent(out Collider c)) return false;
+        bounds = c.bounds;
+        return true;
+    }
+
     /// <summary>Has this area's lighthouse been relit? (false for an unknown name)</summary>
     public bool IsRelit(string region) { int i = IndexOf(region); return i >= 0 && Relit(i); }
 

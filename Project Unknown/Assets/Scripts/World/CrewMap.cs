@@ -84,6 +84,24 @@ public class CrewMap : NetworkBehaviour
     /// <summary>Host only: the explored points for the world save.</summary>
     public List<Vector2> SavePoints() => new List<Vector2>(seen);
 
+    /// <summary>Host: fill in a whole area of the map at once (a relit lighthouse shows its region): seen points
+    /// over a box this many metres across (X, Z), round this centre. Already-seen water adds nothing.</summary>
+    public void RevealArea(Vector3 centre, Vector2 across)
+    {
+        if (!IsServerStarted) return;
+        float step = revealRadius * 1.2f;
+        int added = 0;
+        for (float x = -across.x * 0.5f; x <= across.x * 0.5f + 0.01f; x += step)
+            for (float z = -across.y * 0.5f; z <= across.y * 0.5f + 0.01f; z += step)
+            {
+                var at = new Vector2(centre.x + x, centre.z + z);
+                if (AlreadySeen(at)) continue;
+                seen.Add(at);
+                added++;
+            }
+        Debug.Log($"[CrewMap] Revealed an area {across.x:0} × {across.y:0} m ({added} new points).", this);
+    }
+
     /// <summary>Host only: the explored points from a loaded world save (WorldSave).</summary>
     public void LoadSave(List<Vector2> points)
     {

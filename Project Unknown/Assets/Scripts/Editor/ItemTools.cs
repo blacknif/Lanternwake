@@ -518,12 +518,110 @@ public static class ItemTools
         var boss = root.AddComponent<SnapjawBoss>();
         SetField(boss, "trophy", AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/SnapjawShell.asset"));
         SetField(boss, "emberHeart", AssetDatabase.LoadAssetAtPath<ItemData>($"{DataFolder}/EmberHeart.asset"));
+        GameObject crab = AssetDatabase.LoadAssetAtPath<GameObject>($"{CreatureFolder}/Crab.prefab");
+        if (crab != null) SetField(boss, "crabPrefab", crab.GetComponent<NetworkObject>());
 
         Vector3 facing = Vector3.ProjectOnPlane(-sceneView.camera.transform.forward, Vector3.up);
         root.transform.SetPositionAndRotation(hit.point, Quaternion.LookRotation(facing.sqrMagnitude > 0.001f ? facing : Vector3.forward));
         Selection.activeGameObject = root;
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
         Debug.Log("[ItemTools] Old Snapjaw added (asleep). Select him to see his arena circle (12.5 m). Save the scene.", root);
+    }
+
+    // Four coral pillars round Old Snapjaw (7 m out, at the diagonals of the way he faces), handed to his Pillars list.
+    // Placeholder look: a coral-pink column with knobs, 3.2 m tall; the Top breaks off and leaves a stump and rubble.
+    // Running it again replaces the old ones. Move them about freely afterwards (keep them inside his circle).
+    [MenuItem("Lanternwake/Combat/Add Coral Pillars Round Old Snapjaw")]
+    private static void AddCoralPillars()
+    {
+        SnapjawBoss boss = Selection.activeGameObject != null ? Selection.activeGameObject.GetComponentInParent<SnapjawBoss>() : null;
+        if (boss == null) boss = Object.FindAnyObjectByType<SnapjawBoss>();
+        if (boss == null) { EditorUtility.DisplayDialog("Coral Pillars", "Add Old Snapjaw first (Lanternwake → Combat → Add Old Snapjaw At Scene View).", "OK"); return; }
+
+        var so = new SerializedObject(boss);
+        SerializedProperty list = so.FindProperty("pillars");
+        if (list.arraySize > 0)
+        {
+            if (!EditorUtility.DisplayDialog("Coral Pillars", "Old Snapjaw already has pillars. Replace them?", "Replace", "Cancel")) return;
+            for (int i = 0; i < list.arraySize; i++)
+                if (list.GetArrayElementAtIndex(i).objectReferenceValue is CoralPillar old)
+                {
+                    Transform group = old.transform.parent;
+                    Undo.DestroyObjectImmediate(old.gameObject);
+                    if (group != null && group.childCount == 0 && group.name == "Snapjaw Pillars") Undo.DestroyObjectImmediate(group.gameObject);
+                }
+        }
+
+        EnsureFolders();
+        Material coral = PlaceholderMaterial("Coral_Pink_Mat", new Color32(0xE0, 0x7A, 0x6B, 0xFF));
+        Material knob = PlaceholderMaterial("Coral_Knob_Mat", new Color32(0xF2, 0xB0, 0x8E, 0xFF));
+        Material rubbleMat = PlaceholderMaterial("Coral_Rubble_Mat", new Color32(0xB8, 0x62, 0x55, 0xFF));
+
+        var root = new GameObject("Snapjaw Pillars");
+        Undo.RegisterCreatedObjectUndo(root, "Add Coral Pillars");
+        Vector3 centre = boss.transform.position;
+        Physics.SyncTransforms();
+        list.arraySize = 4;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 dir = Quaternion.Euler(0f, 45f + 90f * i, 0f) * Vector3.ProjectOnPlane(boss.transform.forward, Vector3.up).normalized;
+            Vector3 at = centre + dir * 7f;
+            at.y = GroundUnder(at, centre.y, boss.transform) - 0.2f;   // sunk a little into the sand
+
+            var pillar = new GameObject($"Coral Pillar {i + 1}");
+            pillar.transform.SetParent(root.transform, false);
+            pillar.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            // The stump (stays when it breaks)
+            AddShape(pillar, PrimitiveType.Cylinder, new Vector3(0f, 0.4f, 0f), new Vector3(1.8f, 0.4f, 1.8f), coral);
+            var stumpBox = pillar.AddComponent<BoxCollider>();
+            stumpBox.center = new Vector3(0f, 0.4f, 0f);
+            stumpBox.size = new Vector3(1.6f, 0.8f, 1.6f);
+            // The top (breaks off)
+            var top = new GameObject("Top");
+            top.transform.SetParent(pillar.transform, false);
+            AddShape(top, PrimitiveType.Cylinder, new Vector3(0f, 2f, 0f), new Vector3(1.5f, 1.2f, 1.5f), coral);
+            AddShape(top, PrimitiveType.Sphere, new Vector3(0f, 3.2f, 0f), new Vector3(1.6f, 0.7f, 1.6f), coral);
+            Vector3[] knobs = { new Vector3(0.7f, 1.6f, 0.2f), new Vector3(-0.6f, 2.3f, 0.4f), new Vector3(0.2f, 2.8f, -0.7f),
+                                new Vector3(-0.3f, 1.2f, -0.7f), new Vector3(0.5f, 3.4f, 0.3f) };
+            foreach (Vector3 k in knobs) AddShape(top, PrimitiveType.Sphere, k, Vector3.one * 0.45f, knob);
+            var topCapsule = top.AddComponent<CapsuleCollider>();
+            topCapsule.center = new Vector3(0f, 2.1f, 0f);
+            topCapsule.radius = 0.8f;
+            topCapsule.height = 2.8f;
+            // Rubble (shown once broken)
+            var rubble = new GameObject("Rubble");
+            rubble.transform.SetParent(pillar.transform, false);
+            for (int r = 0; r < 6; r++)
+            {
+                float a = r / 6f * Mathf.PI * 2f + Random.Range(-0.3f, 0.3f);
+                float d = Random.Range(1.1f, 2f);
+                AddShape(rubble, PrimitiveType.Sphere, new Vector3(Mathf.Cos(a) * d, 0.2f, Mathf.Sin(a) * d),
+                         new Vector3(Random.Range(0.4f, 0.7f), Random.Range(0.25f, 0.4f), Random.Range(0.4f, 0.7f)), rubbleMat);
+            }
+            rubble.SetActive(false);
+
+            var cp = pillar.AddComponent<CoralPillar>();
+            SetField(cp, "top", top);
+            SetField(cp, "rubble", rubble);
+            list.GetArrayElementAtIndex(i).objectReferenceValue = cp;
+        }
+        so.ApplyModifiedProperties();
+        Selection.activeGameObject = root;
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
+        Debug.Log("[ItemTools] 4 coral pillars added round Old Snapjaw and set on his Pillars list. Save the scene.", root);
+    }
+
+    // The ground at this point (not Old Snapjaw himself); `fallback` if there's none.
+    private static float GroundUnder(Vector3 p, float fallback, Transform ignore)
+    {
+        float best = float.MaxValue, y = fallback;
+        foreach (RaycastHit h in Physics.RaycastAll(new Vector3(p.x, fallback + 30f, p.z), Vector3.down, 80f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (h.distance >= best || h.collider.transform.IsChildOf(ignore)) continue;
+            best = h.distance;
+            y = h.point.y;
+        }
+        return y;
     }
 
     // ==================================================================== week 7: eel and crab (placeholders)

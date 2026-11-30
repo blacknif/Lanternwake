@@ -39,6 +39,7 @@ public class WorldItem : NetworkBehaviour, IInteractable
     private float lastDeckTouch = -1f, stillSince = -1f;
     private BoatDeck stuckOn;      // host only: the boat it has become part of
     private readonly SyncVar<bool> lit = new SyncVar<bool>();
+    private readonly SyncVar<bool> washedUp = new SyncVar<bool>();   // lying on a beach (LootBeach): it glints
     private readonly SyncVar<byte> grade = new SyncVar<byte>();   // a creature part's grade (ItemData.Stars), 0 = none   // a lantern's light (only used by Use = Light items)
 
     public ItemData Data => data;
@@ -63,6 +64,9 @@ public class WorldItem : NetworkBehaviour, IInteractable
         if (IsServerInitialized && deck != null && stuckOn == null) StickTo(deck);
     }
 
+    /// <summary>Host: it washed up on a beach (LootBeach): it glints now and then on every PC, so it's easy to spot.</summary>
+    public void SetWashedUp() => washedUp.Value = true;
+
     /// <summary>Host: switch its light on/off (a lantern you put down keeps its state).</summary>
     public void SetLit(bool on) => lit.Value = on;
 
@@ -78,12 +82,19 @@ public class WorldItem : NetworkBehaviour, IInteractable
         body.isKinematic = true;
         body.interpolation = RigidbodyInterpolation.None;
         lit.OnChange += (_, on, _) => ItemGlow.Apply(gameObject, data, on, withLight: true, withFlame: true);
+        washedUp.OnChange += (_, on, _) => { if (on) Glint(); };
+    }
+
+    private void Glint()
+    {
+        if (!TryGetComponent(out LootGlint _)) gameObject.AddComponent<LootGlint>();
     }
 
     public override void OnStartClient()
     {
         base.OnStartClient();
         ItemGlow.Apply(gameObject, data, lit.Value, withLight: true, withFlame: true);
+        if (washedUp.Value) Glint();
     }
 
     public override void OnStartServer()

@@ -171,6 +171,17 @@ public class PlayerMovement : NetworkBehaviour
         horizontalVelocity = Vector3.zero;
     }
 
+    /// <summary>Your own PC: thrown by a big hit (Old Snapjaw). You fly off at `push` (m/s) and steer less until you
+    /// land. Not while swimming, climbing or at the helm.</summary>
+    public void Knock(Vector3 push)
+    {
+        if (!IsOwner || IsSwimming || IsClimbing || MovementLocked || IsDowned) return;
+        horizontalVelocity = new Vector3(push.x, 0f, push.z);
+        verticalVelocity = Mathf.Max(verticalVelocity, push.y);
+        IsGrounded = false;          // in the air: air control, so the throw carries you
+        lastGroundedTime = -1f;      // and no jumping out of it
+    }
+
     // Looking straight at something up close (Tab at the helm: the radar screen; the map table). Eased in and out.
     private Transform focusTarget, lastFocus;
     private float focusDistance, focusBlend;
