@@ -69,6 +69,7 @@ public class RelayConnector : MonoBehaviour
         leaving = false;
         networkManager.ServerManager.StartConnection();   // host = server...
         networkManager.ClientManager.StartConnection();   // ...and a player
+        if (!solo) VoiceChat.JoinVoyage(code, SessionInfo.PlayerName);   // crewmates talk; nobody to hear solo
     }
 
     public async Task JoinAsync(string code)
@@ -82,6 +83,7 @@ public class RelayConnector : MonoBehaviour
         Transport.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, ConnectionType));
         leaving = false;
         networkManager.ClientManager.StartConnection();
+        VoiceChat.JoinVoyage(code, SessionInfo.PlayerName);
     }
 
     /// Leave the voyage. If you're the host, this ends it for everyone.
@@ -89,6 +91,7 @@ public class RelayConnector : MonoBehaviour
     {
         if (networkManager.IsServerStarted) BeforeLeave?.Invoke();   // the host's world save, while the world still exists
         leaving = true;
+        VoiceChat.LeaveVoyage();
         if (networkManager.IsServerStarted) networkManager.ServerManager.StopConnection(true);
         if (networkManager.IsClientStarted) networkManager.ClientManager.StopConnection();
     }
@@ -101,6 +104,7 @@ public class RelayConnector : MonoBehaviour
         }
         else if (args.ConnectionState == LocalConnectionState.Stopped)
         {
+            VoiceChat.LeaveVoyage();
             if (!leaving)
                 SessionInfo.SetMessage(wasConnected ? "Disconnected" : "Couldn't connect");   // few words (Chu, 24 Nov)
             wasConnected = false; leaving = false;

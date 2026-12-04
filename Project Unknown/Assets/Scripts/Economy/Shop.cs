@@ -3,7 +3,8 @@
 // shopkeeper behind the counter (Shopkeeper, who also buys whatever you're holding). Look at a good and hold E to buy.
 // The host checks every purchase — close enough, enough Sea Glass in the crew purse, a place not already on the chart —
 // then takes the Sea Glass and hands it over: into your hotbar (onto a stack with room, else a free slot), or onto the
-// counter if your hands are full. Goods can be bought as often as you like; Locations only once for the whole crew.
+// counter if your hands are full. Goods can be bought as often as you like; Locations only once for the whole crew;
+// boat upgrades (cards on the wall) one tier at a time, for the whole crew.
 // This sits on the building's "ShopNet" child; the offers and the shopkeeper are found anywhere under the building.
 // Lanternwake → Economy → Build Shop At Scene View makes one (a placeholder building until the real model arrives).
 using FishNet.Connection;
@@ -62,6 +63,14 @@ public class Shop : NetworkBehaviour
         if (purse == null) { TellTargetRpc(caller, "The shop can't take Sea Glass (no CrewPurse in the scene)"); return; }
         string blocked = offer.BlockedReason(purse.SeaGlass);
         if (blocked != null) { TellTargetRpc(caller, blocked); return; }   // another crewmate spent it, or bought the place
+
+        if (offer.IsUpgrade)
+        {
+            // A boat upgrade: the next tier, for the whole crew (BlockedReason above already checked it isn't maxed).
+            if (!purse.TrySpend(offer.Price)) return;
+            if (!BoatUpgrades.Instance.Raise(offer.Upgrade)) purse.Add(offer.Price);   // raced to Tier 3: refund
+            return;
+        }
 
         if (offer.IsLocation)
         {

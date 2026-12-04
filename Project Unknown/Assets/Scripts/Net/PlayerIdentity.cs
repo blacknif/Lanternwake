@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using Unity.Services.Authentication;
 using UnityEngine;
 
 public class PlayerIdentity : NetworkBehaviour
@@ -18,9 +19,14 @@ public class PlayerIdentity : NetworkBehaviour
 
     private readonly SyncVar<string> playerName = new SyncVar<string>("Sailor");
     private readonly SyncVar<int> crewColour = new SyncVar<int>(-1);   // -1 until the host has decided
+    private readonly SyncVar<string> serviceId = new SyncVar<string>("");   // their Unity sign-in PlayerId (= their voice's id)
 
     // Host only: every player currently in the game, to see which colours are taken.
     private static readonly List<PlayerIdentity> PlayersOnServer = new List<PlayerIdentity>();
+
+    // Every PC: every player it can see (the voice chat's "who's talking" list).
+    private static readonly List<PlayerIdentity> PlayersOnClient = new List<PlayerIdentity>();
+    public static IReadOnlyList<PlayerIdentity> OnClients => PlayersOnClient;
 
     /// <summary>Host: every player in the game right now.</summary>
     public static IReadOnlyList<PlayerIdentity> OnServer => PlayersOnServer;
@@ -31,6 +37,8 @@ public class PlayerIdentity : NetworkBehaviour
 
     public string PlayerName => playerName.Value;
     public int CrewColour => CrewColours.Clamp(crewColour.Value);
+    /// <summary>Their Unity sign-in PlayerId: VoiceChat knows who's talking by it.</summary>
+    public string ServiceId => serviceId.Value;
 
     private void Awake()
     {
@@ -56,13 +64,35 @@ public class PlayerIdentity : NetworkBehaviour
     {
         base.OnStartClient();
         Show();
-        if (base.IsOwner) SendIdentityServerRpc(SessionInfo.PlayerName, SessionInfo.PreferredCrewColour);
+        if (!PlayersOnClient.Contains(this)) PlayersOnClient.Add(this);
+        VoiceChat.SpeakingChanged += OnSpeakingChanged;
+        if (base.IsOwner)
+        {
+            string id = "";
+            try { if (AuthenticationService.Instance.IsSignedIn) id = AuthenticationService.Instance.PlayerId; }
+            catch (System.Exception) { }   // services not started (an offline test): no voice to match anyway
+            SendIdentityServerRpc(SessionInfo.PlayerName, SessionInfo.PreferredCrewColour, id);
+        }
+    }
+
+    public override void OnStopClient()
+    {
+        base.OnStopClient();
+        PlayersOnClient.Remove(this);
+        VoiceChat.SpeakingChanged -= OnSpeakingChanged;
+    }
+
+    // Their name tag shows when they talk.
+    private void OnSpeakingChanged(string playerId, bool talking)
+    {
+        if (nameTag != null && playerId == serviceId.Value) nameTag.SetSpeaking(talking);
     }
 
     // Runs on the host. Never trust what a client sends: tidy the name and pick a free colour here.
     [ServerRpc]
-    private void SendIdentityServerRpc(string wantedName, int wantedColour)
+    private void SendIdentityServerRpc(string wantedName, int wantedColour, string signInId)
     {
+        serviceId.Value = signInId != null && signInId.Length <= 64 ? signInId : "";
         string clean = (wantedName ?? "").Trim();
         if (clean.Length == 0) clean = "Sailor";
         if (clean.Length > MaxNameLength) clean = clean.Substring(0, MaxNameLength);

@@ -114,6 +114,15 @@ public class RadarScreen : MonoBehaviour
             Add(p, size, t.Colour, Brightness(p));
         }
 
+        // Route Plotting (Bearing, from the Shallows relit on): the goal as a teal dot; beyond the range it sits on the
+        // rim, pointing the way.
+        if (StoryGoal.RoutePlotting && StoryGoal.TryGetGoal(out Vector3 goal))
+        {
+            Vector2 at = OnScreen(goal, heading, seen);
+            if (at.magnitude > 0.92f) at = at.normalized * 0.92f;
+            Add(at, dotSize * 0.9f, new Color32(0x4F, 0xC1, 0xB6, 0xFF), 1f);
+        }
+
         if (Time.time >= nextCrewScan)   // crewmates come and go: look again every second
         {
             nextCrewScan = Time.time + 1f;

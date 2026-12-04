@@ -3,6 +3,8 @@
 // adds that place to the crew's chart and the radar, once). Look at it for its name and price; hold E to buy (the Shop
 // asks the host). Its price tag floats above it and turns to face you: a sticker with the gem and the price (the number
 // goes coral when the crew can't afford it); a chart also shows the place's name, and turns slate once it's on the chart.
+// An upgrade card (Upgrade set): a card pinned on the wall that sells the next tier of a boat upgrade (BoatUpgrades) for
+// the whole crew: Price for Tier 2, Tier 3 Price for Tier 3 (on sale from a story stage); "Owned" once at Tier 3.
 // To sell something new: duplicate an offer under the shop building, set Item (or Location) and Price, then right-click
 // this component's header → Refresh Display (rebuilds the model on show, the look-at box and the price tag).
 using TMPro;
@@ -15,12 +17,20 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     [SerializeField] private ItemData item;
     [Tooltip("Instead of an item: a place to add to the crew's chart (e.g. Coral Steps). Bought once for the whole crew.")]
     [SerializeField] private string location;
+    [Tooltip("Instead of an item: a boat upgrade line. The card sells its next tier (Price = Tier 2, Tier 3 Price = Tier 3).")]
+    [SerializeField] private UpgradeLine upgrade;
+    [Tooltip("Upgrade cards only: the price of Tier 3.")]
+    [SerializeField, Min(0)] private int tier3Price = 60;
+    [Tooltip("Upgrade cards only: Tier 3 is on sale from this story stage on (2 = Shallows relit).")]
+    [SerializeField, Range(0, 3)] private int tier3FromStage = 2;
     [Tooltip("Price in Sea Glass, paid from the crew purse.")]
     [SerializeField, Min(0)] private int price = 10;
     [Tooltip("Not shown any more (Chu, 24 Nov: few words): the item on the shelf and the prompt say what it is.")]
     [SerializeField] private string description;
     [Tooltip("Where the price sticker floats (made by Refresh Display). Its old text is hidden; a sticker takes its place.")]
     [SerializeField] private TextMeshPro priceTag;
+    [Tooltip("Only on sale from this story stage on (StoryGoal: 0 start, 1 Old Snapjaw beaten, 2 Shallows relit, 3 its Lens Shard home). Hidden before.")]
+    [SerializeField, Range(0, 3)] private int showFromStage = 0;
     [Tooltip("Seconds E must be held to buy.")]
     [SerializeField, Min(0f)] private float holdSeconds = 0.5f;
 
@@ -35,8 +45,14 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     public ItemData Item => item;
     public bool IsLocation => !string.IsNullOrEmpty(location);
     public string Location => location;
-    public int Price => price;
-    public string DisplayName => IsLocation ? $"Chart: {location}" : item != null ? item.displayName : name;
+    public bool IsUpgrade => upgrade != UpgradeLine.None;
+    public UpgradeLine Upgrade => upgrade;
+    private int NextTier => BoatUpgrades.Tier(upgrade) + 1;   // 4 = all bought
+    private bool UpgradeOwned => IsUpgrade && NextTier > BoatUpgrades.MaxTier;
+    private bool UpgradeLocked => IsUpgrade && NextTier == 3 && StoryGoal.Stage < tier3FromStage;
+    public int Price => IsUpgrade && NextTier >= 3 ? tier3Price : price;
+    public string DisplayName => IsLocation ? $"Chart: {location}" : IsUpgrade ? BoatUpgrades.Label(upgrade, NextTier)
+                               : item != null ? item.displayName : name;
     public float HoldSeconds => holdSeconds;
 
     private void Awake()
@@ -60,8 +76,11 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     /// <summary>Why it can't be bought with this much Sea Glass, or null if it can. The host asks the same.</summary>
     public string BlockedReason(int seaGlass)
     {
-        if (OnChart) return "Owned";
-        if (seaGlass < price) return "Not enough";
+        if (!OnSale) return "Not yet";
+        if (OnChart || UpgradeOwned) return "Owned";
+        if (UpgradeLocked) return "Not yet";
+        if (IsUpgrade && BoatUpgrades.Instance == null) return "No boat to upgrade";
+        if (seaGlass < Price) return "Not enough";
         return null;
     }
 
@@ -73,7 +92,9 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     public string GetPrompt(PlayerInteractor who)
     {
         if (shop == null) return null;
-        return OnChart ? "Owned" : "Buy" + GameHud.Price(price);
+        if (OnChart || UpgradeOwned) return "Owned";
+        if (UpgradeLocked) return "Not yet";
+        return "Buy" + GameHud.Price(Price);
     }
 
     public void Interact(PlayerInteractor who)
@@ -83,17 +104,35 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
         shop.RequestBuy(this);
     }
 
+    /// <summary>On sale yet? (Some offers wait for the story.)</summary>
+    public bool OnSale => showFromStage <= 0 || StoryGoal.Stage >= showFromStage;
+    private int shownSale = -1;
+
     // ============ The price sticker ============
     private void LateUpdate()
     {
-        if (sticker == null) return;
-        // 0 = affordable, 1 = too dear, 2 = a chart already on the chart. Only rebuilt when that (or the price) changes.
-        int state = OnChart ? 2 : Purse < price ? 1 : 0;
+        // Waiting for the story: the whole offer (model, look-at box, price tag) stays hidden until then.
+        int sale = OnSale ? 1 : 0;
+        if (sale != shownSale)
+        {
+            shownSale = sale;
+            Transform display = transform.Find("Display");
+            if (display != null) display.gameObject.SetActive(sale == 1);
+            if (TryGetComponent(out BoxCollider box)) box.enabled = sale == 1;
+            if (sticker != null) sticker.gameObject.SetActive(sale == 1);
+        }
+        if (sale == 0 || sticker == null) return;
+        // 0 = affordable, 1 = too dear, 2 = owned (a chart on the chart, an upgrade at Tier 3), 3 = waiting for the story
+        // (Tier 3). Upgrade cards also change with the tier. Only rebuilt when that changes.
+        int state = OnChart || UpgradeOwned ? 2 : UpgradeLocked ? 3 : Purse < Price ? 1 : 0;
+        if (IsUpgrade) state += 10 * NextTier;
         if (state == shownState) return;
         shownState = state;
-        if (state == 2) { sticker.Set(location); sticker.SetColours(Slate, Cream); return; }   // owned: just the name, dimmed
-        sticker.Set(price.ToString(), withGem: true, beforeGem: IsLocation ? location : null);
-        sticker.SetColours(Cream, state == 1 ? Coral : Navy);
+        string label = IsLocation ? location : IsUpgrade ? BoatUpgrades.Label(upgrade, Mathf.Min(NextTier, BoatUpgrades.MaxTier)) : null;
+        if (state % 10 == 2) { sticker.Set(label); sticker.SetColours(Slate, Cream); return; }   // owned: just the name, dimmed
+        sticker.Set(Price.ToString(), withGem: true, beforeGem: label);
+        if (state % 10 == 3) sticker.SetColours(Slate, Cream);                                   // not yet: dimmed
+        else sticker.SetColours(Cream, state % 10 == 1 ? Coral : Navy);
     }
 
 #if UNITY_EDITOR
@@ -109,7 +148,13 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
         UnityEditor.Undo.RegisterCreatedObjectUndo(display.gameObject, "Refresh shop display");
         display.SetParent(transform, false);
 
-        if (IsLocation || item == null || item.heldModel == null)
+        if (IsUpgrade)
+        {
+            // An upright card pinned on the wall (it faces this object's forward), cream with an amber border.
+            Card(display, new Vector3(0f, 0.22f, 0f), new Vector3(0.3f, 0.4f, 0.016f), "Shop_UpgradeCard_Mat", new Color32(0xF4, 0xEF, 0xE4, 0xFF));
+            Card(display, new Vector3(0f, 0.22f, -0.008f), new Vector3(0.34f, 0.44f, 0.008f), "Shop_UpgradeEdge_Mat", new Color32(0xF5, 0xA6, 0x23, 0xFF));
+        }
+        else if (IsLocation || item == null || item.heldModel == null)
         {
             // A cream chart card lying flat, with a teal border (placeholder for a real chart prop).
             Card(display, new Vector3(0f, 0.008f, 0f), new Vector3(0.44f, 0.016f, 0.32f), "Shop_Chart_Mat", new Color32(0xF4, 0xEF, 0xE4, 0xFF));
@@ -148,7 +193,7 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
         priceTag.outlineWidth = 0.15f;
         priceTag.outlineColor = new Color32(0x0F, 0x1B, 0x26, 0xFF);
         priceTag.transform.position = new Vector3(b.center.x, b.max.y + 0.2f, b.center.z);
-        priceTag.text = $"<mark=#0F1B26CC> {DisplayName} \n <color=#F5A623>{price} Sea Glass</color> </mark>";
+        priceTag.text = $"<mark=#0F1B26CC> {DisplayName} \n <color=#F5A623>{Price} Sea Glass</color> </mark>";
         UnityEditor.EditorUtility.SetDirty(this);
     }
 

@@ -5,6 +5,9 @@
 // 45 s and picks from its Relit weathers (WeatherSync), the whole area fills in on the map table, its places go on the
 // chart, fewer creatures live there (CreatureSpawner), and lanterns hold the Fog back twice as far there (FogLayer).
 // Relit is forever: the save keeps it (story stage 2), and a placed heart is kept too ("<region> heart placed").
+// Relit also pays the crew (Sea Glass Reward) and a Lens Shard rises from the cradle: the crew carries it home to the
+// Lens Stand in Driftwood Harbour. A shard that went missing (left on the island when the game closed) comes back
+// to the cradle.
 // The host decides; everyone sees it through two SyncVars. Lanternwake → World → Add Shallows Lighthouse At Scene View
 // builds a placeholder tower with one.
 using System.Collections.Generic;
@@ -31,6 +34,12 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     [SerializeField, Min(1f)] private float useDistance = 4f;
     [Tooltip("Places that go on the crew's chart when it's relit.")]
     [SerializeField] private string[] chartPlaces = { "Coral Steps" };
+    [Tooltip("Sea Glass the crew gets when it's relit (placeholder: cheap for now).")]
+    [SerializeField, Min(0)] private int seaGlassReward = 300;
+    [Tooltip("What it gives when relit (Lanternwake → World → Create Lens Shard Item).")]
+    [SerializeField] private ItemData lensShard;
+    [Tooltip("Which shard this is on the Lens Stand (the Shallows = 1).")]
+    [SerializeField, Range(1, 3)] private int lensOrder = 1;
     [Tooltip("The map fills in the region's weather box; with no box, this many metres round the lighthouse (X, Z).")]
     [SerializeField] private Vector2 revealSize = new Vector2(900f, 900f);
 
@@ -50,6 +59,7 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
 
     // Host
     private bool checkedSave;
+    private float nextShardCheck;
     private readonly List<PlayerInteractor> holders = new List<PlayerInteractor>();
     // Every PC
     private Renderer[] heartLooks, lampLooks;
@@ -94,8 +104,10 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
                          (WorldSave.Instance != null && WorldSave.Instance.StoryStage >= 2);
             if (relit) { stage.Value = (byte)Stage.Lit; progress.Value = 1f; }
             else if (WorldSave.Instance != null && WorldSave.Instance.HasFlag(HeartFlag)) stage.Value = (byte)Stage.HeartIn;
+            nextShardCheck = Time.time + 8f;   // let hotbars and boat items come back from the save first
             return;
         }
+        if (Now == Stage.Lit) { KeepShardFindable(); return; }
         if (Now != Stage.HeartIn) return;
 
         holders.RemoveAll(h => h == null || !CanReach(h.transform) ||
@@ -160,6 +172,8 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         }
         else if (CrewMap.Instance != null) CrewMap.Instance.RevealArea(transform.position, revealSize);
         if (CrewChart.Instance != null) foreach (string place in chartPlaces) CrewChart.Instance.Reveal(place);
+        if (CrewPurse.Instance != null && seaGlassReward > 0) CrewPurse.Instance.Add(seaGlassReward);
+        SpawnShard();
         if (WorldSave.Instance != null)
         {
             WorldSave.Instance.StoryStage = Mathf.Max(WorldSave.Instance.StoryStage, 2);
@@ -167,6 +181,31 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         }
         RelitObserversRpc();
         Debug.Log($"[Lighthouse] The {region} lighthouse is relit!", this);
+    }
+
+    // The Lens Shard rises out of the cradle (where the heart was) and drops beside it.
+    private void SpawnShard()
+    {
+        if (lensShard == null || lensShard.worldPrefab == null) { Debug.LogWarning("[Lighthouse] No Lens Shard item set (Create Lens Shard Item).", this); return; }
+        Vector3 from = heart != null ? heart.transform.position + Vector3.up * 0.4f : transform.position + transform.forward * 3f + Vector3.up * 1.5f;
+        GameObject go = Instantiate(lensShard.worldPrefab, from, Quaternion.identity);
+        ServerManager.Spawn(go);
+        if (go.TryGetComponent(out WorldItem w)) w.Launch(Vector3.up * 2.5f + transform.forward * 1.2f);
+        Debug.Log($"[Lighthouse] A Lens Shard rises from the {region} lamp.", this);
+    }
+
+    // Lit, and its shard isn't on the Lens Stand yet: if no one has it and it's nowhere in the world (it was left on the
+    // island when the game closed: only boat items are saved), a new one appears at the cradle.
+    private void KeepShardFindable()
+    {
+        if (lensShard == null || Time.time < nextShardCheck) return;
+        nextShardCheck = Time.time + 10f;
+        if (LensStand.Instance == null || LensStand.Instance.Placed >= lensOrder) return;
+        foreach (WorldItem w in FindObjectsByType<WorldItem>(FindObjectsSortMode.None))
+            if (w != null && w.Data == lensShard && !w.Taken) return;
+        foreach (PlayerIdentity p in PlayerIdentity.OnServer)
+            if (p != null && p.TryGetComponent(out PlayerInventory inv) && inv.CarryingHeavy && inv.HeldItem == lensShard) return;
+        SpawnShard();
     }
 
     // ============ Your own PC: the E prompt ============

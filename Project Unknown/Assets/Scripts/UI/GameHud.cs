@@ -65,6 +65,15 @@ public class GameHud : MonoBehaviour
     private VisualElement purseRow;
     private Label purseAmount, purseGain;
     private int purse = -1;   // -1 = not in a game (hidden)
+    private Label micOff;
+    private bool micOffShown;
+    private VisualElement talking;
+    private string talkingKey = "";
+    private List<string> talkingNames = new List<string>();
+    private List<Color> talkingColours = new List<Color>();
+    private Label subtitle;
+    private string subtitleText;
+    private float subtitleUntil;
     private string gainText;
     private bool gainSpend;
     private float gainUntil;
@@ -150,6 +159,48 @@ public class GameHud : MonoBehaviour
     }
 
     /// <summary>The crew's Sea Glass (top-left). -1 hides it. A change pops out beside it: +60 / -20.</summary>
+    /// <summary>Voice chat: who's talking right now (names + crew colours), bottom-left. Empty = nobody.</summary>
+    public static void SetTalking(List<string> names, List<Color> colours)
+    {
+        if (instance == null) return;
+        string key = names == null ? "" : string.Join("|", names);
+        if (key == instance.talkingKey) return;
+        instance.talkingKey = key;
+        instance.talkingNames = names == null ? new List<string>() : new List<string>(names);
+        instance.talkingColours = colours == null ? new List<Color>() : new List<Color>(colours);
+        instance.ShowTalking();
+    }
+
+    private void ShowTalking()
+    {
+        if (talking == null) return;
+        talking.Clear();
+        for (int i = 0; i < talkingNames.Count; i++)
+        {
+            var tag = new Label(talkingNames[i]) { pickingMode = PickingMode.Ignore };
+            tag.AddToClassList("hud-talking-name");
+            tag.style.backgroundColor = i < talkingColours.Count ? talkingColours[i] : Cream;
+            talking.Add(tag);
+        }
+    }
+
+    /// <summary>A subtitle line (Bearing): "speaker: text" for this many seconds.</summary>
+    public static void ShowSubtitle(string speaker, string text, float seconds)
+    {
+        if (instance == null || string.IsNullOrEmpty(text)) return;
+        instance.subtitleText = string.IsNullOrEmpty(speaker) ? text : $"<color=#F5A623>{speaker}</color>   {text}";
+        instance.subtitleUntil = Time.time + seconds;
+        if (instance.subtitle != null) { instance.subtitle.text = instance.subtitleText; instance.subtitle.AddToClassList("show"); }
+    }
+
+    /// <summary>Voice chat: show the small "mic off" sign while your mic is muted.</summary>
+    public static void SetMicOff(bool off)
+    {
+        if (instance == null || instance.micOffShown == off) return;
+        instance.micOffShown = off;
+        if (instance.micOff != null) instance.micOff.style.display = off ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
     public static void SetPurse(int amount)
     {
         if (instance == null || instance.purse == amount) return;
@@ -218,6 +269,7 @@ public class GameHud : MonoBehaviour
         float now = Time.time, dt = Time.deltaTime;
 
         if (toast != null && toastUntil > 0f && now > toastUntil) { toastUntil = 0f; toast.RemoveFromClassList("show"); }
+        if (subtitle != null && subtitleUntil > 0f && now > subtitleUntil) { subtitleUntil = 0f; subtitle.RemoveFromClassList("show"); }
         if (purseGain != null && gainUntil > 0f && now > gainUntil) { gainUntil = 0f; purseGain.RemoveFromClassList("show"); }
 
         // Esc: the card with the join code and Leave (your own UI mode, set by PlayerMovement).
@@ -482,6 +534,16 @@ public class GameHud : MonoBehaviour
         ShowPrompt();
         ShowPromptFill();
 
+        talking = root.Q<VisualElement>("talking");
+        ShowTalking();
+        subtitle = root.Q<Label>("subtitle");
+        if (subtitle != null)
+        {
+            subtitle.enableRichText = true;
+            if (subtitleUntil > Time.time) { subtitle.text = subtitleText; subtitle.AddToClassList("show"); }
+        }
+        micOff = root.Q<Label>("mic-off");
+        if (micOff != null) micOff.style.display = micOffShown ? DisplayStyle.Flex : DisplayStyle.None;
         fpsLabel = root.Q<Label>("fps");
         showFps = PlayerPrefs.GetInt(FpsPref, 0) == 1;
         if (fpsLabel != null) { fpsLabel.style.display = showFps ? DisplayStyle.Flex : DisplayStyle.None; fpsLabel.text = "… FPS"; }

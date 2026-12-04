@@ -2,6 +2,7 @@
 // The eel, in open water just under the surface. With crew aboard (or near) a boat that's out at sea, it circles
 // the boat and every so often charges the hull: one bump = one leak. It bites swimmers who come close. Otherwise it
 // wanders its spawn area. Never leaves the water. Hooked: it thrashes and pulls against the reel.
+using System.Collections.Generic;
 using UnityEngine;
 
 public class EelBrain : CreatureBrain
@@ -21,6 +22,8 @@ public class EelBrain : CreatureBrain
     [SerializeField] private Vector2 circleRadius = new Vector2(8f, 12f);
     [Tooltip("Seconds between charges at the hull.")]
     [SerializeField] private Vector2 chargeEvery = new Vector2(10f, 20f);
+    [Tooltip("At most this many eels circle and charge one boat at once; the rest keep to their wandering.")]
+    [SerializeField, Min(1)] private int maxPerBoat = 4;
 
     [Header("Swimmers")]
     [SerializeField] private float biteRange = 5f;
@@ -34,6 +37,8 @@ public class EelBrain : CreatureBrain
 
     private float angle, radius, nextCharge, nextBite, nextWander;
     private bool charging;
+    private BoatDeck huntingBoat;
+    private static readonly Dictionary<BoatDeck, List<EelBrain>> hunting = new Dictionary<BoatDeck, List<EelBrain>>();
     private Vector3 wanderTarget;
     private Vector3[] segmentRest;
 
@@ -71,6 +76,8 @@ public class EelBrain : CreatureBrain
 
         // 2. A crewed boat out at sea nearby: circle it and charge the hull now and then.
         BoatDeck boat = TargetBoat();
+        if (boat != null && !Claim(boat)) boat = null;   // enough eels on that boat already
+        if (boat == null) Release();
         if (boat != null)
         {
             Vector3 centre = boat.transform.position;
@@ -118,6 +125,28 @@ public class EelBrain : CreatureBrain
         if (mooring != null && mooring.MooredAt != null) return null;
         return NearestPlayer(b, crewRange, out _) != null ? boat : null;
     }
+
+    // A place in the boat's hunting party (at most Max Per Boat eels).
+    private bool Claim(BoatDeck boat)
+    {
+        if (huntingBoat == boat) return true;
+        Release();
+        if (!hunting.TryGetValue(boat, out List<EelBrain> party)) hunting[boat] = party = new List<EelBrain>();
+        party.RemoveAll(e => e == null || !e.isActiveAndEnabled);
+        if (party.Count >= maxPerBoat) return false;
+        party.Add(this);
+        huntingBoat = boat;
+        return true;
+    }
+
+    private void Release()
+    {
+        if (huntingBoat != null && hunting.TryGetValue(huntingBoat, out List<EelBrain> party)) party.Remove(this);
+        huntingBoat = null;
+        charging = false;
+    }
+
+    private void OnDisable() => Release();
 
     private static Vector3 NearestHullPoint(BoatDeck boat, Vector3 from)
     {

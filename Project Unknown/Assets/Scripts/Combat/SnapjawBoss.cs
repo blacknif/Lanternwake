@@ -165,6 +165,8 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     public State Now => (State)state.Value;
     public Attack Doing => Now == State.Attacking ? (Attack)attack.Value : Attack.None;
     public int Round => round.Value;
+    /// <summary>Host: his shell is open because he crashed into a pillar (not a flare).</summary>
+    public bool OpenedByCrash => openedByCrash;
     public float ArenaRadius => arenaRadius;
     public Vector3 ArenaCentre => home;
 

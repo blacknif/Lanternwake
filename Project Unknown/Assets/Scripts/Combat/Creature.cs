@@ -91,6 +91,18 @@ public class Creature : NetworkBehaviour, IDamageable
     private void OnEnable() => all.Add(this);
     private void OnDisable() => all.Remove(this);
 
+    // A creature is moved by setting its position (kinematic), so touching the boat's hull would shove the boat out
+    // of the way as if the creature weighed a mountain: enough eels at the hull could roll the boat over (Chu, 30 Nov).
+    // Its body never touches the boat's own colliders; harpoons and hammers still hit it (they cast rays).
+    private void Start()
+    {
+        foreach (BoatDeck deck in BoatDeck.All)
+            if (deck != null)
+                foreach (Collider hull in deck.HullColliders)
+                    foreach (Collider own in colliders)
+                        if (hull != null && own != null) Physics.IgnoreCollision(own, hull, true);
+    }
+
     public override void OnStartServer()
     {
         base.OnStartServer();

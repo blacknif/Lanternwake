@@ -23,6 +23,8 @@ public class NameTag : MonoBehaviour
     private WorldSticker sticker;
     private Transform head;
     private string shownName = "";
+    private bool speaking;
+    private float speakingShown;
 
     private void Awake()
     {
@@ -32,6 +34,9 @@ public class NameTag : MonoBehaviour
         sticker.gameObject.SetActive(false);
         if (keeper != null && keeper.isHuman) head = keeper.GetBoneTransform(HumanBodyBones.Head);
     }
+
+    /// <summary>Called by PlayerIdentity while this crewmate is talking (voice chat): the tag swells and bobs gently.</summary>
+    public void SetSpeaking(bool on) => speaking = on;
 
     /// <summary>Called by PlayerIdentity when the name or colour is known or changes.</summary>
     public void Set(string playerName, Color tagColour)
@@ -50,7 +55,10 @@ public class NameTag : MonoBehaviour
         {
             Vector3 anchor = head != null ? head.position : transform.position + Vector3.up * 1.35f;
             Vector3 position = anchor + Vector3.up * aboveHead;
+            speakingShown = Mathf.MoveTowards(speakingShown, speaking ? 1f : 0f, Time.deltaTime * 6f);
+            position += Vector3.up * (0.04f * speakingShown * Mathf.Abs(Mathf.Sin(Time.time * 9f)));
             sticker.transform.position = position;
+            sticker.SizeScale = 1f + 0.15f * speakingShown;
             float alpha = 1f - Mathf.InverseLerp(fadeStart, fadeEnd, Vector3.Distance(cam.transform.position, position));
             show = alpha > 0.01f;
             sticker.Alpha = alpha;

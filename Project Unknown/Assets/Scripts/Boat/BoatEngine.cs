@@ -74,7 +74,9 @@ public class BoatEngine : NetworkBehaviour
 
         // What speed to aim for, and how hard we're allowed to push to get there.
         float target, limit;
-        float top = topSpeed * Mathf.Clamp(SpeedScale, 0.1f, 1f);
+        float upgrade = BoatUpgrades.EngineScale;   // Engine tier: faster and quicker off the mark
+        float top = topSpeed * upgrade * Mathf.Clamp(SpeedScale, 0.1f, 1f);
+        float acceleration = this.acceleration * upgrade;
         if (throttleInput > 0.01f)                 // W: go (brakes first if we were reversing)
         {
             target = top;
@@ -106,7 +108,7 @@ public class BoatEngine : NetworkBehaviour
         Steer = Mathf.MoveTowards(Steer, steerInput, steerSpeed * dt);
 
         // A always swings the bow left and D right, even in reverse: no flipped controls to think about.
-        float speedShare = Mathf.Clamp01(Mathf.Abs(ForwardSpeed) / topSpeed);
+        float speedShare = Mathf.Clamp01(Mathf.Abs(ForwardSpeed) / (topSpeed * upgrade));
         float turnRate = Mathf.Lerp(turnRateStopped, turnRateAtSpeed, speedShare) * Mathf.Deg2Rad;
         float targetYaw = Steer * turnRate;
         float currentYaw = Vector3.Dot(rb.angularVelocity, transform.up);

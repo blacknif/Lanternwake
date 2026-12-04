@@ -13,6 +13,14 @@
         </ui:VisualElement>
         <!-- F3: FPS and ms per frame -->
         <ui:Label name="fps" class="hud-fps" picking-mode="Ignore" />
+        <!-- Voice chat: shown only while your mic is muted (M) -->
+        <ui:Label name="mic-off" text="MIC OFF" class="hud-mic-off" picking-mode="Ignore" />
+        <!-- Voice chat: who's talking right now (crew-colour name stickers, bottom-left, GameHud fills it) -->
+        <ui:VisualElement name="talking" class="hud-talking" picking-mode="Ignore" />
+        <!-- Bearing's subtitles (bottom middle, above the toast) -->
+        <ui:VisualElement name="subtitle-row" class="hud-subtitle-row" picking-mode="Ignore">
+            <ui:Label name="subtitle" class="hud-subtitle" picking-mode="Ignore" />
+        </ui:VisualElement>
 
         <ui:VisualElement name="crosshair" class="hud-crosshair" picking-mode="Ignore" />
         <!-- Breath: a ring round the crosshair, only while under water (GameHud draws it); the bubble rides its end -->

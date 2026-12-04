@@ -25,6 +25,7 @@ public class WorldSticker : MonoBehaviour
     private TextMeshProUGUI before, after;
     private float pop = 1f;
     private Vector3 restScale;
+    private float sizeScale = 1f;
 
     /// <summary>Makes a sticker under parent. height = how tall its letters are (m). The sticker's middle sits on the
     /// parent's origin (move it with transform.localPosition).</summary>
@@ -131,6 +132,13 @@ public class WorldSticker : MonoBehaviour
         after.color = before.color = textColour;
     }
 
+    /// <summary>Extra size on top of its own (1 = normal): a crewmate's name tag swells while they talk.</summary>
+    public float SizeScale
+    {
+        get => sizeScale;
+        set { sizeScale = value; if (pop >= 1f) transform.localScale = restScale * sizeScale; }
+    }
+
     /// <summary>0 = invisible, 1 = solid (fading name tags, the shopkeeper's line).</summary>
     public float Alpha { get => group.alpha; set => group.alpha = value; }
 
@@ -141,7 +149,7 @@ public class WorldSticker : MonoBehaviour
         {
             pop = Mathf.Min(1f, pop + Time.deltaTime / 0.22f);
             float s = 1f + 0.18f * Mathf.Sin(pop * Mathf.PI) * (1f - pop * 0.5f);
-            transform.localScale = restScale * s;
+            transform.localScale = restScale * (s * sizeScale);
         }
         if (facing == Facing.Fixed) return;
         Camera cam = Camera.main;

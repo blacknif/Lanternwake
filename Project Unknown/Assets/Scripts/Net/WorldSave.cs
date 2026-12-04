@@ -234,6 +234,7 @@ public class WorldSave : MonoBehaviour
         if (CrewPurse.Instance != null) CrewPurse.Instance.LoadSave(data.seaGlass);
         if (CrewChart.Instance != null) CrewChart.Instance.LoadSave(data.charts);
         if (CrewMap.Instance != null) CrewMap.Instance.LoadSave(data.explored);
+        if (BoatUpgrades.Instance != null) BoatUpgrades.Instance.LoadSave(data.upgrades);
     }
 
     /// <summary>Host: write the save now. Does nothing on guests or before the slot has loaded.</summary>
@@ -246,6 +247,7 @@ public class WorldSave : MonoBehaviour
         if (CrewPurse.Instance != null) data.seaGlass = CrewPurse.Instance.SeaGlass;
         if (CrewChart.Instance != null) data.charts = new List<string>(CrewChart.Instance.Known);
         if (CrewMap.Instance != null) data.explored = CrewMap.Instance.SavePoints();
+        if (BoatUpgrades.Instance != null) data.upgrades = BoatUpgrades.Instance.SaveList();
         foreach (PlayerIdentity p in PlayerIdentity.OnServer) if (p != null && handedBack.Contains(p)) Remember(p);
         data.players = new List<PlayerItemsSave>(playerItems.Values);
         data.boatItems = SaveBoatItems();

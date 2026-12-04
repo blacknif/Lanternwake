@@ -42,6 +42,7 @@ public class MapTable : MonoBehaviour, IInteractable
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
     private static readonly Color Ink = new Color32(0x0F, 0x1B, 0x26, 0xFF);
     private static readonly Color DockColour = new Color32(0xF5, 0xA6, 0x23, 0xFF);
+    private static readonly Color GoalColour = new Color32(0x4F, 0xC1, 0xB6, 0xFF), Paper = new Color32(0xF4, 0xEF, 0xE4, 0xFF);
 
     private RenderTexture picture;
     private CommandBuffer draw;
@@ -188,6 +189,22 @@ public class MapTable : MonoBehaviour, IInteractable
         foreach (Dock dock in Dock.All)
             if (dock != null && map.ExploredAt(dock.transform.position) > 0.5f)
                 AddMark(map.ToMap(dock.transform.position), Mathf.Max(0.006f, 12f * unit), DockColour, 1f);
+
+        // Bearing's goal: a teal target where the crew should head next; once it has Route Plotting (the Shallows
+        // relit), a dotted teal route from the boat to it too.
+        if (StoryGoal.TryGetGoal(out Vector3 goal))
+        {
+            Vector2 to = map.ToMap(goal), from = map.ToMap(boat.position);
+            if (StoryGoal.RoutePlotting)
+            {
+                const int Dots = 7;
+                float gap = Vector2.Distance(from, to);
+                for (int i = 1; i <= Dots && gap > 0.04f; i++)
+                    AddMark(Vector2.Lerp(from, to, i / (Dots + 1f)), 0.0045f, GoalColour, 0f);
+            }
+            AddMark(to, 0.018f, GoalColour, 0f);
+            AddMark(to, 0.007f, Paper, 0f);
+        }
 
         if (Time.time >= nextCrewScan)   // crewmates come and go: look again every second
         {

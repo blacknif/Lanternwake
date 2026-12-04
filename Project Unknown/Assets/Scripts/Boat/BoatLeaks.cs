@@ -57,6 +57,8 @@ public class BoatLeaks : NetworkBehaviour
 
     /// <summary>How full the boat is (0 dry .. 1 full), as this PC shows it.</summary>
     public float Level => shownLevel;
+    /// <summary>How many holes are leaking right now (Bearing notices new ones).</summary>
+    public int LeakCount { get { int n = 0, bits = openLeaks.Value; while (bits != 0) { n += bits & 1; bits >>= 1; } return n; } }
 
     private void Awake()
     {
@@ -82,7 +84,8 @@ public class BoatLeaks : NetworkBehaviour
         if (!IsServerInitialized || washing) return;
         int open = Count(openLeaks.Value);
         float dt = Time.fixedDeltaTime;
-        float next = open > 0 ? level.Value + open * dt / fillSecondsOneLeak : level.Value - dt / drainSeconds;
+        float fill = fillSecondsOneLeak * BoatUpgrades.HullFillScale;   // a better hull lets water in slower
+        float next = open > 0 ? level.Value + open * dt / fill : level.Value - dt / drainSeconds;
         next = Mathf.Clamp01(next);
         if (!Mathf.Approximately(next, level.Value)) level.Value = next;
 
@@ -101,14 +104,14 @@ public class BoatLeaks : NetworkBehaviour
         if (collision.rigidbody != null && collision.rigidbody.mass < body.mass * 0.5f) return;   // anything light
         ContactPoint contact = collision.GetContact(0);
         float impact = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, contact.normal));   // straight into it, not a scrape
-        if (impact < bumpSpeed) return;
+        if (impact < bumpSpeed + BoatUpgrades.HullBumpBonus) return;   // a better hull shrugs off harder bumps
         MakeLeak(contact.point);
     }
 
     // A new leak at the free spot nearest this point (world), if there's room and it's been long enough.
     private void MakeLeak(Vector3 near)
     {
-        if (Time.time - lastLeakTime < leakCooldown || Count(openLeaks.Value) >= maxLeaks) return;
+        if (Time.time - lastLeakTime < leakCooldown || Count(openLeaks.Value) >= Mathf.Max(1, maxLeaks - BoatUpgrades.HullFewerLeaks)) return;
         Vector3 local = transform.InverseTransformPoint(near);
         int best = -1;
         float bestDistance = float.MaxValue;

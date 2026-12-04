@@ -5,7 +5,7 @@
 //     warm light inside, "HARBOUR STORE" over the door.
 //   • Counter with the Shopkeeper behind it (the Keeper model in teal, idle; buys what you hold) and shelves on both
 //     side walls.
-//   • Goods (ShopOffer): Repair Patch 20 on the left shelf, Chart: Coral Steps 50 on the counter. More: duplicate an
+//   • Goods (ShopOffer): Lanternwake → Economy → Restock Harbour Store fills the shelves (every tool + the Coral Steps chart). More: duplicate an
 //     offer, set Item/Location and Price, right-click ShopOffer → Refresh Display.
 //   • A sell zone with its sign and bell on the porch (same as the dock's).
 //   • Scene objects "CrewPurse" and "CrewChart" if missing; the Repair Hammer / Patch items if missing.
@@ -229,6 +229,137 @@ public static class ShopBuilder
         Selection.activeGameObject = root.gameObject;
         EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
         Debug.Log("[ShopBuilder] Shop rebuilt with the kit (6 x 6 m room). Press Ctrl+S.", root);
+    }
+
+    // ==================================================================== restock (1 Dec)
+    // Lanternwake → Economy → Restock Harbour Store: every tool the game has goes on the side shelves (middle shelf,
+    // 1.09 m), the chart stays on the counter. Cheap placeholder prices (Chu, 30 Nov: real pricing pass later). Run it
+    // again any time: offers it finds by name get the new item, price and spot; missing ones are made. Tools sell for 0,
+    // so buying and selling back can't make Sea Glass.
+    private struct Stock
+    {
+        public string name, item, location; public int price; public Vector3 pos; public float yaw;
+        public Stock(string name, string item, string location, int price, Vector3 pos, float yaw)
+        { this.name = name; this.item = item; this.location = location; this.price = price; this.pos = pos; this.yaw = yaw; }
+    }
+
+    [MenuItem("Lanternwake/Economy/Restock Harbour Store")]
+    private static void Restock()
+    {
+        Shop shop = Object.FindAnyObjectByType<Shop>(FindObjectsInactive.Include);
+        Transform root = shop != null ? shop.transform.parent : null;
+        if (root == null) { EditorUtility.DisplayDialog("Restock", "No shop in the open scene.", "OK"); return; }
+        const float shelfX = 2.143f, shelfY = 1.09f;   // the side shelves' middle shelf (see the kit above)
+        var stock = new[]
+        {
+            new Stock("Offer RepairHammer",  "RepairHammer", null, 5,  new Vector3(-shelfX, shelfY, -0.55f), 90f),
+            new Stock("Offer RepairPatch",   "RepairPatch",  null, 2,  new Vector3(-shelfX, shelfY, 0.3f), 90f),
+            new Stock("Offer Bell",          "Bell",         null, 3,  new Vector3(-shelfX, shelfY, 1.15f), 90f),
+            new Stock("Offer Lantern",       "Lantern",      null, 8,  new Vector3(shelfX, shelfY, -0.45f), -90f),
+            new Stock("Offer HarpoonGun",    "HarpoonGun",   null, 20, new Vector3(shelfX, shelfY, 0.75f), -90f),
+            new Stock("Offer Chart CoralSteps", null, "Coral Steps", 10, new Vector3(1f, 1.03f, -0.85f), 0f),
+        };
+        int made = 0, updated = 0;
+        var missing = new System.Collections.Generic.List<string>();
+        foreach (Stock s in stock)
+        {
+            ItemData item = s.item != null ? Resources.Load<ItemData>("Items/" + s.item) : null;
+            if (s.item != null && item == null) { missing.Add(s.item); continue; }
+            Transform t = root.Find(s.name);
+            if (t == null)
+            {
+                Offer(root, s.name, s.pos, Quaternion.Euler(0f, s.yaw, 0f), item, s.location, s.price, "");
+                made++;
+                continue;
+            }
+            Undo.RecordObject(t, "Restock shop");
+            t.localPosition = s.pos;
+            t.localRotation = Quaternion.Euler(0f, s.yaw, 0f);
+            ShopOffer offer = t.GetComponent<ShopOffer>();
+            if (offer == null) continue;
+            var so = new SerializedObject(offer);
+            so.FindProperty("item").objectReferenceValue = item;
+            so.FindProperty("location").stringValue = s.location ?? "";
+            so.FindProperty("price").intValue = s.price;
+            so.ApplyModifiedProperties();
+            offer.RefreshDisplay();
+            updated++;
+        }
+        Selection.activeGameObject = root.gameObject;
+        EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
+        string note = missing.Count > 0 ? " Not found in Resources/Items: " + string.Join(", ", missing) + "." : "";
+        Debug.Log($"[ShopBuilder] Harbour Store restocked: {made} new, {updated} updated.{note} Press Ctrl+S.", root);
+    }
+
+    // ==================================================================== boat upgrades (1 Dec)
+    // Lanternwake → Economy → Add Boat Upgrades: the scene object "BoatUpgrades" (NetworkObject + BoatUpgrades), the
+    // BoatLantern on the boat's mast lantern (Lantern_T1), and three upgrade cards pinned on the shop's front wall, left
+    // of the door, facing into the room: Engine, Hull, Lantern (Tier 2 for 30, Tier 3 for 60 once the Shallows are lit;
+    // cheap placeholder prices). Safe to run again: what exists is kept and the cards are moved back and refreshed.
+    [MenuItem("Lanternwake/Economy/Add Boat Upgrades")]
+    private static void AddBoatUpgrades()
+    {
+        var notes = new System.Collections.Generic.List<string>();
+
+        if (Object.FindAnyObjectByType<BoatUpgrades>(FindObjectsInactive.Include) == null)
+        {
+            var go = new GameObject("BoatUpgrades");
+            Undo.RegisterCreatedObjectUndo(go, "Add boat upgrades");
+            go.AddComponent<NetworkObject>();
+            go.AddComponent<BoatUpgrades>();
+            notes.Add("made BoatUpgrades");
+        }
+
+        BoatDeck boat = Object.FindAnyObjectByType<BoatDeck>(FindObjectsInactive.Include);
+        Transform lamp = boat != null ? FindDeep(boat.transform, "Lantern_T1") : null;
+        if (lamp == null) notes.Add("NO Lantern_T1 found under the Boat (add BoatLantern to the mast lantern by hand)");
+        else if (lamp.GetComponent<BoatLantern>() == null) { Undo.AddComponent<BoatLantern>(lamp.gameObject); notes.Add("mast lantern lit"); }
+
+        Shop shop = Object.FindAnyObjectByType<Shop>(FindObjectsInactive.Include);
+        Transform root = shop != null ? shop.transform.parent : null;
+        if (root == null) notes.Add("NO shop in the scene (no cards made)");
+        else
+        {
+            // Front wall inner face at z 2.35; left of the door = x -2.48 (side wall) .. -1.22 (door edge).
+            var lines = new[] { UpgradeLine.Engine, UpgradeLine.Hull, UpgradeLine.Lantern };
+            float[] xs = { -2.25f, -1.85f, -1.45f };
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string cardName = "Offer Upgrade " + lines[i];
+                Vector3 pos = new Vector3(xs[i], 1.1f, 2.33f);
+                Quaternion rot = Quaternion.Euler(0f, 180f, 0f);   // facing into the room
+                Transform t = root.Find(cardName);
+                if (t == null)
+                {
+                    Offer(root, cardName, pos, rot, null, null, 30, "");
+                    t = root.Find(cardName);
+                }
+                Undo.RecordObject(t, "Add boat upgrades");
+                t.localPosition = pos;
+                t.localRotation = rot;
+                ShopOffer offer = t.GetComponent<ShopOffer>();
+                var so = new SerializedObject(offer);
+                so.FindProperty("item").objectReferenceValue = null;
+                so.FindProperty("location").stringValue = "";
+                so.FindProperty("upgrade").enumValueIndex = (int)lines[i];
+                so.FindProperty("price").intValue = 30;
+                so.FindProperty("tier3Price").intValue = 60;
+                so.FindProperty("tier3FromStage").intValue = 2;
+                so.ApplyModifiedProperties();
+                offer.RefreshDisplay();
+            }
+            notes.Add("3 upgrade cards by the shop door");
+        }
+
+        if (boat != null) EditorSceneManager.MarkSceneDirty(boat.gameObject.scene);
+        Debug.Log("[ShopBuilder] Boat upgrades: " + string.Join(", ", notes) + ". Press Ctrl+S.");
+    }
+
+    private static Transform FindDeep(Transform parent, string name)
+    {
+        foreach (Transform t in parent.GetComponentsInChildren<Transform>(true))
+            if (t.name == name) return t;
+        return null;
     }
 
     private static GameObject M(string path) => AssetDatabase.LoadAssetAtPath<GameObject>(path);

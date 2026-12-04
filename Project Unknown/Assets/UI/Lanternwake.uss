@@ -427,6 +427,33 @@
 .hud-btn.copied { background-color: #F5A623; }
 .hud-btn-leave { background-color: #E0503F; color: #F4EFE4; }
 .hud-btn-leave:hover { background-color: #EC6B5A; }
+/* Voice chat: who's talking, stacked bottom-left above the mic sign; each name on its crew colour */
+.hud-talking { position: absolute; left: 24px; bottom: 56px; flex-direction: column-reverse; align-items: flex-start; }
+.hud-talking-name {
+    margin: 4px 0 0 0; padding: 3px 12px; border-radius: 10px; border-width: 2px; border-color: #0F1B26;
+    font-size: 20px; color: #0F1B26; rotate: -1.5deg;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+}
+
+/* Bearing's subtitles: a cream card, speaker's name in amber */
+.hud-subtitle-row { position: absolute; left: 0; right: 0; bottom: 214px; flex-direction: row; justify-content: center; }
+.hud-subtitle {
+    max-width: 960px; margin: 0; padding: 8px 22px; border-radius: 14px; white-space: normal; -unity-text-align: middle-center;
+    background-color: rgba(15, 27, 38, 0.88); border-width: 2px; border-color: #F4EFE4;
+    font-size: 26px; color: #F4EFE4;
+    opacity: 0; transition-property: opacity; transition-duration: 0.25s;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+}
+.hud-subtitle.show { opacity: 1; }
+
+/* Voice chat muted (M): a small coral sticker bottom-left, only while muted */
+.hud-mic-off {
+    position: absolute; left: 24px; bottom: 18px; margin: 0; padding: 3px 12px; border-radius: 10px;
+    background-color: #0F1B26; border-width: 2px; border-color: #F4EFE4;
+    font-size: 18px; color: #E0503F; display: none;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
+}
+
 .hud-version {
     position: absolute; right: 24px; bottom: 18px; margin: 0; padding: 0; font-size: 18px; color: rgba(244, 239, 228, 0.6);
     -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");

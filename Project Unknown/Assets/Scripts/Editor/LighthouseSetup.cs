@@ -115,6 +115,68 @@ public static class LighthouseSetup
         Debug.Log("[Lighthouse] Shallows Lighthouse added (dark). The cradle is on the side facing you. Save the scene.", root);
     }
 
+    // The Lens Stand where the crew brings each Lens Shard home: a stone plinth with three small cradles (Slot1-3), each
+    // with its shard (hidden until placed). Put it on Driftwood Harbour, by the dock. A scene object (NetworkObject +
+    // LensStand); it gets the Lens Shard item (made now if it doesn't exist yet).
+    [MenuItem("Lanternwake/World/Add Lens Stand At Scene View")]
+    private static void AddLensStand()
+    {
+        if (Object.FindAnyObjectByType<LensStand>() != null &&
+            !EditorUtility.DisplayDialog("Lens Stand", "There's already a Lens Stand in the scene. Add another?", "Add", "Cancel")) return;
+        SceneView view = SceneView.lastActiveSceneView;
+        if (view == null) { EditorUtility.DisplayDialog("Lens Stand", "Open a Scene view first.", "OK"); return; }
+        Physics.SyncTransforms();
+        Ray ray = view.camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        if (!Physics.Raycast(ray, out RaycastHit hit, 3000f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+        { EditorUtility.DisplayDialog("Lens Stand", "Point the middle of the Scene view at Driftwood Harbour, by the dock.", "OK"); return; }
+
+        if (!AssetDatabase.IsValidFolder("Assets/Art/World")) AssetDatabase.CreateFolder("Assets/Art", "World");
+        if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Art/World", "Lighthouse");
+        Material stone = Lit("Lighthouse_Stone_Mat", new Color32(0x8E, 0x8A, 0x80, 0xFF), false);
+        Material navy = Lit("Lighthouse_Navy_Mat", new Color32(0x16, 0x29, 0x3A, 0xFF), false);
+        Material teal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Items/Placeholders/LensShard_Mat.mat");
+        if (AssetDatabase.LoadAssetAtPath<ItemData>("Assets/Resources/Items/LensShard.asset") == null || teal == null)
+        {
+            ItemTools.CreateLensShard();
+            teal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Items/Placeholders/LensShard_Mat.mat");
+        }
+
+        var root = new GameObject("Lens Stand");
+        Undo.RegisterCreatedObjectUndo(root, "Add Lens Stand");
+        Shape(root, PrimitiveType.Cube, new Vector3(0f, 0.35f, 0f), new Vector3(1.9f, 0.7f, 0.8f), stone);
+        Shape(root, PrimitiveType.Cube, new Vector3(0f, 0.72f, 0f), new Vector3(2f, 0.06f, 0.9f), navy);
+        for (int i = 0; i < LensStand.Slots; i++)
+        {
+            var slot = new GameObject($"Slot{i + 1}");
+            slot.transform.SetParent(root.transform, false);
+            slot.transform.localPosition = new Vector3((i - 1) * 0.62f, 0.75f, 0f);
+            Shape(slot, PrimitiveType.Cylinder, new Vector3(0f, 0.04f, 0f), new Vector3(0.3f, 0.04f, 0.3f), stone);
+            var shard = new GameObject("Shard");
+            shard.transform.SetParent(slot.transform, false);
+            shard.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            if (teal != null)
+            {
+                Shape(shard, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0f), new Vector3(0.14f, 0.38f, 0.14f), teal, new Vector3(0f, 45f, 8f));
+                Shape(shard, PrimitiveType.Cube, new Vector3(0.07f, 0.11f, 0.02f), new Vector3(0.08f, 0.2f, 0.08f), teal, new Vector3(0f, 20f, -25f));
+            }
+            shard.SetActive(false);
+        }
+        var box = root.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.6f, 0f);
+        box.size = new Vector3(2f, 1.2f, 0.9f);
+        root.AddComponent<NetworkObject>();
+        var stand = root.AddComponent<LensStand>();
+        var so = new SerializedObject(stand);
+        so.FindProperty("lensShard").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ItemData>("Assets/Resources/Items/LensShard.asset");
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        Vector3 facing = Vector3.ProjectOnPlane(-view.camera.transform.forward, Vector3.up);
+        root.transform.SetPositionAndRotation(hit.point, Quaternion.LookRotation(facing.sqrMagnitude > 0.001f ? facing : Vector3.forward));
+        Selection.activeGameObject = root;
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
+        Debug.Log("[Lighthouse] Lens Stand added. Save the scene.", root);
+    }
+
     private static void Shape(GameObject parent, PrimitiveType type, Vector3 position, Vector3 scale, Material mat, Vector3 euler = default)
     {
         GameObject part = GameObject.CreatePrimitive(type);

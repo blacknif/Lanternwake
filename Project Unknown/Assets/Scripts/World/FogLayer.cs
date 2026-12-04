@@ -73,6 +73,14 @@ public class FogLayer : MonoBehaviour
         if (cam != null)
             foreach (Light lamp in ItemGlow.LitLamps)
                 if (lamp != null) want = Mathf.Max(want, clear - Vector3.Distance(cam.transform.position, lamp.transform.position) * 0.5f);
+        // The boat's mast lantern (always lit; its upgrade tier sets how far). It fades slower with distance than a
+        // hand lantern, so the whole deck, stern included, sits in its circle.
+        if (cam != null && BoatLantern.Instance != null)
+        {
+            float boatClear = BoatUpgrades.LanternClear * (WeatherSync.Instance != null && WeatherSync.Instance.RelitHere ? 2f : 1f);
+            want = Mathf.Max(want, boatClear - Vector3.Distance(cam.transform.position, BoatLantern.Instance.FlamePosition) * 0.25f);
+            clear = Mathf.Max(clear, boatClear);
+        }
         lanternShown = Mathf.MoveTowards(lanternShown, want, Time.deltaTime * clear * 0.8f);
         return lanternShown;
     }

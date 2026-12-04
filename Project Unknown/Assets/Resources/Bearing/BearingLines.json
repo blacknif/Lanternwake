@@ -1,0 +1,38 @@
+{
+  "lines": [
+    { "id": "greet", "text": "Oh! There you are. Hello, crew... I'm Bearing. I think? The lights went out, you see, and most of me went out with them. But I'm sure of one thing. They can burn again." },
+
+    { "id": "hint_start_1", "text": "Coral Steps... something old is sleeping in the sand there. And it's hugging an ember that isn't its own. Rude, really." },
+    { "id": "hint_start_2", "text": "The old crab on Coral Steps! His shell's too tough to crack... unless you shine a light at him. Bring a lantern. Bring two!" },
+    { "id": "hint_start_3", "text": "Hm? Oh, the plan! Sell the salvage, patch the boat, then point us at Coral Steps. I'll know it when I smell it. Do I smell? I'll know it." },
+    { "id": "hint_heart_1", "text": "You've got the Ember Heart! Up to the lighthouse with it. That lamp's been cold for so long... it'll be so glad." },
+    { "id": "hint_heart_2", "text": "Heavy, isn't it? That's a whole lighthouse's heart you're hugging. Up the hill, to the lamp. Mind the steps!" },
+    { "id": "hint_lamp_1", "text": "It's in! Now hold the lamp, all of you. Together! It wakes faster with more hands... a bit like me in the mornings." },
+    { "id": "hint_lamp_2", "text": "Don't let go yet! It needs warming up. Like cold hands round a cup of something nice." },
+    { "id": "hint_shard_1", "text": "That Lens Shard wants to go home. Take it to the stand in Driftwood Harbour. I've marked it on the chart table." },
+    { "id": "hint_shard_2", "text": "Shiny, isn't it? It's not for selling! Back to the harbour with it, to the Lens Stand." },
+    { "id": "hint_lit_1", "text": "The Shallows are lit... and I remember things! The keepers. Their boots on the stairs. There's more of me out in the Fog. I can feel it." },
+    { "id": "hint_lit_2", "text": "Look at that water. Clear as anything! When the next light calls, I'll hear it. Till then... the harbour pays well for shiny things." },
+
+    { "id": "first_sail", "text": "Ooh, we're off! Steady at the wheel. The sea remembers the way, even if I don't." },
+    { "id": "fog_1", "text": "The Fog... Keep a lantern lit, and stay close to me. It hides more than islands out here." },
+    { "id": "fog_2", "text": "Lanterns up! Out here, if you don't steer, the Fog will. And it steers terribly." },
+    { "id": "leak_1", "text": "Water! We're taking water! Hammer, patch, anything, quickly!" },
+    { "id": "leak_2", "text": "Another hole?! Fix it before she drinks the whole sea!" },
+    { "id": "downed_1", "text": "No, no, no, up you get, sailor! Someone help them up!" },
+    { "id": "downed_2", "text": "Oh! Quickly, quickly, before the cold gets in!" },
+
+    { "id": "snapjaw_wake", "text": "Uh oh. He's awake! Lanterns up! Light's the only thing that opens that shell!" },
+    { "id": "snapjaw_crack_1", "text": "He cracked! Did you hear that? Keep going!" },
+    { "id": "snapjaw_crack_2", "text": "One more! He's slower than he looks... and much grumpier." },
+    { "id": "snapjaw_slam_tip", "text": "See the ring? When he rises up... jump, just as he lands!" },
+    { "id": "snapjaw_burrow_tip", "text": "He's under the sand! When the ripple stops, run! Away from it!" },
+    { "id": "snapjaw_pillar", "text": "Ha! Right into the coral! His shell's wide open, go, go, go!" },
+    { "id": "snapjaw_beaten", "text": "You did it! And look... the Ember Heart. Oh, it's beautiful. Let's take it to the lighthouse." },
+
+    { "id": "heart_pickup", "text": "Careful with that! It's warm... and it feels... familiar? Like a song I used to know." },
+    { "id": "route_unlocked", "text": "Oh! And I can see the way now. Clear as a star. Look at the chart table, I've drawn it for you." },
+    { "id": "shard_placed", "text": "There! One light back home, where it belongs. Two more out in the Fog... and then, the First Light." },
+    { "id": "relit", "text": "Oh... oh, I remember. The keepers. The long nights. The light going round, and round... Thank you, crew. Thank you." }
+  ]
+}

@@ -431,6 +431,55 @@ public static class ItemTools
     }
 
     // A glowing ember: warm orange that shines (bloom gives it a halo).
+    // The Lens Shard: what a relit lighthouse gives (heavy, glowing teal glass, can't be sold: value 0). It goes on the
+    // Lens Stand at Driftwood Harbour. Also hands it to every Lighthouse and Lens Stand in the open scene. Safe to run again.
+    [MenuItem("Lanternwake/World/Create Lens Shard Item")]
+    internal static void CreateLensShard()
+    {
+        EnsureFolders();
+        Material teal = TealGlowMaterial();
+        var model = new GameObject("LensShard_Placeholder");
+        AddShape(model, PrimitiveType.Cube, new Vector3(0f, 0.22f, 0f), new Vector3(0.16f, 0.42f, 0.16f), teal, new Vector3(0f, 45f, 12f));
+        AddShape(model, PrimitiveType.Cube, new Vector3(0.09f, 0.13f, 0.03f), new Vector3(0.09f, 0.24f, 0.09f), teal, new Vector3(0f, 20f, -28f));
+        AddShape(model, PrimitiveType.Cube, new Vector3(-0.08f, 0.11f, -0.04f), new Vector3(0.08f, 0.2f, 0.08f), teal, new Vector3(10f, 60f, 30f));
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(model, $"{PlaceholderFolder}/LensShard_Placeholder.prefab");
+        Object.DestroyImmediate(model);
+        ItemData shard = CreateItem(asset, "LensShard", heavy: true, displayName: "Lens Shard", value: 0);
+        ApplyHoldPreset(shard, hand: new Vector3(0f, -0.3f, 0.42f), hold: Vector3.zero, viewScale: 1f, grip: 0.3f,
+                        gripOffset: new Vector3(0.16f, 0f, 0f));
+        MakeIcon(shard);
+        AssetDatabase.SaveAssets();
+
+        int handed = 0;
+        foreach (MonoBehaviour b in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (!(b is Lighthouse) && !(b is LensStand)) continue;
+            var so = new SerializedObject(b);
+            SerializedProperty field = so.FindProperty("lensShard");
+            if (field == null) continue;
+            field.objectReferenceValue = shard;
+            so.ApplyModifiedProperties();
+            handed++;
+        }
+        if (handed > 0) UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
+        Debug.Log($"[ItemTools] Lens Shard ready (heavy, can't be sold){(handed > 0 ? $"; set on {handed} lighthouse/stand(s) — save the scene" : "")}.");
+    }
+
+    private static Material TealGlowMaterial()
+    {
+        string path = $"{PlaceholderFolder}/LensShard_Mat.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat != null) return mat;
+        mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        mat.SetColor("_BaseColor", new Color32(0x9F, 0xE6, 0xDD, 0xFF));
+        mat.SetFloat("_Smoothness", 0.9f);
+        mat.EnableKeyword("_EMISSION");
+        mat.SetColor("_EmissionColor", new Color(0.31f, 0.76f, 0.71f) * 2.5f);
+        mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        AssetDatabase.CreateAsset(mat, path);
+        return mat;
+    }
+
     private static Material EmberMaterial()
     {
         string path = $"{PlaceholderFolder}/Ember_Mat.mat";
