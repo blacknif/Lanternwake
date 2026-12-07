@@ -5,6 +5,9 @@
 // height fog), in COZY's own fog colours (CZY_FogColor4 near, CZY_FogColor5 far: they already follow the time of day
 // and the areas). The sky counts as far away, so the fog climbs up from the horizon and hides the cloud dome's edges
 // and the aurora out in the Fog. FogLayer sets the _LW_Fog* globals; at _LW_FogAmount 0 (harbour) it does nothing.
+// World stickers (name tags, price tags) write no depth, so this pass would fog them as if they were the sky behind
+// them: they mark stencil bit 64 (WorldSticker.FogStencilBit) and are skipped here. Needs "Bind Depth-Stencil" ticked
+// on this pass's Full Screen Pass Renderer Feature (PC_Renderer); without it the stencil test just passes everywhere.
 Shader "Lanternwake/Sea Fog Fullscreen"
 {
     SubShader
@@ -15,6 +18,7 @@ Shader "Lanternwake/Sea Fog Fullscreen"
         Pass
         {
             Name "SeaFog"
+            Stencil { Ref 64 ReadMask 64 Comp NotEqual }   // skip world stickers (see the top)
 
             HLSLPROGRAM
             #pragma vertex Vert

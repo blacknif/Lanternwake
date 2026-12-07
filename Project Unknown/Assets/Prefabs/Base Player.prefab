@@ -182,8 +182,6 @@ MonoBehaviour:
   swimAcceleration: 6
   floatUpSpeed: 1.2
   maxDiveDepth: 9
-  returnToBoatDistance: 40
-  returnHoldTime: 1
   climbSpeed: 1.6
   lookSensitivity: 0.12
   maxLookAngle: 85
@@ -480,8 +478,9 @@ MonoBehaviour:
   breathRefillSeconds: 3
   eyeHeight: 1.4
   drownSeconds: 8
-  regenDelay: 60
-  regenSeconds: 15
+  healDelay: 10
+  healStep: 0.25
+  healStepSeconds: 4
   reviveWindow: 30
   soloWindow: 5
   reviveSeconds: 3
@@ -504,6 +503,12 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   maxOriginDistance: 3
   muzzleForward: 0.6
+  stuckSeconds: 0.6
+  flareWindUp: 0.5
+  flareCooldown: 8
+  flareRange: 8
+  flareAngle: 60
+  stunSeconds: 4
 --- !u!1 &7242742394113443571
 GameObject:
   m_ObjectHideFlags: 0

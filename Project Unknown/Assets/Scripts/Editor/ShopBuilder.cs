@@ -233,7 +233,7 @@ public static class ShopBuilder
 
     // ==================================================================== restock (1 Dec)
     // Lanternwake → Economy → Restock Harbour Store: every tool the game has goes on the side shelves (middle shelf,
-    // 1.09 m), the chart stays on the counter. Cheap placeholder prices (Chu, 30 Nov: real pricing pass later). Run it
+    // 1.09 m), the chart stays on the counter. Prices from the balance pass (Jovan, 8 Dec). Run it
     // again any time: offers it finds by name get the new item, price and spot; missing ones are made. Tools sell for 0,
     // so buying and selling back can't make Sea Glass.
     private struct Stock
@@ -252,12 +252,12 @@ public static class ShopBuilder
         const float shelfX = 2.143f, shelfY = 1.09f;   // the side shelves' middle shelf (see the kit above)
         var stock = new[]
         {
-            new Stock("Offer RepairHammer",  "RepairHammer", null, 5,  new Vector3(-shelfX, shelfY, -0.55f), 90f),
-            new Stock("Offer RepairPatch",   "RepairPatch",  null, 2,  new Vector3(-shelfX, shelfY, 0.3f), 90f),
-            new Stock("Offer Bell",          "Bell",         null, 3,  new Vector3(-shelfX, shelfY, 1.15f), 90f),
-            new Stock("Offer Lantern",       "Lantern",      null, 8,  new Vector3(shelfX, shelfY, -0.45f), -90f),
-            new Stock("Offer HarpoonGun",    "HarpoonGun",   null, 20, new Vector3(shelfX, shelfY, 0.75f), -90f),
-            new Stock("Offer Chart CoralSteps", null, "Coral Steps", 10, new Vector3(1f, 1.03f, -0.85f), 0f),
+            new Stock("Offer RepairHammer",  "RepairHammer", null, 25, new Vector3(-shelfX, shelfY, -0.55f), 90f),
+            new Stock("Offer RepairPatch",   "RepairPatch",  null, 8,  new Vector3(-shelfX, shelfY, 0.3f), 90f),
+            new Stock("Offer Bell",          "Bell",         null, 15, new Vector3(-shelfX, shelfY, 1.15f), 90f),
+            new Stock("Offer Lantern",       "Lantern",      null, 40, new Vector3(shelfX, shelfY, -0.45f), -90f),
+            new Stock("Offer HarpoonGun",    "HarpoonGun",   null, 120, new Vector3(shelfX, shelfY, 0.75f), -90f),
+            new Stock("Offer Chart CoralSteps", null, "Coral Steps", 60, new Vector3(1f, 1.03f, -0.85f), 0f),
         };
         int made = 0, updated = 0;
         var missing = new System.Collections.Generic.List<string>();
@@ -294,8 +294,8 @@ public static class ShopBuilder
     // ==================================================================== boat upgrades (1 Dec)
     // Lanternwake → Economy → Add Boat Upgrades: the scene object "BoatUpgrades" (NetworkObject + BoatUpgrades), the
     // BoatLantern on the boat's mast lantern (Lantern_T1), and three upgrade cards pinned on the shop's front wall, left
-    // of the door, facing into the room: Engine, Hull, Lantern (Tier 2 for 30, Tier 3 for 60 once the Shallows are lit;
-    // cheap placeholder prices). Safe to run again: what exists is kept and the cards are moved back and refreshed.
+    // of the door, facing into the room: Engine, Hull, Lantern (Tier 2 for 250, Tier 3 for 600 once the Shallows are lit;
+    // balance-pass prices, 8 Dec). Safe to run again: what exists is kept and the cards are moved back and refreshed.
     [MenuItem("Lanternwake/Economy/Add Boat Upgrades")]
     private static void AddBoatUpgrades()
     {
@@ -342,8 +342,8 @@ public static class ShopBuilder
                 so.FindProperty("item").objectReferenceValue = null;
                 so.FindProperty("location").stringValue = "";
                 so.FindProperty("upgrade").enumValueIndex = (int)lines[i];
-                so.FindProperty("price").intValue = 30;
-                so.FindProperty("tier3Price").intValue = 60;
+                so.FindProperty("price").intValue = 250;
+                so.FindProperty("tier3Price").intValue = 600;
                 so.FindProperty("tier3FromStage").intValue = 2;
                 so.ApplyModifiedProperties();
                 offer.RefreshDisplay();

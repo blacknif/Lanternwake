@@ -35,7 +35,7 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     [Tooltip("Places that go on the crew's chart when it's relit.")]
     [SerializeField] private string[] chartPlaces = { "Coral Steps" };
     [Tooltip("Sea Glass the crew gets when it's relit (placeholder: cheap for now).")]
-    [SerializeField, Min(0)] private int seaGlassReward = 300;
+    [SerializeField, Min(0)] private int seaGlassReward = 400;
     [Tooltip("What it gives when relit (Lanternwake → World → Create Lens Shard Item).")]
     [SerializeField] private ItemData lensShard;
     [Tooltip("Which shard this is on the Lens Stand (the Shallows = 1).")]

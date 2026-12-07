@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Pearl Clam
   icon: {fileID: 2800000, guid: 881d94dbe7cc8d945aa061ab12105526, type: 3}
-  seaGlassValue: 15
+  seaGlassValue: 25
   heavy: 0
   use: 0
   worldPrefab: {fileID: 4434587511362825121, guid: 75238986705494f4a9be333ead5b5e9f, type: 3}

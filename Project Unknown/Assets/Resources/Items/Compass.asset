@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Compass
   icon: {fileID: 2800000, guid: aef8532cbc4d3a04ba2bcb56806bd7d1, type: 3}
-  seaGlassValue: 60
+  seaGlassValue: 80
   heavy: 0
   use: 0
   worldPrefab: {fileID: 8184770592435217248, guid: 5d811b3d32a306c458ed745222c1dd7d, type: 3}

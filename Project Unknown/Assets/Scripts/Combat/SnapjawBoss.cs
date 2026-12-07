@@ -49,9 +49,9 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     [SerializeField] private float resetAfter = 5f;
 
     [Header("The fight")]
-    [Tooltip("Damage needed to win each round, by crew size: 1 player, 2 players, 3 or more. The crew is counted as he rises " +
-             "(players in or near the arena) and stays fixed for the fight. A harpoon does 2, the hammer 0.5.")]
-    [SerializeField] private float[] healthPerRound = { 8f, 11f, 14f };
+    [Tooltip("Damage needed to win each round, by crew size: 1, 2, 3, 4 or more players (about +40 % per extra player; balance pass " +
+             "8 Dec). The crew is counted as he rises (players in or near the arena) and stays fixed for the fight. A harpoon does 2, the hammer 1.")]
+    [SerializeField] private float[] healthPerRound = { 14f, 20f, 25f, 31f };
     [Tooltip("Extra rest between his attacks when one player fights him alone (s).")]
     [SerializeField, Min(0f)] private float soloRestBonus = 0.5f;
     [Tooltip("How long his shell stays open after a flare or a pillar crash, per round (s).")]
@@ -110,7 +110,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     [SerializeField] private ItemData trophy;
     [Tooltip("The Ember Heart: the key that relights the Shallows lighthouse (heavy).")]
     [SerializeField] private ItemData emberHeart;
-    [SerializeField] private int seaGlassReward = 100;
+    [SerializeField] private int seaGlassReward = 150;
 
     [Header("Look (found by name anywhere under him if empty; SnapjawAnimator does legs, pincers and face)")]
     [Tooltip("Everything that rises out of the sand when he wakes (\"Body\", the one with the Shell).")]

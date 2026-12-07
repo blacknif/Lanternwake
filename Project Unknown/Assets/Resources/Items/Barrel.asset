@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Barrel
   icon: {fileID: 2800000, guid: 51dde0c0e0160294a8db3cb65ea739d9, type: 3}
-  seaGlassValue: 35
+  seaGlassValue: 50
   heavy: 1
   use: 0
   worldPrefab: {fileID: 3571400398534502181, guid: 72a93eaee396e9d4e9d7826d7c82bc52, type: 3}

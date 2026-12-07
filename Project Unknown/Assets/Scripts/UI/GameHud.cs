@@ -71,6 +71,11 @@ public class GameHud : MonoBehaviour
     private int purse = -1;   // -1 = not in a game (hidden)
     private Label micOff;
     private bool micOffShown;
+
+    // Taken shop orders (top right): icon, "1/2", + gem bonus; ticked teal when done (ShopRequests, synced)
+    private VisualElement orders;
+    private int ordersSeen = -2;
+    private ShopRequests ordersFrom;
     private VisualElement talking;
     private string talkingKey = "";
     private List<string> talkingNames = new List<string>();
@@ -363,6 +368,7 @@ public class GameHud : MonoBehaviour
         if (subtitle != null && subtitleUntil > 0f && now > subtitleUntil) { subtitleUntil = 0f; subtitle.RemoveFromClassList("show"); }
         if (note != null && noteUntil > 0f && now > noteUntil) { noteUntil = 0f; note.RemoveFromClassList("show"); }
         if (purseGain != null && gainUntil > 0f && now > gainUntil) { gainUntil = 0f; purseGain.RemoveFromClassList("show"); }
+        UpdateOrders();
 
         // Esc: the card with the join code and Leave (your own UI mode, set by PlayerMovement).
         PlayerInteractor me = PlayerInteractor.Local;
@@ -557,6 +563,42 @@ public class GameHud : MonoBehaviour
         }
     }
 
+    // Redraws only when the synced order list changed (its Version) or the HUD was rebuilt (ordersSeen reset).
+    private void UpdateOrders()
+    {
+        if (orders == null) return;
+        ShopRequests requests = ShopRequests.Instance;
+        int version = requests != null ? requests.Version : -1;
+        if (requests == ordersFrom && version == ordersSeen) return;
+        ordersFrom = requests;
+        ordersSeen = version;
+        orders.Clear();
+        if (requests == null) return;
+        foreach (RequestEntry e in requests.Open)
+        {
+            if (!e.Accepted) continue;
+            var card = new VisualElement { pickingMode = PickingMode.Ignore };
+            card.AddToClassList("hud-order");
+            card.EnableInClassList("done", e.Done);
+            ItemData item = ItemData.Find(e.ItemId);
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("hud-order-icon");
+            if (item != null && item.icon != null) icon.style.backgroundImage = new StyleBackground(item.icon);
+            card.Add(icon);
+            var count = new Label($"{Mathf.Min(e.Progress, e.Count)}/{e.Count}") { pickingMode = PickingMode.Ignore };
+            count.AddToClassList("hud-order-count");
+            card.Add(count);
+            var gem = new VisualElement { pickingMode = PickingMode.Ignore };
+            gem.AddToClassList("hud-gem");
+            gem.AddToClassList("hud-gem-small");
+            card.Add(gem);
+            var bonus = new Label($"+{e.Bonus}") { pickingMode = PickingMode.Ignore };
+            bonus.AddToClassList("hud-order-bonus");
+            card.Add(bonus);
+            orders.Add(card);
+        }
+    }
+
     private void ShowPurse()
     {
         if (purseRow == null) return;
@@ -705,6 +747,10 @@ public class GameHud : MonoBehaviour
         noteRow.Add(note);
         root.Add(noteRow);
         if (noteUntil > Time.time) { note.text = noteText; note.AddToClassList("show"); }
+        orders = new VisualElement { name = "orders", pickingMode = PickingMode.Ignore };
+        orders.AddToClassList("hud-orders");
+        root.Add(orders);
+        ordersSeen = -2;   // draw them into the new HUD on the next frame
         micOff = root.Q<Label>("mic-off");
         if (micOff != null) micOff.style.display = micOffShown ? DisplayStyle.Flex : DisplayStyle.None;
         fpsLabel = root.Q<Label>("fps");

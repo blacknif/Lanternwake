@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Glass Float
   icon: {fileID: 2800000, guid: f506ffa6bde4f4b41bb4bdbc66604d30, type: 3}
-  seaGlassValue: 12
+  seaGlassValue: 15
   heavy: 0
   use: 0
   worldPrefab: {fileID: 8370244252541365471, guid: a92e6e5aabf6f7349af0453037084283, type: 3}

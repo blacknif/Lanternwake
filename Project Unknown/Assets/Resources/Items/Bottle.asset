@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Bottle
   icon: {fileID: 2800000, guid: 9acafc437a72a2947b061b8689bb6d7b, type: 3}
-  seaGlassValue: 40
+  seaGlassValue: 30
   heavy: 0
   use: 0
   worldPrefab: {fileID: 6827468891771092121, guid: 6bc21cbade0e33d49be0b9bdd84ade75, type: 3}

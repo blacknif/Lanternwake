@@ -394,6 +394,34 @@ public class PlayerInventory : NetworkBehaviour
         return true;
     }
 
+    /// <summary>Up to max of this item from what this player carries (arms first, then the hotbar and spare hand), each
+    /// one's grade added to grades (0 = not graded). take = false only counts (your PC, for the prompt's price);
+    /// take = true removes them (host only: handing in a shop order). Returns how many.</summary>
+    public int CollectForOrder(string id, int max, System.Collections.Generic.List<int> grades, bool take)
+    {
+        if (string.IsNullOrEmpty(id) || max <= 0 || (take && !IsServerStarted)) return 0;
+        int n = 0;
+        if (carried.Value == id)
+        {
+            grades?.Add(0);
+            if (take) carried.Value = "";
+            n++;
+        }
+        for (int i = 0; i < slots.Count && n < max; i++)
+        {
+            if (slots[i].Id != id) continue;
+            int grade = slots[i].Grade;
+            int here = Mathf.Min(CountOf(slots[i]), max - n);
+            for (int k = 0; k < here; k++)
+            {
+                grades?.Add(grade);
+                if (take) RemoveOne(i);
+            }
+            n += here;
+        }
+        return n;
+    }
+
     // ============ Host: weapons (PlayerWeapons calls these) ============
     /// <summary>Host: set a gun's shots in slot i (firing, reloading, the Supply Chest).</summary>
     public void SetAmmo(int i, int ammo, int loaded)

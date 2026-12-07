@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Snapjaw Shell
   icon: {fileID: 2800000, guid: b0af3d6cd18dee14ab07af3783cc94f7, type: 3}
-  seaGlassValue: 150
+  seaGlassValue: 250
   graded: 1
   maxStack: 1
   heavy: 1

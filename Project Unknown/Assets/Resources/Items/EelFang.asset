@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Eel Fang
   icon: {fileID: 2800000, guid: d7abda55af7894a4984c5ba779c1ae36, type: 3}
-  seaGlassValue: 5
+  seaGlassValue: 12
   graded: 1
   maxStack: 1
   heavy: 0

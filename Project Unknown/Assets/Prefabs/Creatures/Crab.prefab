@@ -208,7 +208,7 @@ MonoBehaviour:
   _componentIndexCache: 1
   _addedNetworkObject: {fileID: 1614980194372586391}
   _networkObjectCache: {fileID: 1614980194372586391}
-  maxHealth: 3
+  maxHealth: 6
   drops:
   - item: {fileID: 11400000, guid: a94d37f724cb23a49b53f20d00a321e5, type: 2}
     count: 1

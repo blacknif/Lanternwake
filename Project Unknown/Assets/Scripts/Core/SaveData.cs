@@ -104,6 +104,7 @@ public class RequestSlotSave
     public int count;
     public int progress;
     public int bonus;
+    public bool accepted;   // taken by the crew (8 Dec); older saves read as not taken
 }
 
 [Serializable]

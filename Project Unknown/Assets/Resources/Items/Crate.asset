@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Crate
   icon: {fileID: 2800000, guid: 5c195e5c0a5a9724daab76382e0e49f6, type: 3}
-  seaGlassValue: 20
+  seaGlassValue: 35
   heavy: 1
   use: 0
   worldPrefab: {fileID: 2928691627481660322, guid: 65aa7b79094b1d34d9733d750a61007b, type: 3}

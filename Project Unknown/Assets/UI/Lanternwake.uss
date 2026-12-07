@@ -252,6 +252,23 @@
 .hud-purse-gain.show { opacity: 1; scale: 1 1; translate: 0 0; }
 .hud-purse-gain.spend { background-color: #E0503F; color: #F4EFE4; }
 
+/* Taken shop orders (top-right, like the purse's twin): item icon, 1/2, gem +50; teal once done */
+.hud-orders { position: absolute; top: 22px; right: 24px; flex-direction: column; align-items: flex-end; }
+.hud-order {
+    flex-direction: row; align-items: center; margin: 0 0 8px 0; padding: 4px 14px 4px 8px; border-radius: 14px;
+    background-color: #F4EFE4; border-width: 3px; border-bottom-width: 6px; border-color: #0F1B26; rotate: 1.5deg;
+}
+.hud-order.done { background-color: #4FC1B6; }
+.hud-order-icon { width: 40px; height: 40px; -unity-background-scale-mode: scale-to-fit; }
+.hud-order-count {
+    margin: 0 12px 0 8px; padding: 0; font-size: 22px; color: #0F1B26;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Black.ttf?fileID=12800000&guid=d476a2f3a9afa2646a825d0fdfd88c51&type=3");
+}
+.hud-order-bonus {
+    margin: 0 0 0 6px; padding: 0; font-size: 20px; color: #0F1B26;
+    -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20Black.ttf?fileID=12800000&guid=d476a2f3a9afa2646a825d0fdfd88c51&type=3");
+}
+
 /* F3 performance readout, under the purse */
 .hud-fps {
     position: absolute; top: 92px; left: 24px; margin: 0; padding: 3px 12px; border-radius: 10px;

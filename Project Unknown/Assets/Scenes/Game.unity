@@ -7013,7 +7013,7 @@ MonoBehaviour:
   upgrade: 0
   tier3Price: 60
   tier3FromStage: 2
-  price: 5
+  price: 25
   description: 
   priceTag: {fileID: 85712785}
   showFromStage: 0
@@ -11731,9 +11731,10 @@ MonoBehaviour:
   arenaRadius: 45
   resetAfter: 5
   healthPerRound:
-  - 8
-  - 11
   - 14
+  - 20
+  - 25
+  - 31
   soloRestBonus: 0.5
   openSeconds:
   - 4
@@ -11777,7 +11778,7 @@ MonoBehaviour:
   crabsToCall: 3
   trophy: {fileID: 11400000, guid: 464512d1050b48844b77369bc3e9d6e4, type: 2}
   emberHeart: {fileID: 11400000, guid: f69aaa252603e6242bca27ce316e2cab, type: 2}
-  seaGlassReward: 100
+  seaGlassReward: 150
   body: {fileID: 0}
   shell: {fileID: 0}
   cracks: []
@@ -15431,7 +15432,7 @@ MonoBehaviour:
   upgrade: 0
   tier3Price: 60
   tier3FromStage: 2
-  price: 20
+  price: 120
   description: 
   priceTag: {fileID: 789471532}
   showFromStage: 0
@@ -16687,7 +16688,7 @@ Transform:
   m_GameObject: {fileID: 413074646}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -2.143, y: 1.058, z: 1.15}
+  m_LocalPosition: {x: -2.081, y: 1.053, z: 1.15}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -16712,7 +16713,7 @@ MonoBehaviour:
   upgrade: 0
   tier3Price: 60
   tier3FromStage: 2
-  price: 3
+  price: 15
   description: 
   priceTag: {fileID: 836082061}
   showFromStage: 0
@@ -18477,7 +18478,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_LensFlareData: {fileID: 11400000, guid: b7bd2fcbf47c015488d42ef693c6db7d, type: 2}
   version: 0
-  intensity: 0.7336039
+  intensity: 1.3338252
   maxAttenuationDistance: 100
   maxAttenuationScale: 100
   distanceAttenuationCurve:
@@ -18662,7 +18663,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 0.7564656, g: 0.7412143, b: 0.634455, a: 1}
+  m_Color: {r: 1.375392, g: 1.3476623, b: 1.1535546, a: 0}
   m_Intensity: 2
   m_Range: 10
   m_SpotAngle: 30
@@ -19755,7 +19756,7 @@ MonoBehaviour:
   cachedWeatherSphere: {fileID: 662382563}
   cachedSystem: {fileID: 511356376}
   biomes: []
-  weight: 1
+  weight: 0
   totalSystemWeight: 0
   atmosphereProfile: {fileID: 11400000, guid: 8cc0487e978305c49a20079f78f36ba0, type: 2}
   transitioningAtmosphere: 0
@@ -19774,7 +19775,7 @@ MonoBehaviour:
   cachedWeatherSphere: {fileID: 662382563}
   cachedSystem: {fileID: 511356376}
   biomes: []
-  weight: 1
+  weight: 0
   totalSystemWeight: 0
   cumulus: 0
   cirrus: 0
@@ -20450,7 +20451,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 532123831}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0.00458622}
+  m_LocalPosition: {x: 0, y: 0, z: 0.042}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -20458,7 +20459,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0008146767, y: 0.6400002}
+  m_AnchoredPosition: {x: 0.001, y: 0.6400002}
   m_SizeDelta: {x: 0.9, y: 0.45}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &532123833
@@ -31865,7 +31866,7 @@ MonoBehaviour:
   borderHeight: 0.553
   borderEffect: 1
   borderVariation: 0.95
-  fogDensity: 2
+  fogDensity: 1
   usePhysicalSunHeight: 1
   sunDirection: 120
   sunPitch: 0
@@ -32060,11 +32061,11 @@ MonoBehaviour:
     useOcclusion: 1
     occlusionRadius: 0.5
     allowOffscreen: 1
-  filterSaturation: -0.3
+  filterSaturation: 0
   filterValue: 0
-  filterColor: {r: 0.75, g: 0.77, b: 0.8, a: 1}
-  sunFilter: {r: 0.55, g: 0.55, b: 0.55, a: 1}
-  cloudFilter: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  filterColor: {r: 1, g: 1, b: 1, a: 0}
+  sunFilter: {r: 1, g: 1, b: 1, a: 0}
+  cloudFilter: {r: 1, g: 1, b: 1, a: 0}
   lockToCamera: 0
   disableSunAtNight: 1
   handleSceneLighting: 1
@@ -32128,7 +32129,7 @@ Transform:
   m_GameObject: {fileID: 662382562}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000037252899, y: -0, z: -0.0000000074505797, w: 1}
-  m_LocalPosition: {x: 248.09515, y: 2.0552626, z: 259.8655}
+  m_LocalPosition: {x: -279.51566, y: 9.228309, z: 114.708984}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -36370,7 +36371,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 789471530}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.13660146}
+  m_LocalPosition: {x: 0, y: 0, z: 0.137}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -36378,7 +36379,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.006651179, y: 0.36999953}
+  m_AnchoredPosition: {x: -0.058, y: 0.256}
   m_SizeDelta: {x: 0.9, y: 0.45}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &789471532
@@ -37625,7 +37626,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 836082059}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.0000021457663}
+  m_LocalPosition: {x: 0, y: 0, z: 0.122}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -37633,7 +37634,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0.0000069141397, y: 0.4999987}
+  m_AnchoredPosition: {x: -0, y: 0.26}
   m_SizeDelta: {x: 0.9, y: 0.45}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &836082061
@@ -39009,7 +39010,7 @@ MonoBehaviour:
   useDistance: 4
   chartPlaces:
   - Coral Steps
-  seaGlassReward: 300
+  seaGlassReward: 400
   lensShard: {fileID: 11400000, guid: 4899edb9b7497514fae504143b668150, type: 2}
   lensOrder: 1
   revealSize: {x: 900, y: 900}
@@ -40105,7 +40106,7 @@ MonoBehaviour:
   upgrade: 0
   tier3Price: 60
   tier3FromStage: 2
-  price: 8
+  price: 40
   description: 
   priceTag: {fileID: 1241102091}
   showFromStage: 0
@@ -42856,7 +42857,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1004122544}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.000000005871747, y: 0.3132587, z: 0.0000000059085967, w: 0.9496679}
+  m_LocalRotation: {x: -0.000000007807768, y: 0.994209, z: -0.0000000029030471, w: 0.10746405}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -47155,7 +47156,7 @@ MonoBehaviour:
   cachedWeatherSphere: {fileID: 662382563}
   cachedSystem: {fileID: 1062829188}
   biomes: []
-  weight: 0
+  weight: 1
   totalSystemWeight: 0
   atmosphereProfile: {fileID: 11400000, guid: 8cc0487e978305c49a20079f78f36ba0, type: 2}
   transitioningAtmosphere: 0
@@ -47174,7 +47175,7 @@ MonoBehaviour:
   cachedWeatherSphere: {fileID: 662382563}
   cachedSystem: {fileID: 1062829188}
   biomes: []
-  weight: 0
+  weight: 1
   totalSystemWeight: 0
   cumulus: 0
   cirrus: 0
@@ -47226,7 +47227,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DistantLands.Cozy.Runtime::DistantLands.Cozy.CozyBiome
   weight: 1
-  targetWeight: 0
+  targetWeight: 1
   priority: 1
   transitionTime: 5
   transitionDistance: 60
@@ -49113,7 +49114,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1110856588}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0.004594326}
+  m_LocalPosition: {x: 0, y: 0, z: 0.061}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -49121,7 +49122,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0008161072, y: 0.6400002}
+  m_AnchoredPosition: {x: 0.001, y: 0.6400002}
   m_SizeDelta: {x: 0.9, y: 0.45}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1110856590
@@ -58130,7 +58131,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1241102089}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.000003099442}
+  m_LocalPosition: {x: 0, y: 0, z: 0.219}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -58138,7 +58139,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0000010132795, y: 0.59999907}
+  m_AnchoredPosition: {x: -0, y: 0.246}
   m_SizeDelta: {x: 0.9, y: 0.45}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1241102091
@@ -65613,7 +65614,7 @@ MonoBehaviour:
   - {fileID: 511356373}
   - {fileID: 1062829186}
   weight: 0
-  totalSystemWeight: 1
+  totalSystemWeight: 2
   atmosphereProfile: {fileID: 11400000, guid: b7535f13422377244ad351b1810f404e, type: 2}
   transitioningAtmosphere: 0
 --- !u!4 &1397282962
@@ -65701,7 +65702,7 @@ MonoBehaviour:
   - {fileID: 511356374}
   - {fileID: 1062829187}
   weight: 0
-  totalSystemWeight: 1
+  totalSystemWeight: 2
   cumulus: 0
   cirrus: 0
   altocumulus: 0
@@ -65713,12 +65714,12 @@ MonoBehaviour:
   borderHeight: 0.553
   borderEffect: 1
   borderVariation: 0.95
-  fogDensity: 2
-  filterSaturation: -0.3
+  fogDensity: 1
+  filterSaturation: 0
   filterValue: 0
-  filterColor: {r: 0.75, g: 0.77, b: 0.8, a: 1}
-  sunFilter: {r: 0.55, g: 0.55, b: 0.55, a: 1}
-  cloudFilter: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  filterColor: {r: 1, g: 1, b: 1, a: 0}
+  sunFilter: {r: 1, g: 1, b: 1, a: 0}
+  cloudFilter: {r: 1, g: 1, b: 1, a: 0}
   ecosystem:
     forecastProfile: {fileID: 11400000, guid: eacc8459f121a3d4c83bf331999911ef, type: 2}
     weatherSelectionMode: 1
@@ -65735,7 +65736,7 @@ MonoBehaviour:
       transitioning: 1
   currentWeatherProfiles:
   - weight: 1
-    profile: {fileID: 11400000, guid: ec1c909c1310fe84aa7e1b97655d7e09, type: 2}
+    profile: {fileID: 11400000, guid: 48908a08bbd076e4182bc3ca961b9c34, type: 2}
     transitioning: 1
   defaultFilter: {fileID: 11400000, guid: b3b90f04f4696264c9aab62e9c3c68a5, type: 2}
   defaultClouds: {fileID: 11400000, guid: 40c748033998bf243ae542ca195124b7, type: 2}
@@ -65760,7 +65761,7 @@ MonoBehaviour:
   controlMethod: 1
   localTemperatureFilter: 0
   localPrecipitationFilter: 0
-  currentTemperature: 1.1329113
+  currentTemperature: 6.132911
   currentPrecipitation: 50.84535
   snowAmount: 0
   snowMeltSpeed: 0.35
@@ -68546,9 +68547,9 @@ MonoBehaviour:
   item: {fileID: 0}
   location: 
   upgrade: 1
-  tier3Price: 60
+  tier3Price: 600
   tier3FromStage: 2
-  price: 30
+  price: 250
   description: 
   priceTag: {fileID: 2087233548}
   showFromStage: 0
@@ -70922,7 +70923,7 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: a94d37f724cb23a49b53f20d00a321e5, type: 2}
     maxCount: 2
   perDay: 2
-  bonus: 10
+  bonus: 25
   newOrdersDelay: 6
 --- !u!114 &1562969567
 MonoBehaviour:
@@ -77257,7 +77258,7 @@ MonoBehaviour:
   upgrade: 0
   tier3Price: 60
   tier3FromStage: 2
-  price: 2
+  price: 8
   description: Seals one leak instantly
   priceTag: {fileID: 1290809289}
   showFromStage: 0
@@ -89383,9 +89384,9 @@ MonoBehaviour:
   item: {fileID: 0}
   location: 
   upgrade: 2
-  tier3Price: 60
+  tier3Price: 600
   tier3FromStage: 2
-  price: 30
+  price: 250
   description: 
   priceTag: {fileID: 1110856590}
   showFromStage: 0
@@ -93449,6 +93450,8 @@ MonoBehaviour:
   handleBarRadius: 0.024
   maxWheelTurn: 100
   wheelTurnSpeed: 240
+  unstuckHoldSeconds: 3
+  unstuckCooldown: 20
 --- !u!65 &1823612729
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -96658,9 +96661,9 @@ MonoBehaviour:
   item: {fileID: 0}
   location: 
   upgrade: 3
-  tier3Price: 60
+  tier3Price: 600
   tier3FromStage: 2
-  price: 30
+  price: 250
   description: 
   priceTag: {fileID: 532123833}
   showFromStage: 0
@@ -101560,7 +101563,7 @@ MonoBehaviour:
   upgrade: 0
   tier3Price: 60
   tier3FromStage: 2
-  price: 10
+  price: 60
   description: Adds it to the radar
   priceTag: {fileID: 797612307}
   showFromStage: 0
@@ -102671,7 +102674,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2087233546}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0.0046014786}
+  m_LocalPosition: {x: 0, y: 0, z: 0.039}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -102679,7 +102682,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0008175377, y: 0.6400002}
+  m_AnchoredPosition: {x: 0.001, y: 0.6400002}
   m_SizeDelta: {x: 0.9, y: 0.45}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2087233548

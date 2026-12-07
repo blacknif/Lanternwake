@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Eel Fillet
   icon: {fileID: 2800000, guid: 74389cbee8b742f45824a73b97dffb53, type: 3}
-  seaGlassValue: 10
+  seaGlassValue: 18
   graded: 1
   maxStack: 1
   heavy: 0

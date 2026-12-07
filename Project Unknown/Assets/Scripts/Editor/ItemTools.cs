@@ -160,7 +160,7 @@ public static class ItemTools
         }
         WeaponData hammerSwing = WeaponAsset("RepairHammer_Weapon", w =>
         {
-            w.killType = KillType.Melee; w.damage = 0.5f; w.shotInterval = 0.6f;
+            w.killType = KillType.Melee; w.damage = 1f; w.shotInterval = 0.6f;
             w.magazineSize = 0; w.maxAmmo = 0; w.meleeRange = 1.8f; w.meleeRadius = 0.35f;
         });
 

@@ -4,6 +4,11 @@
 // the shopkeeper's lines use it. It's a tiny world-space uGUI canvas (in-world signs are uGUI); the rounded shape and
 // the gem are drawn in code once, so there's no art to set up. It sizes itself to its text, can turn to face the
 // camera, fades, and gives a small pop when its text changes.
+// Kept out of the sea fog (8 Dec): the Sea Fog full-screen pass runs after see-through things are drawn and fogs each
+// pixel by the depth behind it. A sticker writes no depth, so the fog saw the sky behind a name tag and painted thick
+// fog over it (tags vanished in Driftwood's haze and out in the Fog). Every sticker now marks its pixels with stencil
+// bit FogStencilBit, and LanternwakeSeaFog.shader skips marked pixels (its renderer feature needs Bind Depth-Stencil).
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -80,6 +85,47 @@ public class WorldSticker : MonoBehaviour
         gemSize.preferredWidth = gemSize.preferredHeight = 34f;
         gem.SetActive(false);
         after = Words("Text", textColour);
+        KeepOutOfFog();
+    }
+
+    // ============ Kept out of the sea fog (see the top) ============
+    public const int FogStencilBit = 64;   // a high bit: uGUI masks use the low ones
+    private static Material fogProofUi;
+    private static readonly Dictionary<Material, Material> fogProofText = new Dictionary<Material, Material>();
+
+    private static void MarkStencil(Material m)
+    {
+        m.SetFloat("_Stencil", FogStencilBit);
+        m.SetFloat("_StencilComp", 8f);        // Always
+        m.SetFloat("_StencilOp", 2f);          // Replace
+        m.SetFloat("_StencilReadMask", 255f);
+        m.SetFloat("_StencilWriteMask", FogStencilBit);
+        m.EnableKeyword("UNITY_UI_ALPHACLIP"); // the clear corners of a shape don't mark (no unfogged halo)
+    }
+
+    private void KeepOutOfFog()
+    {
+        if (fogProofUi == null)
+        {
+            fogProofUi = new Material(Canvas.GetDefaultCanvasMaterial()) { name = "Sticker UI (fog-proof)" };
+            MarkStencil(fogProofUi);
+        }
+        foreach (Graphic g in GetComponentsInChildren<Graphic>(true))
+        {
+            if (g is TMP_Text text)
+            {
+                Material source = text.fontSharedMaterial;
+                if (source == null) continue;
+                if (!fogProofText.TryGetValue(source, out Material proof) || proof == null)
+                {
+                    proof = new Material(source) { name = source.name + " (fog-proof)" };
+                    MarkStencil(proof);
+                    fogProofText[source] = proof;
+                }
+                text.fontSharedMaterial = proof;
+            }
+            else g.material = fogProofUi;
+        }
     }
 
     // The talking speaker, in front of the words (hidden until Speaking > 0): the loudspeaker with its waves on top.

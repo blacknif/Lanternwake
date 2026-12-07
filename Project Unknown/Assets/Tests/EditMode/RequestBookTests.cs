@@ -52,7 +52,7 @@ public class RequestBookTests
     [Test]
     public void Fulfil_PaysBonusAndCompletes()
     {
-        var open = new List<Request> { new Request { ItemId = "GlassFloat", Count = 2, Bonus = 10 } };
+        var open = new List<Request> { new Request { ItemId = "GlassFloat", Count = 2, Bonus = 10, Accepted = true } };
         Assert.AreEqual(10, RequestBook.Fulfil(open, new[] { "GlassFloat", "GlassFloat" }));
         Assert.IsTrue(open[0].Done);
         Assert.IsTrue(RequestBook.AllDone(open));
@@ -61,7 +61,7 @@ public class RequestBookTests
     [Test]
     public void Fulfil_PartialDoesNotPayButKeepsProgress()
     {
-        var open = new List<Request> { new Request { ItemId = "GlassFloat", Count = 2, Bonus = 10 } };
+        var open = new List<Request> { new Request { ItemId = "GlassFloat", Count = 2, Bonus = 10, Accepted = true } };
         Assert.AreEqual(0, RequestBook.Fulfil(open, new[] { "GlassFloat" }));
         Assert.AreEqual(1, open[0].Progress);
         Assert.IsFalse(RequestBook.AllDone(open));
@@ -71,9 +71,62 @@ public class RequestBookTests
     [Test]
     public void Fulfil_DonePaysOnceAndExtrasCountForNothing()
     {
-        var open = new List<Request> { new Request { ItemId = "Compass", Count = 1, Bonus = 10 } };
+        var open = new List<Request> { new Request { ItemId = "Compass", Count = 1, Bonus = 10, Accepted = true } };
         Assert.AreEqual(10, RequestBook.Fulfil(open, new[] { "Compass", "Compass", "Bottle" }));
         Assert.AreEqual(0, RequestBook.Fulfil(open, new[] { "Compass" }));
         Assert.AreEqual(1, open[0].Progress);
+    }
+
+    [Test]
+    public void Generate_BonusGrowsWithCount()
+    {
+        foreach (Request r in RequestBook.Generate(5, 4, Pool(), 25))
+            Assert.AreEqual(25 * r.Count, r.Bonus);
+    }
+
+    [Test]
+    public void Fulfil_IgnoresOrdersNobodyAccepted()
+    {
+        var open = new List<Request> { new Request { ItemId = "Bottle", Count = 1, Bonus = 10 } };
+        Assert.AreEqual(0, RequestBook.Fulfil(open, new[] { "Bottle" }));
+        Assert.AreEqual(0, open[0].Progress);
+    }
+
+    [Test]
+    public void Refill_TopsUpWithoutRepeatingItems()
+    {
+        var open = new List<Request> { new Request { ItemId = "Compass", Count = 1, Accepted = true } };
+        RequestBook.Refill(open, 4, 7, Pool(), 25);
+        Assert.AreEqual(4, open.Count);
+        var ids = new HashSet<string>();
+        foreach (Request r in open) Assert.IsTrue(ids.Add(r.ItemId), "same item twice: " + r.ItemId);
+        Assert.AreEqual("Compass", open[0].ItemId);   // what was there stays first
+    }
+
+    [Test]
+    public void CanAccept_StopsAtTheLimit()
+    {
+        var open = RequestBook.Generate(1, 4, Pool(), 25);
+        Assert.IsTrue(RequestBook.CanAccept(open, 0, 2));
+        open[0].Accepted = true;
+        open[1].Accepted = true;
+        Assert.IsFalse(RequestBook.CanAccept(open, 2, 2));
+        Assert.IsFalse(RequestBook.CanAccept(open, 0, 2));   // already taken
+        open[1].Progress = open[1].Count;                     // a finished one no longer counts toward the limit
+        Assert.IsTrue(RequestBook.CanAccept(open, 2, 2));
+    }
+
+    [Test]
+    public void DropUntaken_KeepsOnlyUnfinishedAccepted()
+    {
+        var open = new List<Request>
+        {
+            new Request { ItemId = "A", Count = 1 },
+            new Request { ItemId = "B", Count = 2, Accepted = true, Progress = 1 },
+            new Request { ItemId = "C", Count = 1, Accepted = true, Progress = 1 },
+        };
+        RequestBook.DropUntaken(open);
+        Assert.AreEqual(1, open.Count);
+        Assert.AreEqual("B", open[0].ItemId);
     }
 }

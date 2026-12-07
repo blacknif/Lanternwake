@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   displayName: Crab Shell
   icon: {fileID: 2800000, guid: 05a38fcbee716b04b93d6d54dfbc4edf, type: 3}
-  seaGlassValue: 4
+  seaGlassValue: 8
   graded: 1
   maxStack: 1
   heavy: 0
