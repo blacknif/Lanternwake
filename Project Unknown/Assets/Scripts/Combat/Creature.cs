@@ -49,6 +49,7 @@ public class Creature : NetworkBehaviour, IDamageable
 
     private readonly SyncVar<bool> alive = new SyncVar<bool>(true);
     private readonly SyncVar<bool> stunned = new SyncVar<bool>();
+    private readonly SyncVar<byte> mode = new SyncVar<byte>();   // the brain's way of moving (e.g. EelMove), for the looks
 
     private float health, stunEnds;
     private int hooks;
@@ -63,6 +64,29 @@ public class Creature : NetworkBehaviour, IDamageable
 
     /// <summary>Host: it just died (its spawner counts it).</summary>
     public event Action<Creature> Died;
+    /// <summary>Every PC: a one-off move started (a bite, a ram...), in the brain's own numbers (e.g. EelMove).</summary>
+    public event Action<byte> Acted;
+    /// <summary>Every PC: it was hit; which way the hit was travelling (zero if not known).</summary>
+    public event Action<Vector3> Hurt;
+    /// <summary>Every PC: stunned (true) or back to itself (false).</summary>
+    public event Action<bool> StunChanged;
+    /// <summary>Every PC: it has just died; its looks fade away now.</summary>
+    public event Action Dying;
+
+    /// <summary>Every PC: what its brain is doing right now (the brain's own numbers, e.g. EelMove).</summary>
+    public byte Mode => mode.Value;
+
+    /// <summary>Host (its brain): how it's moving now. Only sent when it changes.</summary>
+    public void SetMode(byte value)
+    {
+        if (IsServerInitialized && mode.Value != value) mode.Value = value;
+    }
+
+    /// <summary>Host (its brain): a one-off move every PC should show (a bite, a ram...).</summary>
+    public void Act(byte move)
+    {
+        if (IsServerInitialized) ActObserversRpc(move);
+    }
 
     public bool IsAlive => alive.Value;
     public bool IsStunned => stunned.Value;
@@ -84,7 +108,13 @@ public class Creature : NetworkBehaviour, IDamageable
         lookScales = new Vector3[looks.Length];
         for (int i = 0; i < looks.Length; i++) lookScales[i] = looks[i].transform.localScale;
         block = new MaterialPropertyBlock();
-        alive.OnChange += (_, isAlive, _) => ShowAlive(isAlive);
+        // On the host these run twice (as server and as client): the events go out once, from the client side.
+        alive.OnChange += (_, isAlive, asServer) =>
+        {
+            ShowAlive(isAlive);
+            if (!asServer && !isAlive) Dying?.Invoke();
+        };
+        stunned.OnChange += (was, now, asServer) => { if (!asServer && was != now) StunChanged?.Invoke(now); };
         GetComponent<Rigidbody>().isKinematic = true;   // moved by its own code (and the reel), never knocked about
     }
 
@@ -122,7 +152,7 @@ public class Creature : NetworkBehaviour, IDamageable
     {
         if (!IsServerInitialized || !alive.Value) return;
         health -= hit.damage;
-        FlashObserversRpc();
+        FlashObserversRpc(hit.direction);
         if (health > 0f) return;
         KillType kind = hit.kind == KillType.Melee && IsHooked ? KillType.Harpoon : hit.kind;   // finished off on the line
         Die(kind, stunned.Value);
@@ -207,7 +237,21 @@ public class Creature : NetworkBehaviour, IDamageable
 
     // ============ Everyone: how it looks ============
     [ObserversRpc(RunLocally = true)]
-    private void FlashObserversRpc() => flashUntil = Time.time + 0.15f;
+    private void FlashObserversRpc(Vector3 direction)
+    {
+        flashUntil = Time.time + 0.15f;
+        Hurt?.Invoke(direction);
+        Sfx.Play("creature_hit", transform.position + Vector3.up * 0.5f, 0.8f, 30f, 0.1f);
+    }
+
+    [ObserversRpc(RunLocally = true)]
+    private void ActObserversRpc(byte move)
+    {
+        Acted?.Invoke(move);
+        Vector3 at = transform.position + Vector3.up * 0.5f;
+        if (GetComponent<EelBrain>() != null) Sfx.Play("eel_hiss", at, 0.8f, 25f, 0.1f);
+        else if (GetComponent<CrabBrain>() != null) Sfx.Play("crab_click", at, 0.7f, 20f, 0.1f);
+    }
 
     private bool glowing;
     private static readonly Color StunGlow = new Color(1f, 0.62f, 0.15f);   // lantern amber: "shoot it now"
@@ -245,6 +289,7 @@ public class Creature : NetworkBehaviour, IDamageable
     {
         foreach (Collider c in colliders) if (c != null) c.enabled = false;
         FogWisps.Puff(transform.position, 8);
+        Sfx.Play("creature_die", transform.position + Vector3.up * 0.5f, 0.9f, 35f, 0.1f);
         for (float t = 0f; t < 1f; t += Time.deltaTime / 1.2f)
         {
             float s = 1f - t * t;

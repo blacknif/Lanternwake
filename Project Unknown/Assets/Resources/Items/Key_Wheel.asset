@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2098a010f66a75e40ba23a1779f0d3b0, type: 3}
+  m_Name: Key_Wheel
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  displayName: Ship's Wheel
+  icon: {fileID: 2800000, guid: e14a682ba668f3742bae2b4417b4a649, type: 3}
+  seaGlassValue: 0
+  graded: 0
+  maxStack: 1
+  heavy: 1
+  use: 0
+  repair: 0
+  weapon: {fileID: 0}
+  worldPrefab: {fileID: 3001618859547661027, guid: dfa713e70a62b7e438c6cbd4dbfd9c08, type: 3}
+  heldModel: {fileID: 5853197794837448224, guid: 275971c03d6a3544ba45fd3c54d31498, type: 3}
+  handPosition: {x: 0, y: -0.35, z: 0.45}
+  handRotation: {x: 0, y: 0, z: 0}
+  viewScale: 1
+  holdPosition: {x: 0, y: 0, z: 0}
+  holdRotation: {x: 0, y: 0, z: 0}
+  grip: 0.3
+  thumbWrap: 1
+  handleRadius: 0
+  gripOffset: {x: 0.38, y: 0, z: 0}
+  useSound: {fileID: 0}
+  soundRange: 40
+  lightOffset: {x: 0, y: 0, z: 0}
+  lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+  lightRange: 10
+  lightIntensity: 2.5
+  flameMaterial: {fileID: 0}
+  litMaterial: {fileID: 0}

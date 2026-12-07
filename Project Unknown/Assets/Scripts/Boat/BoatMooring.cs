@@ -29,6 +29,22 @@ public class BoatMooring : MonoBehaviour
     /// <summary>The dock it's tied to right now (host only), or null.</summary>
     public Dock MooredAt => moored;
 
+    /// <summary>Host: let go of the dock now (the test teleport moves the boat away), as if someone had steered.</summary>
+    public void CastOff()
+    {
+        moored = null;
+        lastSteered = Time.time;
+    }
+
+    /// <summary>Host (WorldSave): tie up at this dock now, bow whichever way the boat already points.</summary>
+    public void MoorAt(Dock dock)
+    {
+        if (dock == null || dock.MooringPoint == null) return;
+        moored = dock;
+        bowToShore = Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, dock.MooringPoint.eulerAngles.y)) > 90f;
+        lastSteered = -100f;
+    }
+
     private void Reset() => engine = GetComponent<BoatEngine>();
 
     private void Awake()

@@ -22,6 +22,9 @@ public class CreatureSpawner : MonoBehaviour
     [SerializeField] private string region = "Shallows";
     [Tooltip("Share of Count that still live here once the area is relit (0.45: 5 → 2, 6 → 3).")]
     [SerializeField, Range(0f, 1f)] private float relitShare = 0.45f;
+    [Tooltip("Extra creatures here at night (NightMath: some at dusk, all of them 20:00–05:00). They swim off at dawn. " +
+             "Only for the points of interest; leave 0 near the harbour.")]
+    [SerializeField, Min(0)] private int nightExtra;
     [Tooltip("The box they spawn in (m), centred on this object. Drawn in the Scene view when selected.")]
     [SerializeField] private Vector3 size = new Vector3(200f, 20f, 200f);
     [Tooltip("Water: the sea floor must be at least this deep (m) where one spawns.")]
@@ -76,15 +79,41 @@ public class CreatureSpawner : MonoBehaviour
         int today = Today();
         if (today != refillDay) { refillDay = today; killed = 0; }   // dawn: everyone's back
         living.RemoveAll(c => c == null);
+        if (nightExtra > 0) SendNightOnesAway();
         int wanted = Count() - killed - living.Count;   // once relit, the extras still alive stay until killed
         for (int i = 0; i < wanted; i++) if (!SpawnOne()) break;
     }
 
-    // How many live here each day: fewer once the area's lighthouse is relit.
+    // How many live here now: more at night, fewer once the area's lighthouse is relit.
     private int Count()
     {
         bool relit = !string.IsNullOrEmpty(region) && WeatherSync.Instance != null && WeatherSync.Instance.IsRelit(region);
-        return relit ? Mathf.RoundToInt(count * relitShare) : count;
+        int total = count + NightMath.ExtraEels(WeatherSync.Instance != null ? WeatherSync.Instance.Night : 0f, nightExtra);
+        return relit ? Mathf.RoundToInt(total * relitShare) : total;
+    }
+
+    // Full day again: the night's extras still alive leave (despawned, not counted as killed), the ones farthest
+    // from the crew first. Nothing leaves while it's still a little dark.
+    private void SendNightOnesAway()
+    {
+        if (WeatherSync.Instance == null || WeatherSync.Instance.Night > 0f) return;
+        int keep = Mathf.Max(0, Count() - killed);
+        while (living.Count > keep)
+        {
+            Creature far = null;
+            float farthest = -1f;
+            foreach (Creature c in living)
+            {
+                float nearest = float.MaxValue;
+                foreach (PlayerIdentity p in PlayerIdentity.OnServer)
+                    if (p != null) nearest = Mathf.Min(nearest, (p.transform.position - c.transform.position).sqrMagnitude);
+                if (nearest > farthest) { farthest = nearest; far = c; }
+            }
+            if (far == null) return;
+            living.Remove(far);
+            far.Died -= OnDied;
+            if (far.TryGetComponent(out NetworkObject nob) && nob.IsSpawned) InstanceFinder.ServerManager.Despawn(nob);
+        }
     }
 
     // The day number changes at dawn (6:00), not midnight: a night's kills come back with the morning.

@@ -2,7 +2,7 @@
 // A region's dark lighthouse (first: the Shallows, on top of Coral Steps). Carry the Ember Heart (Old Snapjaw's) to
 // the lamp cradle at its foot and press E to set it in; then the crew holds E together to wake it (6 s alone, faster
 // with more hands; let go and it slowly cools). Relit: the lamp blazes and its beam turns, the area's sky clears over
-// 45 s and picks from its Relit weathers (WeatherSync), the whole area fills in on the map table, its places go on the
+// 18 s and picks from its Relit weathers (WeatherSync), the whole area fills in on the map table, its places go on the
 // chart, fewer creatures live there (CreatureSpawner), and lanterns hold the Fog back twice as far there (FogLayer).
 // Relit is forever: the save keeps it (story stage 2), and a placed heart is kept too ("<region> heart placed").
 // Relit also pays the crew (Sea Glass Reward) and a Lens Shard rises from the cradle: the crew carries it home to the
@@ -48,9 +48,25 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     [SerializeField] private GameObject heart;
     [Tooltip("The lamp at the top (\"Lamp\"): glows once relit; its Light lights the hill.")]
     [SerializeField] private Transform lamp;
-    [Tooltip("The turning beam (\"Beam\").")]
+    [Tooltip("The turning beam (\"Beam\"): soft light cones, plus spotlights that sweep the sea.")]
     [SerializeField] private Transform beam;
+    [Tooltip("The lens in the lamp room (\"Lens\" under the lamp): turns with the beam.")]
+    [SerializeField] private Transform lens;
     [SerializeField] private float beamDegreesPerSecond = 24f;
+
+    [Header("Light once relit (all can be tuned during Play)")]
+    [Tooltip("How bright the soft beam cones are (replaces the beam material's Intensity).")]
+    [SerializeField, Range(0f, 4f)] private float beamGlow = 1.4f;
+    [Tooltip("Brightness of each beam's spotlight (URP lights fade with distance squared, so it's big).")]
+    [SerializeField, Min(0f)] private float beamLightPower = 6000f;
+    [Tooltip("How far the beam spotlights reach (m).")]
+    [SerializeField, Min(10f)] private float beamRange = 300f;
+    [Tooltip("How brightly the lens glows.")]
+    [SerializeField, Min(0f)] private float lensGlow = 8f;
+    [Tooltip("The lamp's own round light, which lights the hill round the tower: brightness.")]
+    [SerializeField, Min(0f)] private float lampLightPower = 15f;
+    [Tooltip("...and how far it reaches (m).")]
+    [SerializeField, Min(5f)] private float lampRange = 80f;
 
     private static readonly Color Amber = new Color(1f, 0.62f, 0.15f);
 
@@ -62,8 +78,9 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     private float nextShardCheck;
     private readonly List<PlayerInteractor> holders = new List<PlayerInteractor>();
     // Every PC
-    private Renderer[] heartLooks, lampLooks;
+    private Renderer[] heartLooks, lampLooks, beamLooks;
     private Light heartLight, lampLight;
+    private Light[] beamLights;
     private MaterialPropertyBlock block;
     private float shownLit;
 
@@ -76,9 +93,15 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         if (heart == null) heart = transform.Find("Cradle/Heart")?.gameObject ?? transform.Find("Heart")?.gameObject;
         if (lamp == null) lamp = transform.Find("Lamp");
         if (beam == null && lamp != null) beam = lamp.Find("Beam");
+        if (lens == null && lamp != null) lens = lamp.Find("Lens");
         heartLooks = heart != null ? heart.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
         heartLight = heart != null ? heart.GetComponentInChildren<Light>(true) : null;
-        lampLight = lamp != null ? lamp.GetComponentInChildren<Light>(true) : null;
+        beamLooks = beam != null ? beam.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+        beamLights = beam != null ? beam.GetComponentsInChildren<Light>(true) : new Light[0];
+        // The lamp's own glow light is the one that isn't a beam's spotlight.
+        if (lamp != null)
+            foreach (Light l in lamp.GetComponentsInChildren<Light>(true))
+                if (beam == null || !l.transform.IsChildOf(beam)) { lampLight = l; break; }
         var lampList = new List<Renderer>();
         if (lamp != null)
             foreach (Renderer r in lamp.GetComponentsInChildren<Renderer>(true))
@@ -249,13 +272,33 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
 
         // The lamp blazes up once relit (eased in over 2 s) and its beam turns.
         shownLit = Mathf.MoveTowards(shownLit, s == Stage.Lit ? 1f : 0f, dt / 2f);
-        Glow(lampLooks, Amber * (4f * shownLit));
-        if (lampLight != null) { lampLight.enabled = shownLit > 0f; lampLight.intensity = 6f * shownLit; }
+        Glow(lampLooks, Amber * (lensGlow * shownLit));
+        if (lampLight != null)
+        {
+            lampLight.enabled = shownLit > 0f;
+            lampLight.intensity = lampLightPower * shownLit;
+            lampLight.range = lampRange;
+        }
+        // Beam and lens turn about the tower's own up (not the parts' axes, which depend on how the model was
+        // exported), speeding up and fading in with the lamp.
+        Quaternion turn = Quaternion.AngleAxis(beamDegreesPerSecond * shownLit * dt, transform.up);
         if (beam != null)
         {
-            if (beam.gameObject.activeSelf != shownLit > 0.5f) beam.gameObject.SetActive(shownLit > 0.5f);
-            beam.localRotation *= Quaternion.Euler(0f, beamDegreesPerSecond * dt, 0f);
+            bool on = shownLit > 0.01f;
+            if (beam.gameObject.activeSelf != on) beam.gameObject.SetActive(on);
+            beam.rotation = turn * beam.rotation;
+            foreach (Renderer r in beamLooks)
+            {
+                if (r == null) continue;
+                r.GetPropertyBlock(block);
+                block.SetFloat("_Fade", shownLit);
+                block.SetFloat("_Intensity", beamGlow);
+                r.SetPropertyBlock(block);
+            }
+            foreach (Light l in beamLights)
+                if (l != null) { l.enabled = on; l.intensity = beamLightPower * shownLit; l.range = beamRange; }
         }
+        if (lens != null) lens.rotation = turn * lens.rotation;
     }
 
     private void Glow(Renderer[] renderers, Color colour)
@@ -266,7 +309,8 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
             r.GetPropertyBlock(block);
             block.SetColor("_EmissionColor", colour);
             r.SetPropertyBlock(block);
-            if (colour.maxColorComponent > 0f) r.sharedMaterial.EnableKeyword("_EMISSION");
+            // (Materials meant to glow come with Emission already on: the setup menus do it. Switching it on here
+            // would light up shared materials too: the lens frame shares the railing's metal.)
         }
     }
 

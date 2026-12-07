@@ -2,7 +2,7 @@
 # Cleans an AI-generated GLB (TRELLIS / Tripo / Hunyuan) into a Unity-ready FBX + base-colour PNG.
 #
 # Run with Blender in the background (no need to open Blender):
-#   blender -b --factory-startup -P clean_ai_part.py -- <in.glb> <out.fbx> [options]
+#   blender -b --factory-startup -P clean_ai_part.py -- <in.glb|in.fbx> <out.fbx> [options]
 #
 # Options:
 #   --size <m>          real size of the part along --axis (default 1.0)
@@ -37,7 +37,15 @@ size, axis = float(opts["--size"]), opts["--axis"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 # Merge vertices so smoothing works across UV seams (glTF splits vertices at every seam).
-bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
+if src.lower().endswith(".fbx"):   # Tripo FBX download (texture in the .fbm folder next to it)
+    bpy.ops.import_scene.fbx(filepath=src)
+    for o in bpy.context.scene.objects:   # FBX keeps seams split too; merge so smoothing works across them
+        if o.type == 'MESH':
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+            bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.object.mode_set(mode='OBJECT')
+else:
+    bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
 
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
 if len(meshes) != 1:

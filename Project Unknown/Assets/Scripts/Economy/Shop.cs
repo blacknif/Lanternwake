@@ -107,8 +107,10 @@ public class Shop : NetworkBehaviour
         ItemData sold = inventory != null ? inventory.TakeHeldForSale(out grade) : null;   // null: empty hands, or worth nothing
         if (sold == null) return;
         int price = sold.SellPrice(grade);   // a creature part: more for a cleaner kill
+        if (ShopRequests.Instance != null) price += ShopRequests.Instance.OnSold(new[] { sold.Id });   // + a finished order's bonus
         CrewPurse.Instance.Add(price);
         KeeperBoughtObserversRpc(sold.Id, price, CrewPurse.Instance.SeaGlass);
+        SellZone.RaiseSold();
     }
 
     // ============ What players see ============

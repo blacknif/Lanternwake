@@ -3,7 +3,8 @@
 // the heart drains (a full one in ~8 s). An empty heart = downed: you float up to the surface (or lie down on land),
 // the screen dims, and a crewmate has 30 s to help you up (hold E for 3 s next to you) — you come back with half a
 // heart. Nobody comes (or you're sailing solo: 5 s) and you wake on the boat with a full heart, keeping your things.
-// The heart refills after a minute without getting hurt. No fall damage. Creatures (week 7) hurt you through Damage().
+// Healing (reworked 7 Dec, Jovan: "regen looks like losing health"): 10 s after the last hurt, the heart refills a
+// quarter at a time (the bar's notches), one every 4 s; the HUD shows it in teal (Healing). No fall damage. Creatures (week 7) hurt you through Damage().
 // The host decides all of it (from where everyone is, the same waves on every PC); your own PC shows the HUD and your
 // breath ring. On the Player prefab: Lanternwake → Player → Add Health To Player.
 using System.Collections;
@@ -27,10 +28,12 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
     [Header("Heart")]
     [Tooltip("Out of breath, a full heart empties in this many seconds.")]
     [SerializeField, Min(1f)] private float drownSeconds = 8f;
-    [Tooltip("The heart starts refilling after this long without getting hurt (s).")]
-    [SerializeField, Min(0f)] private float regenDelay = 60f;
-    [Tooltip("...and is full again this many seconds later.")]
-    [SerializeField, Min(1f)] private float regenSeconds = 15f;
+    [Tooltip("The heart starts refilling this long after you were last hurt (s).")]
+    [SerializeField, Min(0f)] private float healDelay = 10f;
+    [Tooltip("It refills this much at a time (0.25 = a quarter heart, one notch of the bar)...")]
+    [SerializeField, Range(0.05f, 1f)] private float healStep = 0.25f;
+    [Tooltip("...one step every this many seconds.")]
+    [SerializeField, Min(0.2f)] private float healStepSeconds = 4f;
 
     [Header("Downed")]
     [Tooltip("Seconds a crewmate has to help you up before you wake on the boat.")]
@@ -46,6 +49,8 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
 
     private readonly SyncVar<float> heart = new SyncVar<float>(1f, new SyncTypeSettings(0.1f));
     private readonly SyncVar<bool> downed = new SyncVar<bool>();
+    private readonly SyncVar<bool> healing = new SyncVar<bool>();   // the heart is refilling (the HUD turns teal)
+    private float nextHealStep;
 
     private PlayerMovement movement;
     private PlayerInteractor interactor;
@@ -112,6 +117,15 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
     }
 
     // ============ Host ============
+    /// <summary>Host (WorldSave): the heart this player had when the game was saved. The minute before it starts
+    /// refilling begins again, so a saved scratch doesn't heal the moment you load.</summary>
+    public void LoadHeart(float value)
+    {
+        if (!IsServerInitialized || downed.Value) return;
+        heart.Value = Mathf.Clamp(value, 0.25f, 1f);
+        if (heart.Value < 1f) lastHurt = Time.time;
+    }
+
     /// <summary>Host: hurt this player (share of a full heart). Creatures use it from week 7. Ignored while downed.</summary>
     public void Damage(float amount)
     {
@@ -151,11 +165,27 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
         bool under = HeadUnder();
         serverBreath = Mathf.Clamp01(serverBreath + (under ? -dt / breathSeconds : dt / breathRefillSeconds));
         if (under && serverBreath <= 0f) Damage(dt / drownSeconds);
-        else if (heart.Value < 1f && Time.time - lastHurt >= regenDelay)
-            heart.Value = Mathf.Min(1f, heart.Value + dt / regenSeconds);
+        bool heal = heart.Value < 1f && Time.time - lastHurt >= healDelay;
+        if (heal && !healing.Value) nextHealStep = Time.time + 0.6f;   // a moment for the teal glow to show first
+        if (healing.Value != heal) healing.Value = heal;
+        if (heal && Time.time >= nextHealStep)
+        {
+            // Up to the next notch: a part-heart (after drowning, say) lines up with the bar's quarters again.
+            float steps = 1f / healStep;
+            heart.Value = Mathf.Min(1f, (Mathf.Floor(heart.Value * steps + 0.001f) + 1f) / steps);
+            nextHealStep = Time.time + healStepSeconds;
+        }
     }
 
     private float Window(int players) => players <= 1 ? soloWindow : reviveWindow;
+
+    // Test: select your player in the Hierarchy during Play (host), right-click PlayerHealth's header.
+    [ContextMenu("Host: Hurt A Quarter Heart (test)")]
+    private void HurtAQuarterForTesting()
+    {
+        if (!IsServerInitialized || downed.Value) return;
+        Damage(0.25f);
+    }
 
     // Nobody came: the screen fades, you're back on the boat, the heart's full.
     private IEnumerator Wake()
@@ -180,7 +210,7 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
         downed.Value = false;
         heart.Value = reviveHeart;
         serverBreath = 1f;
-        lastHurt = Time.time;   // a minute before it starts refilling
+        lastHurt = Time.time;   // a short wait before it starts refilling
         HelpedUpTargetRpc(Owner);
     }
 
@@ -239,6 +269,7 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
         localBreath = Mathf.Clamp01(localBreath + (under ? -dt / breathSeconds : dt / breathRefillSeconds));
         GameHud.SetBreath(localBreath, !downed.Value && localBreath < 0.999f);
         GameHud.SetHeart(heart.Value);
+        GameHud.SetHealing(healing.Value && !downed.Value);
 
         if (downed.Value)
         {
@@ -262,7 +293,8 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
         edgeHurt = Mathf.MoveTowards(edgeHurt, 0f, dt * 2.5f);
         edgeHelped = Mathf.MoveTowards(edgeHelped, 0f, dt * 1.2f);
         float h = heart.Value;
-        float low = !downed.Value && h > 0f && h < 0.25f ? 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2.2f) : 0f;
+        float low = !downed.Value && !healing.Value && h > 0f && h < 0.25f ?   // not while healing: that would read as hurting
+                     0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2.2f) : 0f;
         float air = !downed.Value && localBreath < 0.3f && HeadUnder() ? 1f - localBreath / 0.3f : 0f;
 
         float hurtI = 0.5f * edgeHurt, lowI = 0.28f * low, airI = 0.45f * air, helpI = 0.45f * edgeHelped;

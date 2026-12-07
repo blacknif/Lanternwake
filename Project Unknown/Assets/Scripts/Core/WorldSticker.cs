@@ -21,7 +21,9 @@ public class WorldSticker : MonoBehaviour
     private CanvasGroup group;
     private RectTransform body;
     private Image face;
-    private GameObject gem;
+    private GameObject gem, speaker;
+    private readonly Image[] speakerWaves = new Image[SpeakerIcon.Waves];
+    private float speaking;
     private TextMeshProUGUI before, after;
     private float pop = 1f;
     private Vector3 restScale;
@@ -67,6 +69,7 @@ public class WorldSticker : MonoBehaviour
         Shape("Back", Navy, new Vector2(0f, -BaseDepth), Vector2.zero, 1f);                          // outline + base
         face = Shape("Face", faceColour, new Vector2(Outline, Outline), new Vector2(-Outline, -Outline), Corner / (Corner - Outline));
 
+        BuildSpeaker(textColour);
         before = Words("Before", textColour);
         gem = new GameObject("Gem", typeof(RectTransform));
         gem.transform.SetParent(body, false);
@@ -77,6 +80,45 @@ public class WorldSticker : MonoBehaviour
         gemSize.preferredWidth = gemSize.preferredHeight = 34f;
         gem.SetActive(false);
         after = Words("Text", textColour);
+    }
+
+    // The talking speaker, in front of the words (hidden until Speaking > 0): the loudspeaker with its waves on top.
+    private void BuildSpeaker(Color colour)
+    {
+        speaker = new GameObject("Speaker", typeof(RectTransform));
+        speaker.transform.SetParent(body, false);
+        var size = speaker.AddComponent<LayoutElement>();
+        size.preferredWidth = size.preferredHeight = 40f;
+        Layer(speaker.transform, "Body", SpeakerIcon.BodySprite, colour);
+        for (int i = 0; i < SpeakerIcon.Waves; i++) speakerWaves[i] = Layer(speaker.transform, $"Wave{i}", SpeakerIcon.WaveSprite(i), colour);
+        speaker.SetActive(false);
+    }
+
+    private static Image Layer(Transform parent, string name, Sprite sprite, Color colour)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        var image = go.AddComponent<Image>();
+        image.sprite = sprite;
+        image.color = colour;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    /// <summary>0..1: shows a speaker with pulsing sound waves in front of the words (a crewmate talking).</summary>
+    public float Speaking
+    {
+        get => speaking;
+        set
+        {
+            speaking = value;
+            bool show = value > 0.01f;
+            if (speaker.activeSelf != show) speaker.SetActive(show);
+        }
     }
 
     private Image Shape(string name, Color colour, Vector2 offsetMin, Vector2 offsetMax, float cornerScale)
@@ -130,6 +172,7 @@ public class WorldSticker : MonoBehaviour
     {
         face.color = faceColour;
         after.color = before.color = textColour;
+        foreach (Image layer in speaker.GetComponentsInChildren<Image>(true)) layer.color = textColour;
     }
 
     /// <summary>Extra size on top of its own (1 = normal): a crewmate's name tag swells while they talk.</summary>
@@ -144,6 +187,13 @@ public class WorldSticker : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (speaker.activeSelf)
+            for (int i = 0; i < speakerWaves.Length; i++)
+            {
+                Color c = speakerWaves[i].color;
+                c.a = speaking * SpeakerIcon.Wave(Time.time, i);
+                speakerWaves[i].color = c;
+            }
         // A small pop when the words change: up a little past full size and back.
         if (pop < 1f)
         {

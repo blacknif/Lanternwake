@@ -1,8 +1,9 @@
 // Lanternwake - GameHud (UI Toolkit, Panel Renderer). Lives in the Game scene. The "sticker" HUD (24 Nov): the crew's
 // Sea Glass (top-left, "+60"/"-20" pops when it changes), the crosshair with the breath ring, the "E  Steer" prompt
-// (with a gem price and a hold-E bar), the 3-slot hotbar (dims when idle), the health bar (only when hurt: shakes,
-// trails, beats when low), the downed countdown, rare short notes, the fade, and an Esc card with the join code and
-// Leave. As few words as possible (Chu, 24 Nov): prompts are a key and a verb; numbers carry their own icons.
+// (with a gem price and a hold-E bar), the 3-slot hotbar (dims when idle), the health bar (only when hurt; How to Fish
+// feel, 7 Dec: four notches, a white trail when hurt, dips and tilts on a spring, slides in and out; healing is teal:
+// a glow where it fills to, a shine sweep, rising "+", the heart glows; beats when low), the downed countdown, rare short notes, the fade, and the Esc pause menu (join code + Copy,
+// Resume / Settings / Leave; the world keeps going). As few words as possible (Chu, 24 Nov): prompts are a key and a verb; numbers carry their own icons.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -25,7 +26,10 @@ public class GameHud : MonoBehaviour
     // Esc card
     private VisualElement pauseCard;
     private Label codeLabel;
-    private Button copyButton, leaveButton;
+    private Button copyButton, leaveButton, resumeButton, pauseSettingsButton;
+    private VisualElement codeRow;
+    private SettingsPanel settings;
+    private ControlHints hints;
     private bool paused;
 
     // Prompt
@@ -74,6 +78,9 @@ public class GameHud : MonoBehaviour
     private Label subtitle;
     private string subtitleText;
     private float subtitleUntil;
+    private Label note;   // a bottle's note: a paper card in the middle (built in code)
+    private string noteText;
+    private float noteUntil;
     private string gainText;
     private bool gainSpend;
     private float gainUntil;
@@ -85,10 +92,16 @@ public class GameHud : MonoBehaviour
     private bool breathShown;
     private readonly List<(VisualElement el, float born, float x)> rising = new List<(VisualElement, float, float)>();
 
-    // Health bar: fill (grows smoothly when healing, drops at once when hurt), trail, shake, heartbeat
-    private const float TrailDelay = 0.45f, TrailSpeed = 0.6f, HealSpeed = 0.8f, ShakeSeconds = 0.3f;
-    private VisualElement healthRoot, healthFill, healthTrail, healthIcon;
-    private float heart = -1f, fillShown = 1f, trail = 1f, trailWaitUntil, shakeUntil, iconPop;
+    // Health bar: fill (grows smoothly when healing, drops at once when hurt), trail, springs, heartbeat, healing look
+    private const float TrailDelay = 0.45f, TrailSpeed = 0.6f, HealSpeed = 0.8f;
+    private const float HiddenX = -360f, HideAfterFull = 3f, SparkleSeconds = 0.9f, SweepSeconds = 0.5f;
+    private VisualElement healthRoot, healthFill, healthTrail, healthIcon, healthHeal, healthSweep;
+    private float heart = -1f, fillShown = 1f, trail = 1f, trailWaitUntil, iconPop, healPop, sweepAt = -10f;
+    private bool healing, healthShown;
+    private float healShown, healthHideAt = -1f;
+    private float slideX = HiddenX, slideV, springY, springYV, springRot, springRotV;   // How to Fish's springs
+    private readonly List<(Label el, float born, float x)> sparkles = new List<(Label, float, float)>();
+    private static readonly Color HealTint = new Color(0.62f, 1f, 0.92f);
 
     // Downed countdown
     private VisualElement downedRow;
@@ -175,22 +188,62 @@ public class GameHud : MonoBehaviour
     {
         if (talking == null) return;
         talking.Clear();
+        talkingWaves.Clear();
         for (int i = 0; i < talkingNames.Count; i++)
         {
-            var tag = new Label(talkingNames[i]) { pickingMode = PickingMode.Ignore };
+            // A sticker in their crew colour: a speaker with pulsing waves, then the name.
+            var tag = new VisualElement { pickingMode = PickingMode.Ignore };
             tag.AddToClassList("hud-talking-name");
             tag.style.backgroundColor = i < talkingColours.Count ? talkingColours[i] : Cream;
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("hud-talking-icon");
+            icon.Add(IconLayer(SpeakerIcon.Body));
+            for (int w = 0; w < SpeakerIcon.Waves; w++)
+            {
+                VisualElement wave = IconLayer(SpeakerIcon.WaveTexture(w));
+                talkingWaves.Add(wave);
+                icon.Add(wave);
+            }
+            tag.Add(icon);
+            tag.Add(new Label(talkingNames[i]) { pickingMode = PickingMode.Ignore });
             talking.Add(tag);
         }
+    }
+
+    private readonly List<VisualElement> talkingWaves = new List<VisualElement>();
+
+    private static VisualElement IconLayer(Texture2D picture)
+    {
+        var layer = new VisualElement { pickingMode = PickingMode.Ignore };
+        layer.AddToClassList("hud-talking-layer");
+        layer.style.backgroundImage = Background.FromTexture2D(picture);
+        return layer;
+    }
+
+    // The speakers' waves pulse outward, one after another.
+    private void UpdateTalkingWaves(float now)
+    {
+        for (int i = 0; i < talkingWaves.Count; i++)
+            talkingWaves[i].style.opacity = SpeakerIcon.Wave(now, i % SpeakerIcon.Waves);
     }
 
     /// <summary>A subtitle line (Bearing): "speaker: text" for this many seconds.</summary>
     public static void ShowSubtitle(string speaker, string text, float seconds)
     {
-        if (instance == null || string.IsNullOrEmpty(text)) return;
+        if (instance == null || string.IsNullOrEmpty(text) || !GameSettings.Subtitles) return;   // Settings → CONTROLS
         instance.subtitleText = string.IsNullOrEmpty(speaker) ? text : $"<color=#F5A623>{speaker}</color>   {text}";
         instance.subtitleUntil = Time.time + seconds;
         if (instance.subtitle != null) { instance.subtitle.text = instance.subtitleText; instance.subtitle.AddToClassList("show"); }
+    }
+
+    /// <summary>A message in a bottle: its note on a paper card for a few seconds (longer for longer notes).</summary>
+    public static void ShowNote(string text)
+    {
+        if (instance == null || string.IsNullOrEmpty(text)) return;
+        instance.noteText = text;
+        instance.noteUntil = Time.time + Mathf.Clamp(text.Length * 0.07f, 5f, 9f);
+        if (instance.note != null) { instance.note.text = text; instance.note.AddToClassList("show"); }
+        Sfx.Play2D("paper", 0.7f);   // silent until a clip named "paper" is in Resources/Audio/Effects
     }
 
     /// <summary>Voice chat: show the small "mic off" sign while your mic is muted.</summary>
@@ -225,17 +278,54 @@ public class GameHud : MonoBehaviour
     {
         if (instance == null || Mathf.Abs(value - instance.heart) < 0.002f) return;
         if (value < instance.heart) instance.trailWaitUntil = Time.time + TrailDelay;   // hurt: the lost part lingers
+        bool healed = instance.heart >= 0f && value > instance.heart + 0.01f;
         if (instance.heart < 0f) instance.fillShown = instance.trail = Mathf.Clamp01(value);
         instance.heart = value;
+        if (healed) instance.HealedStep();
+        if (value < 0f) instance.HideHealthNow();
         instance.ShowHeart();
     }
 
-    /// <summary>Just got hurt: the bar shakes and the heart jumps.</summary>
+    /// <summary>Just got hurt: the bar dips and tilts on its springs, and the heart jumps.</summary>
     public static void Hurt()
     {
         if (instance == null) return;
-        instance.shakeUntil = Time.time + ShakeSeconds;
+        instance.springYV += 260f;     // pushed down...
+        instance.springRotV -= 140f;   // ...and tipped, then it springs back
         instance.iconPop = 1f;
+    }
+
+    /// <summary>The heart is refilling (PlayerHealth): the teal healing look.</summary>
+    public static void SetHealing(bool on)
+    {
+        if (instance != null) instance.healing = on;
+    }
+
+    // One step of healing arrived: the heart pops, a shine runs along the fill and a few "+" rise.
+    private void HealedStep()
+    {
+        healPop = 1f;
+        sweepAt = Time.time;
+        if (healthRoot == null) return;
+        for (int i = 0; i < 3; i++)
+        {
+            var plus = new Label("+") { pickingMode = PickingMode.Ignore };
+            plus.AddToClassList("hud-health-plus");
+            float x = 38f + 244f * Mathf.Clamp01(heart) + Random.Range(-26f, 6f);
+            healthRoot.Add(plus);
+            sparkles.Add((plus, Time.time + i * 0.12f, x));
+        }
+    }
+
+    private void HideHealthNow()
+    {
+        healthShown = false;
+        healthHideAt = -1f;
+        slideX = HiddenX;
+        slideV = 0f;
+        foreach (var s in sparkles) s.el.RemoveFromHierarchy();
+        sparkles.Clear();
+        if (healthRoot != null) healthRoot.style.display = DisplayStyle.None;
     }
 
     /// <summary>Downed: the seconds left for a crewmate, in a round sticker; -1 hides it.</summary>
@@ -267,15 +357,25 @@ public class GameHud : MonoBehaviour
     {
         UpdateFps();
         float now = Time.time, dt = Time.deltaTime;
+        UpdateTalkingWaves(now);
 
         if (toast != null && toastUntil > 0f && now > toastUntil) { toastUntil = 0f; toast.RemoveFromClassList("show"); }
         if (subtitle != null && subtitleUntil > 0f && now > subtitleUntil) { subtitleUntil = 0f; subtitle.RemoveFromClassList("show"); }
+        if (note != null && noteUntil > 0f && now > noteUntil) { noteUntil = 0f; note.RemoveFromClassList("show"); }
         if (purseGain != null && gainUntil > 0f && now > gainUntil) { gainUntil = 0f; purseGain.RemoveFromClassList("show"); }
 
         // Esc: the card with the join code and Leave (your own UI mode, set by PlayerMovement).
         PlayerInteractor me = PlayerInteractor.Local;
         bool wantPause = me != null && me.Movement != null && me.Movement.InUIMode;
-        if (wantPause != paused) { paused = wantPause; if (wantPause) Refresh(); pauseCard?.EnableInClassList("show", wantPause); }
+        if (wantPause != paused)
+        {
+            paused = wantPause;
+            if (wantPause) Refresh();
+            else ShowSettings(false);   // the next Esc opens the plain menu again
+            pauseCard?.EnableInClassList("show", wantPause);
+        }
+
+        hints?.Update(me);
 
         // Hotbar: dim after a few quiet seconds.
         bool idle = hotbarItems != null && !hotbarLocked && now - hotbarTouched > HotbarIdleSeconds;
@@ -303,22 +403,70 @@ public class GameHud : MonoBehaviour
         else if (trail > fillShown && now >= trailWaitUntil) { trail = Mathf.MoveTowards(trail, fillShown, TrailSpeed * dt); changed = true; }
         if (changed) ShowHeart();
 
-        // Shake for a moment after a hit (fading out), then sit still.
-        float shake = Mathf.Clamp01((shakeUntil - now) / ShakeSeconds);
-        healthRoot.style.translate = shake > 0f
-            ? new Translate(Random.Range(-6f, 6f) * shake, Random.Range(-3f, 3f) * shake)
-            : new Translate(0f, 0f);
+        // In when hurt or healing (sliding in from the left), out again a few seconds after it's full.
+        bool want = target < 0.999f || fillShown < 0.999f || healing;
+        if (want)
+        {
+            healthHideAt = -1f;
+            if (!healthShown) { healthShown = true; healthRoot.style.display = DisplayStyle.Flex; }
+        }
+        else if (healthShown && healthHideAt < 0f) healthHideAt = now + HideAfterFull;
+        bool leaving = healthShown && healthHideAt > 0f && now >= healthHideAt;
+        if (leaving && slideX <= HiddenX + 20f) { HideHealthNow(); return; }
+
+        // Springs (damped): the slide, and the dip and tilt after a hit.
+        float sdt = Mathf.Min(dt, 0.05f);
+        slideV += (-170f * (slideX - (leaving ? HiddenX : 0f)) - 20f * slideV) * sdt;
+        slideX += slideV * sdt;
+        springYV += (-260f * springY - 14f * springYV) * sdt;
+        springY += springYV * sdt;
+        springRotV += (-260f * springRot - 12f * springRotV) * sdt;
+        springRot += springRotV * sdt;
+        healthRoot.style.translate = new Translate(slideX, springY);
+        healthRoot.style.rotate = new Rotate(Angle.Degrees(springRot));
+
+        // Healing: a teal glow up to the next notch, breathing, under the red fill.
+        float nextNotch = healing ? Mathf.Min(1f, (Mathf.Floor(target * 4f + 0.001f) + 1f) / 4f) : 0f;
+        healShown = Mathf.MoveTowards(healShown, Mathf.Max(nextNotch, healing ? fillShown : 0f), dt * 2f);
+        if (healthHeal != null)
+        {
+            healthHeal.style.width = Length.Percent(healShown * 100f);
+            healthHeal.style.opacity = healing ? 0.55f + 0.3f * Mathf.Sin(now * 5f) : 0f;
+        }
+        // The shine running along the fill after each step.
+        if (healthSweep != null)
+        {
+            float s = (now - sweepAt) / SweepSeconds;
+            healthSweep.style.display = s >= 0f && s <= 1f ? DisplayStyle.Flex : DisplayStyle.None;
+            healthSweep.style.left = Length.Percent(Mathf.Lerp(-15f, 105f, s));
+        }
+        // Rising "+".
+        for (int i = sparkles.Count - 1; i >= 0; i--)
+        {
+            (Label el, float born, float x) = sparkles[i];
+            float t = (now - born) / SparkleSeconds;
+            if (t > 1f) { el.RemoveFromHierarchy(); sparkles.RemoveAt(i); continue; }
+            el.style.left = x;
+            el.style.top = 8f - 46f * Mathf.Max(0f, t);
+            el.style.opacity = t < 0f ? 0f : 1f - t * t;
+        }
 
         // The heart: jumps when hit, and beats (two quick thumps a second) when you're low.
         iconPop = Mathf.MoveTowards(iconPop, 0f, dt * 4f);
+        healPop = Mathf.MoveTowards(healPop, 0f, dt * 3f);
         float beat = 0f;
         if (target > 0f && target < 0.25f)
         {
             float p = Mathf.Repeat(now * 1.1f, 1f);
             beat = Mathf.Max(Mathf.Exp(-Mathf.Pow((p - 0.1f) / 0.05f, 2f)), 0.6f * Mathf.Exp(-Mathf.Pow((p - 0.3f) / 0.05f, 2f)));
         }
-        float scale = 1f + 0.3f * iconPop * iconPop + 0.14f * beat;
-        if (healthIcon != null) healthIcon.style.scale = new Scale(new Vector3(scale, scale, 1f));
+        float scale = 1f + 0.3f * iconPop * iconPop + 0.14f * beat + 0.22f * healPop * healPop;
+        if (healthIcon != null)
+        {
+            healthIcon.style.scale = new Scale(new Vector3(scale, scale, 1f));
+            float glow = healing ? 0.5f + 0.3f * Mathf.Sin(now * 5f) : 0f;   // the heart glows teal while healing
+            healthIcon.style.unityBackgroundImageTintColor = Color.Lerp(Color.white, HealTint, Mathf.Max(glow, healPop));
+        }
     }
 
     // Out of breath: little bubbles slip out of the ring and float up.
@@ -466,7 +614,6 @@ public class GameHud : MonoBehaviour
     private void ShowHeart()
     {
         if (healthRoot == null) return;
-        healthRoot.style.display = heart >= 0f && (heart < 0.999f || fillShown < 0.999f) ? DisplayStyle.Flex : DisplayStyle.None;
         healthFill.style.width = Length.Percent(fillShown * 100f);
         healthTrail.style.width = Length.Percent(trail * 100f);
     }
@@ -510,11 +657,20 @@ public class GameHud : MonoBehaviour
     {
         if (version == uiVersion) return;            // UI already wired for this version (e.g. after disable/re-enable)
         uiVersion = version;
+        Sfx.AttachUi(root);                          // click / hover sounds on every button
 
         pauseCard = root.Q<VisualElement>("pause");
         codeLabel = root.Q<Label>("code-label");
         copyButton = root.Q<Button>("copy-button");
         leaveButton = root.Q<Button>("leave-button");
+        resumeButton = root.Q<Button>("resume-button");
+        pauseSettingsButton = root.Q<Button>("pause-settings-button");
+        codeRow = root.Q<VisualElement>("code-row");
+        hints = new ControlHints(root.Q<VisualElement>("hints"));
+        if (resumeButton != null) resumeButton.clicked += Resume;
+        if (pauseSettingsButton != null) pauseSettingsButton.clicked += () => ShowSettings(!settings.IsOpen);
+        settings = new SettingsPanel();
+        pauseCard?.Add(settings.Root);
         if (codeLabel != null) codeLabel.selection.isSelectable = true;   // backup: highlight the code and press Ctrl+C
         Label versionLabel = root.Q<Label>("hud-version");
         if (versionLabel != null) versionLabel.text = $"v{GameInfo.VERSION}";
@@ -542,6 +698,13 @@ public class GameHud : MonoBehaviour
             subtitle.enableRichText = true;
             if (subtitleUntil > Time.time) { subtitle.text = subtitleText; subtitle.AddToClassList("show"); }
         }
+        var noteRow = new VisualElement { name = "note-row", pickingMode = PickingMode.Ignore };
+        noteRow.AddToClassList("hud-note-row");
+        note = new Label { name = "note", pickingMode = PickingMode.Ignore };
+        note.AddToClassList("hud-note");
+        noteRow.Add(note);
+        root.Add(noteRow);
+        if (noteUntil > Time.time) { note.text = noteText; note.AddToClassList("show"); }
         micOff = root.Q<Label>("mic-off");
         if (micOff != null) micOff.style.display = micOffShown ? DisplayStyle.Flex : DisplayStyle.None;
         fpsLabel = root.Q<Label>("fps");
@@ -597,6 +760,29 @@ public class GameHud : MonoBehaviour
         healthTrail = root.Q<VisualElement>("health-trail");
         healthIcon = root.Q<VisualElement>("health-icon");
         if (healthFill == null || healthTrail == null) healthRoot = null;   // an older GameHud.uxml without the bar
+        if (healthRoot != null)
+        {
+            // Built here (not in the UXML): the healing glow under the fill, the shine inside it, four notches on top.
+            VisualElement inner = healthFill.parent;
+            healthHeal = new VisualElement { name = "health-heal", pickingMode = PickingMode.Ignore };
+            healthHeal.AddToClassList("hud-health-heal");
+            inner.Insert(inner.IndexOf(healthFill), healthHeal);
+            healthFill.style.overflow = Overflow.Hidden;
+            healthSweep = new VisualElement { pickingMode = PickingMode.Ignore };
+            healthSweep.AddToClassList("hud-health-sweep");
+            healthFill.Add(healthSweep);
+            for (int i = 1; i < 4; i++)
+            {
+                var notch = new VisualElement { pickingMode = PickingMode.Ignore };
+                notch.AddToClassList("hud-health-notch");
+                notch.style.left = Length.Percent(i * 25f);
+                inner.Add(notch);
+            }
+            sparkles.Clear();
+            healthShown = false;   // the fresh bar starts hidden; UpdateHealth slides it in if needed
+            slideX = HiddenX;
+            healthRoot.style.display = DisplayStyle.None;
+        }
         ShowHeart();
 
         downedRow = root.Q<VisualElement>("downed-row");
@@ -620,6 +806,7 @@ public class GameHud : MonoBehaviour
         bool hasCode = !SessionInfo.IsSolo && !string.IsNullOrEmpty(SessionInfo.JoinCode);
         codeLabel.text = !hasCode ? "" : SessionInfo.CodeHidden ? "••••••" : SessionInfo.JoinCode;
         codeLabel.style.display = hasCode ? DisplayStyle.Flex : DisplayStyle.None;
+        if (codeRow != null) codeRow.style.display = hasCode ? DisplayStyle.Flex : DisplayStyle.None;   // solo: no code at all
         if (copyButton != null) copyButton.style.display = hasCode && !SessionInfo.CodeHidden ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
@@ -630,5 +817,21 @@ public class GameHud : MonoBehaviour
         copyButton.schedule.Execute(() => copyButton.RemoveFromClassList("copied")).ExecuteLater(900);
     }
 
+    // LEAVE: the host saves first (RelayConnector.BeforeLeave → WorldSave) and ends the voyage for everyone; a guest
+    // only leaves themselves.
     private void Leave() { if (RelayConnector.Instance != null) RelayConnector.Instance.Leave(); }
+
+    // RESUME = the same as pressing Esc again: back to playing (cursor locked, mouse looks).
+    private void Resume()
+    {
+        PlayerInteractor me = PlayerInteractor.Local;
+        if (me != null && me.Movement != null) me.Movement.SetUIMode(false);
+    }
+
+    private void ShowSettings(bool open)
+    {
+        if (settings == null) return;
+        settings.SetOpen(open);
+        pauseSettingsButton?.EnableInClassList("selected", open);
+    }
 }

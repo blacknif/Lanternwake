@@ -127,3 +127,4 @@ Material:
     - _TopColor: {r: 0.20189008, g: 0.39097083, b: 0.16583315, a: 1}
     - _WindStrength: {r: 0.2, g: 0, b: 0.2, a: 0}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1

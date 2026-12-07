@@ -5,6 +5,9 @@
 // two of its spoke handles, and go hand over hand: when the wheel carries a hand too far round, it lets go, lifts off
 // and takes the next handle. FirstPersonHands (your own view) and KeeperHold (how crewmates see you) ask GetGrip
 // where each fist is; every PC works it out from the same wheel angle, so they agree.
+// Unstuck: the helmsman holds R (Reload) for 3 s and the host lifts the boat back to the last spot where it was sailing
+// freely in open water (noted every 2 s), or else the nearest open water: upright, stopped, with everyone aboard (they
+// ride as its children). Once per 20 s. Works for anything: aground, wedged on a rock, flipped.
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
@@ -68,6 +71,25 @@ public class BoatHelm : NetworkBehaviour, IInteractable
     private RadarScreen radar;
     private bool radarView;
     private const float RadarViewDistance = 0.38f;   // the 0.34 m screen then fills about three quarters of your view
+
+    [Header("Unstuck (hold R at the helm)")]
+    [Tooltip("Seconds the helmsman holds R before the boat is lifted free.")]
+    [SerializeField, Min(0.5f)] private float unstuckHoldSeconds = 3f;
+    [Tooltip("Seconds between two unstucks.")]
+    [SerializeField, Min(0f)] private float unstuckCooldown = 20f;
+
+    // Host: where the boat was sailing freely lately (position, heading, when), newest last.
+    private readonly List<(Vector3 at, float yaw, float time)> freeSpots = new List<(Vector3, float, float)>();
+    private float nextFreeSpotCheck, lastUnstuckServer = -100f;
+    private float unstuckHeldSince = -1f, lastUnstuckLocal = -100f;
+    private const float ClearRadius = 10f;   // the 14 m boat needs this much open water round its middle
+    private const float MinDepth = 3f;       // and this much water under it
+    private const int OpenWaterMask = ~(1 << 2);   // not the Ignore Raycast layer (as DebugTeleport)
+
+    /// <summary>This PC's helmsman can unstuck the boat now (the control hint shows).</summary>
+    public static bool UnstuckReady { get; private set; }
+    /// <summary>0..1 while R is held at the helm (the control hint's bar), else 0.</summary>
+    public static float UnstuckProgress { get; private set; }
 
     // --- Local (this PC) steering state ---
     private bool steeringLocally;
@@ -276,6 +298,110 @@ public class BoatHelm : NetworkBehaviour, IInteractable
         steerHeld.Value = (sbyte)Mathf.Clamp(steer, -1, 1);
     }
 
+    [ServerRpc(RequireOwnership = false)]
+    private void UnstuckServerRpc(NetworkConnection caller = null)
+    {
+        if (!IsHelmsman(caller) || Time.time - lastUnstuckServer < unstuckCooldown || engine == null) return;
+        if (engine.TryGetComponent(out BoatMooring mooring) && mooring.MooredAt != null) return;   // tied up: not stuck
+        Rigidbody body = engine.GetComponent<Rigidbody>();
+        if (body == null) return;
+        if (!FindFreeWater(body.position, out Vector3 to, out float yaw)) return;
+        lastUnstuckServer = Time.time;
+        Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
+        body.linearVelocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
+        body.position = to;
+        body.rotation = facing;
+        body.transform.SetPositionAndRotation(to, facing);
+        Physics.SyncTransforms();
+        engine.SetControls(0f, 0f);
+        steerHeld.Value = 0;
+        freeSpots.Clear();
+        UnstuckObserversRpc(to);
+    }
+
+    [ObserversRpc]
+    private void UnstuckObserversRpc(Vector3 at) => Sfx.Play("splash_big", at, 1f, 60f);
+
+    // Host, every 2 s: sailing along upright in open water? Note the spot (the last 15, about 30 s).
+    private void NoteFreeSpot()
+    {
+        if (!IsServerInitialized || engine == null || Time.time < nextFreeSpotCheck) return;
+        nextFreeSpotCheck = Time.time + 2f;
+        Rigidbody body = engine.GetComponent<Rigidbody>();
+        if (body == null) return;
+        Vector3 v = body.linearVelocity;
+        if (engine.transform.up.y < 0.95f || new Vector2(v.x, v.z).magnitude < 1.5f) return;
+        if (!OpenWater(body.position)) return;
+        freeSpots.Add((body.position, engine.transform.eulerAngles.y, Time.time));
+        if (freeSpots.Count > 15) freeSpots.RemoveAt(0);
+    }
+
+    // The newest free spot at least 8 s old (the newest ones may be where it just ran aground) that's still open, or
+    // else the nearest open water around the boat, keeping its heading.
+    private bool FindFreeWater(Vector3 from, out Vector3 at, out float yaw)
+    {
+        float sea = Ocean.Instance != null ? Ocean.Instance.SeaLevel : 0f;
+        for (int i = freeSpots.Count - 1; i >= 0; i--)
+        {
+            (Vector3 p, float y, float t) = freeSpots[i];
+            if (Time.time - t < 8f || !OpenWater(p)) continue;
+            at = new Vector3(p.x, sea + 0.3f, p.z);
+            yaw = y;
+            return true;
+        }
+        yaw = engine.transform.eulerAngles.y;
+        for (float r = 15f; r <= 300f; r += 10f)
+            for (int a = 0; a < 16; a++)
+            {
+                Vector3 p = from + Quaternion.Euler(0f, a * 22.5f, 0f) * Vector3.forward * r;
+                if (!OpenWater(p)) continue;
+                at = new Vector3(p.x, sea + 0.3f, p.z);
+                return true;
+            }
+        at = default;
+        return false;
+    }
+
+    // Room for the boat here: nothing solid within Clear Radius of the waterline, and at least Min Depth of water
+    // under its middle and all round it. The boat itself, players, loose items and triggers don't count.
+    private bool OpenWater(Vector3 p)
+    {
+        float sea = Ocean.Instance != null ? Ocean.Instance.SeaLevel : 0f;
+        Vector3 c = new Vector3(p.x, sea, p.z);
+        foreach (Collider col in Physics.OverlapSphere(c, ClearRadius, OpenWaterMask, QueryTriggerInteraction.Ignore))
+            if (Solid(col)) return false;
+        for (int i = 0; i < 9; i++)
+        {
+            Vector3 q = c + (i == 0 ? Vector3.zero : Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward * 8f);
+            foreach (RaycastHit hit in Physics.RaycastAll(q + Vector3.up * 60f, Vector3.down, 60f + MinDepth, OpenWaterMask, QueryTriggerInteraction.Ignore))
+                if (Solid(hit.collider)) return false;
+        }
+        return true;
+    }
+
+    private bool Solid(Collider col)
+    {
+        if (col == null || col is CharacterController) return false;
+        if (engine != null && col.transform.IsChildOf(engine.transform)) return false;
+        Rigidbody rb = col.attachedRigidbody;
+        return rb == null || rb.isKinematic;   // loose things (items, crates) don't block
+    }
+
+    // Helmsman's PC: R held long enough → ask the host.
+    private void HoldUnstuck(bool held)
+    {
+        UnstuckReady = Time.time - lastUnstuckLocal >= unstuckCooldown;
+        if (!held || !UnstuckReady) { unstuckHeldSince = -1f; UnstuckProgress = 0f; return; }
+        if (unstuckHeldSince < 0f) unstuckHeldSince = Time.time;
+        UnstuckProgress = Mathf.Clamp01((Time.time - unstuckHeldSince) / unstuckHoldSeconds);
+        if (UnstuckProgress < 1f) return;
+        lastUnstuckLocal = Time.time;
+        unstuckHeldSince = -1f;
+        UnstuckProgress = 0f;
+        UnstuckServerRpc();
+    }
+
     private bool IsHelmsman(NetworkConnection conn) =>
         conn != null && helmsman.Value != null && helmsman.Value.Owner == conn;
 
@@ -327,6 +453,9 @@ public class BoatHelm : NetworkBehaviour, IInteractable
     {
         steeringLocally = false;
         radarView = false;
+        UnstuckReady = false;
+        UnstuckProgress = 0f;
+        unstuckHeldSince = -1f;
         me.Movement.SetViewFocus(null, 0f);
         GameHud.SetHotbarHidden(false);
         // Stay the boat's child: you're standing on its deck, and PlayerMovement's deck riding takes over from here.
@@ -340,19 +469,21 @@ public class BoatHelm : NetworkBehaviour, IInteractable
         if (IsServerInitialized && !ReferenceEquals(helmsman.Value, null) && helmsman.Value == null)
             ReleaseHelm();
         SpinWheel();   // every PC
+        NoteFreeSpot();   // host
 
         if (!steeringLocally) return;
         PlayerInteractor me = PlayerInteractor.Local;
         if (me == null) { steeringLocally = false; return; }
+        HoldUnstuck(Keyboard.current != null && !me.Movement.InUIMode && Keybinds.Held(Bind.Reload));
 
         // Held keys, or nothing at all while a menu is open (so the boat doesn't run off with W stuck down).
         Keyboard kb = Keyboard.current;
         sbyte throttle = 0, steer = 0;
         if (kb != null && !me.Movement.InUIMode)
         {
-            if (kb.eKey.wasPressedThisFrame && Time.frameCount > steeringStartFrame) LeaveHelmServerRpc();
+            if (Keybinds.Pressed(Bind.Interact) && Time.frameCount > steeringStartFrame) LeaveHelmServerRpc();
             if (radar == null && engine != null) radar = engine.GetComponentInChildren<RadarScreen>(true);
-            if (kb.tabKey.wasPressedThisFrame && radar != null)
+            if (Keybinds.Pressed(Bind.Radar) && radar != null)
             {
                 radarView = !radarView;
                 me.Movement.SetViewFocus(radarView ? radar.transform : null, RadarViewDistance);
@@ -365,8 +496,8 @@ public class BoatHelm : NetworkBehaviour, IInteractable
                 if (scroll < -0.01f) radar.Zoom(1);         // scroll down / towards you: see further
                 else if (scroll > 0.01f) radar.Zoom(-1);    // scroll up: closer in
             }
-            throttle = (sbyte)((kb.wKey.isPressed ? 1 : 0) - (kb.sKey.isPressed ? 1 : 0));
-            steer = (sbyte)((kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0));
+            throttle = (sbyte)((Keybinds.Held(Bind.Forward) ? 1 : 0) - (Keybinds.Held(Bind.Back) ? 1 : 0));
+            steer = (sbyte)((Keybinds.Held(Bind.Right) ? 1 : 0) - (Keybinds.Held(Bind.Left) ? 1 : 0));
         }
         if (throttle != lastThrottle || steer != lastSteer)   // only send when it changes, not every frame
         {

@@ -16,6 +16,9 @@ public class PlayerSetup : NetworkBehaviour
 
     private Camera sceneCamera;
 
+    /// <summary>Your own player is in and looking through its camera (the loading screen waits for this).</summary>
+    public static bool LocalReady { get; private set; }
+
     public override void OnStartClient()
     {
         base.OnStartClient();
@@ -30,6 +33,8 @@ public class PlayerSetup : NetworkBehaviour
         if (sceneCamera != null && sceneCamera != playerCamera) sceneCamera.gameObject.SetActive(false);
         ownerObjects.SetActive(true);
         playerCamera.tag = "MainCamera";          // so Camera.main means "my view" from now on
+        ApplyFieldOfView();
+        GameSettings.Changed += ApplyFieldOfView;   // Settings → VIDEO → Field of view
         SetCozyCamera(playerCamera);
 
         // You don't see the inside of your own body, but it still casts a shadow.
@@ -38,13 +43,19 @@ public class PlayerSetup : NetworkBehaviour
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        LocalReady = true;
+        LoadingScreen.PlayerReady();
         Debug.Log($"Lanternwake v{GameInfo.VERSION} — local player ready");
     }
+
+    private void ApplyFieldOfView() { if (playerCamera != null) playerCamera.fieldOfView = GameSettings.FieldOfView; }
 
     public override void OnStopClient()
     {
         base.OnStopClient();
         if (!base.IsOwner) return;
+        LocalReady = false;
+        GameSettings.Changed -= ApplyFieldOfView;
         if (sceneCamera != null) sceneCamera.gameObject.SetActive(true);   // back to the scene view
         SetCozyCamera(sceneCamera);
         Cursor.lockState = CursorLockMode.None;

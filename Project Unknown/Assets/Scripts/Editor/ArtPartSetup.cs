@@ -111,8 +111,11 @@ public static class ArtPartSetup
         importer.importBlendShapes = false;
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
 
-        // Rig + animation: static props have no skeleton; anything that moves is animated in code.
-        importer.animationType = ModelImporterAnimationType.None;
+        // Rig + animation: static props have no skeleton; anything that moves is animated in code. Creatures in
+        // Art/Creatures may carry bones (rig_eel.py): Generic keeps them as plain transforms the code moves, no avatar.
+        bool rigged = path.Replace('\\', '/').Contains("/Creatures/");
+        importer.animationType = rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
+        if (rigged) importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
         importer.importAnimation = false;
 
         string name = Path.GetFileNameWithoutExtension(path);

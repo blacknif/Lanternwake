@@ -3,7 +3,11 @@
 // few minutes, when the host leaves and when the game closes. Guests do nothing here — the host's save holds the
 // whole crew's world, and everything in it reaches guests through the usual SyncVars.
 // Items: everything lying on the boat is saved where it lies, and each player's hotbar is saved under their name —
-// a guest who rejoins with the same name gets theirs back. Items loose in the sea or on land aren't saved.
+// a guest who rejoins with the same name gets theirs back. Items loose on land or floating are saved where they lie
+// (6 Dec), except washed-up finds nobody has touched yet: their beach brings those back by itself.
+// Spots (6 Dec): the boat (moored at a dock, or where it floated), and each player's spot and health under their
+// name. On the boat a spot is kept relative to the boat; swimming or downed players load on the deck. A name the save
+// doesn't know starts next to the host.
 // Put it on an empty scene object "WorldSave" in the Game scene (no NetworkObject needed).
 using System;
 using System.Collections;
@@ -123,13 +127,16 @@ public class WorldSave : MonoBehaviour
         else
         {
             Apply(current);
+            Bounds startArea = BoatArea();   // before the boat moves: the starting items may not have settled aboard yet
+            PlaceBoat(current);
             playerItems.Clear();
             foreach (PlayerItemsSave p in current.players)
                 if (p != null && !string.IsNullOrEmpty(p.name)) playerItems[p.name] = p;
-            if (current.hasBoatItems) StartCoroutine(LoadBoatItems(current.boatItems));
+            StartCoroutine(LoadItems(current, startArea));
             Debug.Log($"[WorldSave] Slot {slot + 1} loaded: day {current.DayNumber}, {current.seaGlass} Sea Glass, " +
                       $"{current.charts.Count} charts, {current.explored.Count} map points, " +
-                      $"{(current.hasBoatItems ? current.boatItems.Count : 0)} items on the boat, {playerItems.Count} hotbars.");
+                      $"{(current.hasBoatItems ? current.boatItems.Count : 0)} items on the boat, " +
+                      $"{(current.hasLooseItems ? current.looseItems.Count : 0)} loose items, {playerItems.Count} hotbars.");
         }
         foreach (PlayerIdentity p in arrivedEarly) if (p != null) HandBack(p);
         arrivedEarly.Clear();
@@ -146,9 +153,16 @@ public class WorldSave : MonoBehaviour
     private void HandBack(PlayerIdentity player)
     {
         if (!handedBack.Add(player)) return;
-        if (!playerItems.TryGetValue(player.PlayerName, out PlayerItemsSave items)) return;
+        if (!playerItems.TryGetValue(player.PlayerName, out PlayerItemsSave items))
+        {
+            if (current != null && current.hasBoat) PlaceNextToHost(player);   // new to this crew: join where the crew is
+            return;
+        }
         if (player.TryGetComponent(out PlayerInventory inventory)) inventory.LoadItems(items);
-        Debug.Log($"[WorldSave] {player.PlayerName} got their saved hotbar back.");
+        if (player.TryGetComponent(out PlayerHealth health)) health.LoadHeart(items.heart);
+        if (items.hasSpot) Place(player, items.onBoat, items.spot, items.yaw);
+        Debug.Log($"[WorldSave] {player.PlayerName} got their saved hotbar back" +
+                  (items.hasSpot ? (items.onBoat ? ", on the boat." : $", at {items.spot:F0}.") : "."));
     }
 
     private void OnLeaving(PlayerIdentity player)
@@ -159,8 +173,101 @@ public class WorldSave : MonoBehaviour
 
     private void Remember(PlayerIdentity player)
     {
-        if (player.TryGetComponent(out PlayerInventory inventory))
-            playerItems[player.PlayerName] = inventory.SaveItems(player.PlayerName);
+        if (!player.TryGetComponent(out PlayerInventory inventory)) return;
+        PlayerItemsSave save = inventory.SaveItems(player.PlayerName);
+        if (player.TryGetComponent(out PlayerHealth health)) save.heart = health.IsDowned ? 0.25f : health.Heart;
+        TakeSpot(player, save);
+        playerItems[player.PlayerName] = save;
+    }
+
+    // ============ Spots: players and the boat ============
+    private static Transform Boat(out BoatDeck deck)
+    {
+        deck = BoatDeck.All.Count > 0 ? BoatDeck.All[0] : null;
+        return deck != null && deck.ParentTarget != null ? deck.ParentTarget.transform : null;
+    }
+
+    // Where this player is now, as a spot to save: on the boat (relative to it), on dry ground (in the world), or
+    // anywhere else (swimming, downed, mid-jump off a cliff) → on the deck.
+    private static void TakeSpot(PlayerIdentity player, PlayerItemsSave save)
+    {
+        Transform t = player.transform;
+        Transform boat = Boat(out BoatDeck deck);
+        bool downed = player.TryGetComponent(out PlayerHealth health) && health.IsDowned;
+        bool aboard = boat != null && t.IsChildOf(boat);
+        if (!downed && !aboard && OnDryGround(t.position))
+        {
+            save.hasSpot = true; save.onBoat = false;
+            save.spot = t.position;
+            save.yaw = t.eulerAngles.y;
+            return;
+        }
+        if (boat == null) { save.hasSpot = false; return; }
+        save.hasSpot = true; save.onBoat = true;
+        save.spot = boat.InverseTransformPoint(aboard && !downed ? t.position : deck.RespawnPosition);
+        save.yaw = Mathf.DeltaAngle(boat.eulerAngles.y, t.eulerAngles.y);
+    }
+
+    // Standing (or just above) something solid that isn't under the sea.
+    private static bool OnDryGround(Vector3 feet)
+    {
+        Ocean ocean = Ocean.Instance;
+        if (ocean != null && feet.y < ocean.GetHeight(feet) - 0.2f) return false;
+        return Physics.Raycast(feet + Vector3.up * 0.5f, Vector3.down, 2f, ~GameLayers.ItemMask, QueryTriggerInteraction.Ignore);
+    }
+
+    private static void Place(PlayerIdentity player, bool onBoat, Vector3 spot, float yaw)
+    {
+        if (player.Owner == null || !player.TryGetComponent(out PlayerMovement movement)) return;
+        movement.PlaceTargetRpc(player.Owner, onBoat, spot, yaw);
+    }
+
+    // Beside the host (1 m to their right), aboard if they're aboard.
+    private static void PlaceNextToHost(PlayerIdentity player)
+    {
+        foreach (PlayerIdentity host in PlayerIdentity.OnServer)
+        {
+            if (host == null || host == player || host.Owner == null || !host.Owner.IsLocalClient) continue;
+            var spot = new PlayerItemsSave();
+            TakeSpot(host, spot);
+            if (!spot.hasSpot) return;
+            Transform boat = Boat(out _);
+            Vector3 right = spot.onBoat && boat != null ? Quaternion.Euler(0f, spot.yaw, 0f) * Vector3.right
+                                                        : host.transform.right;
+            Place(player, spot.onBoat, spot.spot + right, spot.yaw);
+            Debug.Log($"[WorldSave] {player.PlayerName} is new to this crew: starting next to the host.");
+            return;
+        }
+    }
+
+    // The boat back where it was saved: tied to the nearest dock if it was moored, otherwise floating there, stopped.
+    private void PlaceBoat(WorldSaveData data)
+    {
+        if (!data.hasBoat || mooring == null) return;
+        Quaternion rotation = Quaternion.Euler(0f, data.boatYaw, 0f);
+        mooring.transform.SetPositionAndRotation(data.boatPosition, rotation);
+        if (mooring.TryGetComponent(out Rigidbody body))
+        {
+            body.position = data.boatPosition;
+            body.rotation = rotation;
+            if (!body.isKinematic) { body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; }
+        }
+        Physics.SyncTransforms();
+        mooring.CastOff();
+        if (data.boatMoored)
+        {
+            Dock nearest = null;
+            float best = 40f;
+            foreach (Dock dock in Dock.All)
+            {
+                if (dock.MooringPoint == null) continue;
+                float d = Vector3.Distance(dock.MooringPoint.position, data.boatPosition);
+                if (d < best) { best = d; nearest = dock; }
+            }
+            mooring.MoorAt(nearest);
+        }
+        lastMoored = mooring.MooredAt;   // loading moored isn't a reason to save
+        Debug.Log($"[WorldSave] Boat {(mooring.MooredAt != null ? "moored at " + mooring.MooredAt.transform.parent?.name : "at sea")}.");
     }
 
     // ============ Items on the boat ============
@@ -185,33 +292,80 @@ public class WorldSave : MonoBehaviour
         return list;
     }
 
-    // The saved items replace whatever the scene put on the boat (the starting hammers, lantern...).
-    private IEnumerator LoadBoatItems(List<BoatItemSave> items)
+    // Loose items: everything lying off the boat, on land or floating, where it lies. Washed-up finds nobody has
+    // touched are their beach's (LootBeach brings them back itself), so they're left out.
+    private const int MaxLooseItems = 200;
+
+    private static List<BoatItemSave> SaveLooseItems()
+    {
+        var list = new List<BoatItemSave>();
+        foreach (WorldItem item in FindObjectsByType<WorldItem>(FindObjectsSortMode.None))
+        {
+            if (list.Count >= MaxLooseItems) break;
+            if (!item.IsSpawned || item.Taken || item.Data == null || item.StuckOn != null || item.WashedUp) continue;
+            if (item.transform.position.y < -50f) continue;   // fell out of the world
+            list.Add(new BoatItemSave
+            {
+                id = item.Data.Id,
+                position = item.transform.position,
+                rotation = item.transform.rotation,
+                lit = item.Lit,
+                ammo = item.Ammo,
+                loaded = item.Loaded,
+                grade = item.Grade,
+            });
+        }
+        return list;
+    }
+
+    private IEnumerator LoadItems(WorldSaveData data, Bounds startArea)
     {
         yield return null;   // every scene item has spawned by now
+        if (!InstanceFinder.IsServerStarted) yield break;
+        if (data.hasBoatItems) LoadBoatItems(data.boatItems, startArea);
+        if (data.hasLooseItems)   // after the boat's clear-up, so one lying beside the boat isn't swept away with it
+            foreach (BoatItemSave saved in data.looseItems) SpawnSaved(saved, saved.position, saved.rotation);
+    }
+
+    private static WorldItem SpawnSaved(BoatItemSave saved, Vector3 position, Quaternion rotation)
+    {
+        ItemData data = ItemData.Find(saved.id);
+        if (data == null || data.worldPrefab == null) return null;
+        GameObject go = Instantiate(data.worldPrefab, position, rotation);
+        InstanceFinder.ServerManager.Spawn(go);
+        if (!go.TryGetComponent(out WorldItem placed)) return null;
+        placed.SetLit(saved.lit);
+        placed.SetAmmo(saved.ammo, saved.loaded);
+        if (data.graded) placed.SetGrade(saved.grade);
+        return placed;
+    }
+
+    // The saved items replace whatever the scene put on the boat (the starting hammers, lantern...).
+    private static void LoadBoatItems(List<BoatItemSave> items, Bounds startArea)
+    {
         BoatDeck deck = BoatDeck.All.Count > 0 ? BoatDeck.All[0] : null;
-        if (deck == null || deck.ParentTarget == null || !InstanceFinder.IsServerStarted) yield break;
+        if (deck == null || deck.ParentTarget == null) return;
         Transform boat = deck.ParentTarget.transform;
 
         Bounds area = HullBounds(deck);
         foreach (WorldItem item in FindObjectsByType<WorldItem>(FindObjectsSortMode.None))
         {
             if (!item.IsSpawned || item.Taken) continue;
-            if (item.StuckOn != null || area.Contains(item.transform.position)) InstanceFinder.ServerManager.Despawn(item.NetworkObject);
+            Vector3 at = item.transform.position;
+            if (item.StuckOn != null || area.Contains(at) || startArea.Contains(at)) InstanceFinder.ServerManager.Despawn(item.NetworkObject);
         }
 
         foreach (BoatItemSave saved in items)
         {
-            ItemData data = ItemData.Find(saved.id);
-            if (data == null || data.worldPrefab == null) continue;
-            GameObject go = Instantiate(data.worldPrefab, boat.TransformPoint(saved.position), boat.rotation * saved.rotation);
-            InstanceFinder.ServerManager.Spawn(go);
-            if (!go.TryGetComponent(out WorldItem placed)) continue;
-            placed.SetLit(saved.lit);
-            placed.SetAmmo(saved.ammo, saved.loaded);
-            if (data.graded) placed.SetGrade(saved.grade);
-            placed.PlaceOnBoat(deck);
+            WorldItem placed = SpawnSaved(saved, boat.TransformPoint(saved.position), boat.rotation * saved.rotation);
+            if (placed != null) placed.PlaceOnBoat(deck);
         }
+    }
+
+    private static Bounds BoatArea()
+    {
+        BoatDeck deck = BoatDeck.All.Count > 0 ? BoatDeck.All[0] : null;
+        return deck != null ? HullBounds(deck) : new Bounds(Vector3.down * 10000f, Vector3.zero);
     }
 
     // The hull's colliders, reaching 3 m above the deck: anything inside is lying on (or settling onto) the boat.
@@ -232,9 +386,10 @@ public class WorldSave : MonoBehaviour
     {
         if (WeatherSync.Instance != null) WeatherSync.Instance.LoadSave(data.day, data.weather);
         if (CrewPurse.Instance != null) CrewPurse.Instance.LoadSave(data.seaGlass);
-        if (CrewChart.Instance != null) CrewChart.Instance.LoadSave(data.charts);
+        if (CrewChart.Instance != null) CrewChart.Instance.LoadSave(data.charts, data.sensed, data.unvisited);
         if (CrewMap.Instance != null) CrewMap.Instance.LoadSave(data.explored);
         if (BoatUpgrades.Instance != null) BoatUpgrades.Instance.LoadSave(data.upgrades);
+        ShopRequests.LoadSave(data.requests);
     }
 
     /// <summary>Host: write the save now. Does nothing on guests or before the slot has loaded.</summary>
@@ -245,13 +400,23 @@ public class WorldSave : MonoBehaviour
         WorldSaveData data = current ?? new WorldSaveData();
         if (WeatherSync.Instance != null) { data.day = WeatherSync.Instance.Day; data.weather = WeatherSync.Instance.SaveWeather(); }
         if (CrewPurse.Instance != null) data.seaGlass = CrewPurse.Instance.SeaGlass;
-        if (CrewChart.Instance != null) data.charts = new List<string>(CrewChart.Instance.Known);
+        if (CrewChart.Instance != null) { data.charts = new List<string>(CrewChart.Instance.Known); data.sensed = new List<string>(CrewChart.Instance.Sensed); data.unvisited = new List<string>(CrewChart.Instance.UnvisitedPlaces); }
         if (CrewMap.Instance != null) data.explored = CrewMap.Instance.SavePoints();
         if (BoatUpgrades.Instance != null) data.upgrades = BoatUpgrades.Instance.SaveList();
+        if (ShopRequests.Instance != null) data.requests = ShopRequests.Instance.SaveState();
         foreach (PlayerIdentity p in PlayerIdentity.OnServer) if (p != null && handedBack.Contains(p)) Remember(p);
         data.players = new List<PlayerItemsSave>(playerItems.Values);
         data.boatItems = SaveBoatItems();
         data.hasBoatItems = true;
+        data.looseItems = SaveLooseItems();
+        data.hasLooseItems = true;
+        if (mooring != null)
+        {
+            data.hasBoat = true;
+            data.boatPosition = mooring.transform.position;
+            data.boatYaw = mooring.transform.eulerAngles.y;
+            data.boatMoored = mooring.MooredAt != null;
+        }
         data.spawners = CreatureSpawner.SaveAll();
         data.lootBeaches = LootBeach.SaveAll();
         if (!SaveSlots.Write(slot, data)) return;

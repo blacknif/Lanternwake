@@ -4,12 +4,17 @@
 // faded by distance), each counting for its Strength below — then hands that to the Sea Fog full-screen pass
 // (Assets/Shaders/LanternwakeSeaFog.shader) and to the drifting fog wisps around you. Nothing is sent over the
 // network: every PC already shows the same weather (WeatherSync), so they agree.
+// Each area also has its own fog colour (Areas below): COZY's fog colours are tinted toward it after COZY sets them
+// each frame, so its sky, distance fog, this fog and the wisps all take the area's colour, blended as you sail between
+// areas (WeatherSync.AreaMix). The tint keeps COZY's brightness, so nights stay dark. An area's Haze is a light fog it
+// always has, whatever the weather (Driftwood Harbour's warm lantern haze).
 // Lanternwake → World → Set Up Fog Layer adds this (to the WeatherSync object) and makes its materials.
 using System.Collections.Generic;
 using DistantLands.Cozy;
 using DistantLands.Cozy.Data;
 using UnityEngine;
 
+[DefaultExecutionOrder(1000)]   // after COZY's Atmosphere module sets its fog colours (its LateUpdate), so the tint sticks
 public class FogLayer : MonoBehaviour
 {
     [System.Serializable]
@@ -20,8 +25,34 @@ public class FogLayer : MonoBehaviour
         [Range(0f, 1f)] public float strength = 1f;
     }
 
+    [System.Serializable]
+    public class AreaLook
+    {
+        [Tooltip("The area's name in WeatherSync's list (Open Sea, Shallows, Driftwood Harbour...).")]
+        public string area;
+        [Tooltip("The fog's colour here. Only its hue counts: COZY's time of day still sets how bright it is.")]
+        public Color tint = Color.white;
+        [Tooltip("How far COZY's fog colours are pulled toward the tint (0 = COZY's own, 1 = fully tinted).")]
+        [Range(0f, 1f)] public float tintStrength = 0.5f;
+        [Tooltip("Fog this area always has, whatever the weather (0–1 of the full Fog).")]
+        [Range(0f, 1f)] public float haze;
+
+        public AreaLook(string area, Color tint, float tintStrength, float haze)
+        {
+            this.area = area; this.tint = tint; this.tintStrength = tintStrength; this.haze = haze;
+        }
+    }
+
     [Tooltip("Weathers that bring extra fog, and how much. Not listed = none (Clear, the harbour's weathers...).")]
     [SerializeField] private List<FogWeather> weathers = new List<FogWeather>();
+
+    [Tooltip("Each area's fog colour and lasting haze. Change them during Play to try colours (the list resets when Play stops).")]
+    [SerializeField] private List<AreaLook> areas = new List<AreaLook>
+    {
+        new AreaLook("Open Sea", new Color(0.62f, 0.70f, 0.80f), 0.5f, 0f),            // the Fog: cool blue-grey
+        new AreaLook("Shallows", new Color(0.52f, 0.82f, 0.72f), 0.5f, 0f),            // sea-green
+        new AreaLook("Driftwood Harbour", new Color(1f, 0.74f, 0.52f), 0.55f, 0.3f),   // warm peach-amber, always a little hazy
+    };
 
     [Header("Fog (at full strength)")]
     [Tooltip("Fog per metre at the water. 0.05 ≈ things mostly gone by ~60 m.")]
@@ -52,11 +83,19 @@ public class FogLayer : MonoBehaviour
     private static readonly int NearClearId = Shader.PropertyToID("_LW_FogNearClear");
     private static readonly int CozyFogColourId = Shader.PropertyToID("CZY_FogColor4");
 
-    private float amount;
+    private float amount, haze;
     private Ocean ocean;
+    private readonly Dictionary<string, float> mix = new Dictionary<string, float>();
+    private static readonly int[] CozyFogIds =
+    {
+        Shader.PropertyToID("CZY_FogColor1"), Shader.PropertyToID("CZY_FogColor2"), Shader.PropertyToID("CZY_FogColor3"),
+        Shader.PropertyToID("CZY_FogColor4"), Shader.PropertyToID("CZY_FogColor5"),
+    };
+    private readonly Color[] written = new Color[5];   // what we set last frame: if COZY didn't set a new one, don't tint twice
     private ParticleSystem wisps;
 
-    /// <summary>How foggy it is where your camera is right now (0–1): readouts, radar range later.</summary>
+    /// <summary>How foggy it is where your camera is right now (0–1), from the weather only (an area's haze isn't
+    /// counted: it doesn't shrink the radar or make Bearing talk about fog).</summary>
     public float Amount => amount;
     private float lanternShown;
 
@@ -94,14 +133,64 @@ public class FogLayer : MonoBehaviour
                 if (w != null && w.profile != null) target += w.weight * StrengthOf(w.profile);
         amount = Mathf.MoveTowards(amount, Mathf.Clamp01(target), Time.deltaTime / settleSeconds);
 
+        if (WeatherSync.Instance != null) WeatherSync.Instance.AreaMix(mix); else mix.Clear();
+        haze = Mathf.MoveTowards(haze, AreaHaze(), Time.deltaTime / settleSeconds);
+        TintCozyFog();
+
         if (ocean == null) ocean = FindAnyObjectByType<Ocean>();
-        Shader.SetGlobalFloat(AmountId, amount);
-        Shader.SetGlobalFloat(DensityId, density);
+        Shader.SetGlobalFloat(AmountId, Mathf.Max(amount, haze));
+        float night = WeatherSync.Instance != null ? WeatherSync.Instance.Night : 0f;
+        Shader.SetGlobalFloat(DensityId, density * NightMath.FogMultiplier(night));   // thicker at night (only where there's fog)
         Shader.SetGlobalFloat(FalloffId, heightFalloff);
         Shader.SetGlobalFloat(SeaLevelId, ocean != null ? ocean.SeaLevel : 0f);
         Shader.SetGlobalFloat(NearClearId, Mathf.Max(nearClear, LanternClear()));
 
         UpdateWisps(cozy);
+    }
+
+    // ============ Area colours and haze ============
+    private float AreaHaze()
+    {
+        float h = 0f;
+        foreach (AreaLook a in areas)
+            if (a != null && mix.TryGetValue(a.area, out float w)) h += w * a.haze;
+        return h;
+    }
+
+    // The tint here: the areas' tints blended by how much you're in each (as linear colour), and how strongly.
+    private bool AreaTint(out Color tint, out float strength)
+    {
+        tint = Color.black;
+        strength = 0f;
+        float total = 0f;
+        foreach (AreaLook a in areas)
+        {
+            if (a == null || !mix.TryGetValue(a.area, out float w) || w <= 0f) continue;
+            tint += a.tint.linear * w;
+            strength += a.tintStrength * w;
+            total += w;
+        }
+        return total > 0.001f;
+    }
+
+    private static float Luminance(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
+    // COZY has just set its fog colours this frame (in its Update): pull each toward the area's tint, keeping its
+    // brightness, so the time of day still shows.
+    private void TintCozyFog()
+    {
+        if (!AreaTint(out Color tint, out float strength) || strength <= 0f) return;
+        float tintLum = Mathf.Max(Luminance(tint), 0.0001f);
+        for (int i = 0; i < CozyFogIds.Length; i++)
+        {
+            Color c = Shader.GetGlobalColor(CozyFogIds[i]);
+            if (c == written[i]) continue;   // COZY didn't set it again: it's still our tinted one
+            Color tinted = tint * (Luminance(c) / tintLum);
+            Color result = Color.Lerp(c, tinted, strength);
+            result.a = c.a;
+            Shader.SetGlobalColor(CozyFogIds[i], result);
+            written[i] = result;
+        }
     }
 
     private float StrengthOf(WeatherProfile profile)

@@ -40,6 +40,7 @@ public class WorldItem : NetworkBehaviour, IInteractable
     private BoatDeck stuckOn;      // host only: the boat it has become part of
     private readonly SyncVar<bool> lit = new SyncVar<bool>();
     private readonly SyncVar<bool> washedUp = new SyncVar<bool>();   // lying on a beach (LootBeach): it glints
+    private bool note;   // host only: a washed-up bottle with a note inside (LootBeach); read when picked up
     private readonly SyncVar<byte> grade = new SyncVar<byte>();   // a creature part's grade (ItemData.Stars), 0 = none   // a lantern's light (only used by Use = Light items)
 
     public ItemData Data => data;
@@ -55,6 +56,8 @@ public class WorldItem : NetworkBehaviour, IInteractable
     public void SetAmmo(int ammo, int loaded) { Ammo = ammo; Loaded = loaded; }
     /// <summary>A creature part's grade (0 = not graded). Same on every PC.</summary>
     public int Grade => grade.Value;
+    /// <summary>Washed up on a beach and nobody has picked it up yet (its LootBeach keeps count of it, not the save).</summary>
+    public bool WashedUp => washedUp.Value;
     /// <summary>Host: set a part's grade (its stars).</summary>
     public void SetGrade(int value) => grade.Value = (byte)Mathf.Clamp(value, 0, 4);
 
@@ -66,6 +69,10 @@ public class WorldItem : NetworkBehaviour, IInteractable
 
     /// <summary>Host: it washed up on a beach (LootBeach): it glints now and then on every PC, so it's easy to spot.</summary>
     public void SetWashedUp() => washedUp.Value = true;
+
+    /// <summary>Host: a bottle with a note in it (LootBeach). Picking it up reads it: a place goes on the chart.</summary>
+    public bool HasNote => note;
+    public void SetNote() => note = true;
 
     /// <summary>Host: switch its light on/off (a lantern you put down keeps its state).</summary>
     public void SetLit(bool on) => lit.Value = on;

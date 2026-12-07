@@ -55,7 +55,7 @@ Shader "Lanternwake/Sea Chart"
             float4 _MapRect;                   // south-west corner x, z (m), size (m), 1 / size
             float4 _BoatMark;                  // map position (0..1), heading (x = east, y = north)
             float  _MarkCount;
-            float4 _Marks[MAX_MARKS];          // map position, size (map units), kind (0 dot, 1 square)
+            float4 _Marks[MAX_MARKS];          // map position, size (map units), kind (0 dot, 1 square, 2 "?")
             float4 _MarkColours[MAX_MARKS];    // rgb (linear)
 
             struct Attributes { uint vertexID : SV_VertexID; };
@@ -124,6 +124,24 @@ Shader "Lanternwake/Sea Chart"
                 float core = 1.0 - smoothstep(-aa, aa, dist + rim);
                 c = lerp(c, _Ink.rgb, inside);
                 return lerp(c, fill, core);
+            }
+
+            // A "?" (a place Bearing felt nearby), as a distance: p in units of its height (about -0.5..0.5, y up).
+            // A hook (part of a ring), a short stem below it and a dot.
+            float QuestionMark(float2 p)
+            {
+                const float w = 0.075;
+                float2 c = float2(0.0, 0.2);
+                float2 q = p - c;
+                float ang = atan2(q.y, q.x);
+                float2 hookEnd = c + float2(0.0, -0.2);
+                float2 hookStart = c + 0.2 * float2(-0.94, -0.34);
+                bool onArc = ang >= -1.5708 || ang <= -2.79;   // all round but the lower left
+                float arc = onArc ? abs(length(q) - 0.2) : min(length(p - hookEnd), length(p - hookStart));
+                float2 s = p - hookEnd;
+                float stem = length(float2(s.x, s.y - clamp(s.y, -0.13, 0.0)));
+                float dotD = length(p - float2(0.0, -0.36)) - 0.02;
+                return min(min(arc, stem), dotD) - w;
             }
 
             half4 Frag(Varyings i) : SV_Target
@@ -195,7 +213,8 @@ Shader "Lanternwake/Sea Chart"
                     if (m >= count) break;
                     float4 mark = _Marks[m];
                     float2 d = uv - mark.xy;
-                    float dist = mark.w > 0.5 ? max(abs(d.x), abs(d.y)) - mark.z * 0.5   // a square
+                    float dist = mark.w > 1.5 ? QuestionMark(d / mark.z) * mark.z        // a "?" (a place Bearing felt)
+                               : mark.w > 0.5 ? max(abs(d.x), abs(d.y)) - mark.z * 0.5   // a square
                                               : length(d) - mark.z * 0.5;                // a dot
                     c = Stamp(c, dist, _MarkColours[m].rgb, aa * 1.3, aa * 0.75);
                 }

@@ -81,6 +81,9 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Control hints (right, middle): your key + a symbol for what you're holding; ControlHints fills it -->
+        <ui:VisualElement name="hints" class="hud-hints" picking-mode="Ignore" />
+
         <!-- Health bar (bottom-left), only when you're hurt: navy base > cream rim > coral fill with a pale "just lost" trail -->
         <ui:VisualElement name="health" class="hud-health" picking-mode="Ignore">
             <ui:VisualElement class="hud-health-bar" picking-mode="Ignore">
@@ -93,14 +96,19 @@
             <ui:VisualElement name="health-icon" class="hud-health-icon" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <!-- Esc: the play screen dims and this card shows the join code, Copy and Leave (nothing on screen while playing) -->
+        <!-- Esc: the pause menu, like the main menu (dark fade on the left, big one-word stickers). The world keeps going.
+             The crew's join code + Copy on top (not solo), then Resume / Settings / Leave. GameHud adds the Settings
+             card (SettingsPanel) beside the buttons. -->
         <ui:VisualElement name="pause" class="hud-pause">
-            <ui:VisualElement class="hud-card">
-                <ui:Label name="code-label" class="hud-code" />
-                <ui:VisualElement class="hud-card-row">
+            <ui:VisualElement class="menu-fade" picking-mode="Ignore" />
+            <ui:VisualElement name="pause-menu" class="pause-menu">
+                <ui:VisualElement name="code-row" class="hud-card pause-code">
+                    <ui:Label name="code-label" class="hud-code" />
                     <ui:Button name="copy-button" text="Copy" class="hud-btn" />
-                    <ui:Button name="leave-button" text="Leave" class="hud-btn hud-btn-leave" />
                 </ui:VisualElement>
+                <ui:Button name="resume-button" text="RESUME" class="menu-btn menu-btn-main" />
+                <ui:Button name="pause-settings-button" text="SETTINGS" class="menu-btn" />
+                <ui:Button name="leave-button" text="LEAVE" class="menu-btn pause-leave" />
             </ui:VisualElement>
             <ui:Label name="hud-version" class="hud-version" picking-mode="Ignore" />
         </ui:VisualElement>

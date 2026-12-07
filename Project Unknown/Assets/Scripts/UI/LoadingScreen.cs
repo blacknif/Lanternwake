@@ -3,6 +3,8 @@
 // while FishNet loads scenes, and by the main menu while Relay is connecting.
 // The "sticker" look (24 Nov), no words: a lantern swinging from its ring, its flame flickering, and three dots hopping
 // in turn. (The message is still accepted from callers and kept on a hidden label.)
+// Arriving in the game it stays up until your own player's camera is on (HoldForPlayer → PlayerReady), so you never
+// see the scene camera's view in between; it gives up by itself after HoldSeconds in case the player never comes.
 // Must be a ROOT GameObject in the MainMenu scene (DontDestroyOnLoad only works on root objects).
 using FishNet;
 using UnityEngine;
@@ -21,6 +23,8 @@ public class LoadingScreen : MonoBehaviour
     private VisualElement lantern, flame;
     private readonly VisualElement[] dots = new VisualElement[3];
     private string message = "";
+    private const float HoldSeconds = 15f;
+    private float hideAt = -1f;   // > 0: hide at this (unscaled) time
 
     private void Start()
     {
@@ -61,6 +65,13 @@ public class LoadingScreen : MonoBehaviour
     private void Update()
     {
         float t = Time.unscaledTime;   // keeps moving while a scene loads, whatever the time scale
+        if (hideAt > 0f && t >= hideAt)
+        {
+            if (!PlayerSetup.LocalReady) Debug.LogWarning("[Loading] Your player didn't arrive in time: showing the scene anyway.");
+            hideAt = -1f;
+            gameObject.SetActive(false);
+            return;
+        }
         if (lantern != null)
         {
             // A gentle pendulum from the ring at the top (transform-origin in Lanternwake.uss).
@@ -98,6 +109,23 @@ public class LoadingScreen : MonoBehaviour
     public static void HideLoadingScreen()
     {
         if (InstanceFinder.NetworkManager == null || !InstanceFinder.NetworkManager.TryGetInstance(out LoadingScreen screen)) return;
+        screen.hideAt = -1f;
         screen.gameObject.SetActive(false);
+    }
+
+    /// <summary>The game scene has loaded: keep showing until your player is in (PlayerReady), at most HoldSeconds.</summary>
+    public static void HoldForPlayer()
+    {
+        if (InstanceFinder.NetworkManager == null || !InstanceFinder.NetworkManager.TryGetInstance(out LoadingScreen screen)) return;
+        if (PlayerSetup.LocalReady) { HideLoadingScreen(); return; }
+        ShowLoadingScreen();
+        screen.hideAt = Time.unscaledTime + HoldSeconds;
+    }
+
+    /// <summary>Your own player's camera is on: hide a moment later (COZY's sky catches up to the new camera first).</summary>
+    public static void PlayerReady()
+    {
+        if (InstanceFinder.NetworkManager == null || !InstanceFinder.NetworkManager.TryGetInstance(out LoadingScreen screen)) return;
+        if (screen.gameObject.activeSelf) screen.hideAt = Time.unscaledTime + 0.3f;
     }
 }

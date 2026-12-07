@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HarpoonGun_Weapon
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
   killType: 1
-  damage: 1
+  damage: 2
   shotInterval: 0.4
   automatic: 0
   magazineSize: 1

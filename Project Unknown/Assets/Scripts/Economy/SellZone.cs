@@ -15,6 +15,10 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider))]
 public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
 {
+    /// <summary>Host: the crew sold something (at the bell, or to a shopkeeper). Bearing counts these.</summary>
+    public static event System.Action Sold;
+    public static void RaiseSold() => Sold?.Invoke();
+
     [Tooltip("The sign's text (the TextMeshPro on the board).")]
     [SerializeField] private TextMeshPro signText;
     [Tooltip("The bell model: where its sound comes from.")]
@@ -124,19 +128,23 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
 
         Scan();   // count again here: only what's really in the zone on the host gets paid for
         int sold = 0, value = 0;
+        var soldIds = new List<string>();
         foreach (WorldItem item in inside)
         {
             int worth = item.Data.SellPrice(item.Grade);
             if (worth <= 0 || !item.IsSpawned || !item.TryTake()) continue;   // TryTake: nobody can pick it up mid-sale
             sold++;
             value += worth;
+            soldIds.Add(item.Data.Id);
             ServerManager.Despawn(item.NetworkObject);   // gone for everyone (a scene item is just switched off)
         }
         if (sold == 0) return;
+        if (ShopRequests.Instance != null) value += ShopRequests.Instance.OnSold(soldIds);   // + any finished order's bonus
         int total = 0;
         if (CrewPurse.Instance != null) { CrewPurse.Instance.Add(value); total = CrewPurse.Instance.SeaGlass; }
         else Debug.LogWarning("[SellZone] No CrewPurse in the scene: the Sea Glass went nowhere. Run Lanternwake → Economy → Add Sell Zone To Selected Dock.", this);
         SoldObserversRpc(sold, value, total);
+        RaiseSold();
     }
 
     // Everyone: the bell rings at the dock, and the whole crew sees what the sale earned. The new total comes with it,
@@ -159,6 +167,7 @@ public class SellZone : NetworkBehaviour, IInteractable, IHoldToUse
             bellSource.rolloffMode = AudioRolloffMode.Linear;
             bellSource.minDistance = 3f;
             bellSource.maxDistance = bellRange;
+            SoundMix.Route(bellSource, SoundChannel.Effects);
         }
         bellSource.PlayOneShot(BellSound.Clip);
     }

@@ -14,8 +14,8 @@ public class BearingEvents : MonoBehaviour
 {
     private Bearing bearing;
     private bool started;
-    private float startedAt, nextCheck, nextFog, nextLeak, nextDowned, nextPillar, pendingUntil;
-    private string pending;
+    private bool wasDusk;   // it was getting dark last check (the dusk warning plays once each evening)
+    private float startedAt, nextCheck, nextFog, nextLeak, nextDowned, nextPillar;
     private readonly HashSet<string> saidThisSession = new HashSet<string>();
     private readonly HashSet<PlayerHealth> downed = new HashSet<PlayerHealth>();
 
@@ -45,11 +45,6 @@ public class BearingEvents : MonoBehaviour
             return;
         }
         Watch();
-        if (pending != null && !bearing.IsTalking)
-        {
-            if (Time.time < pendingUntil) bearing.Say(pending);
-            pending = null;
-        }
     }
 
     // How things are as the voyage starts (so loading a save doesn't set off lines).
@@ -67,11 +62,17 @@ public class BearingEvents : MonoBehaviour
         Lighthouse lamp = FindAnyObjectByType<Lighthouse>();
         lastLamp = lamp != null ? lamp.Now : Lighthouse.Stage.Dark;
         lastShards = LensStand.Instance != null ? LensStand.Instance.Placed : 0;
+        wasDusk = WeatherSync.Instance != null && WeatherSync.Instance.Night > 0f;
     }
 
     private void Watch()
     {
         if (Time.time - startedAt > 4f && Once("greet")) Raise("greet", true);
+
+        // Dusk: a warning that the eels come out.
+        bool dusk = WeatherSync.Instance != null && WeatherSync.Instance.Night > 0f;
+        if (dusk && !wasDusk) Raise("dusk", false);
+        wasDusk = dusk;
 
         // The first time the boat leaves a dock.
         if (mooring != null)
@@ -141,7 +142,7 @@ public class BearingEvents : MonoBehaviour
         SnapjawBoss.State now = boss.Now;
         if (now != lastBoss)
         {
-            if (now == SnapjawBoss.State.Waking) Raise("snapjaw_wake", true);
+            if (now == SnapjawBoss.State.Waking && SnapjawSummoning.Instance == null) Raise("snapjaw_wake", true);   // summoned: "summon_ready" said it
             else if (now == SnapjawBoss.State.RoundBreak) Raise("snapjaw_crack", false);
             else if (now == SnapjawBoss.State.Beaten) Raise("snapjaw_beaten", true);
         }
@@ -173,7 +174,6 @@ public class BearingEvents : MonoBehaviour
     {
         string id = BearingLines.Pick(group);
         if (id == null) return;
-        if (!bearing.IsTalking) { bearing.Say(id); return; }
-        if (important || pending == null) { pending = id; pendingUntil = Time.time + 10f; }
+        bearing.Say(id, important);   // Bearing queues it if he's mid-line
     }
 }

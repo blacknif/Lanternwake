@@ -1,7 +1,10 @@
 // Lanternwake - CrabBrain
 // The crab, on beaches (and the dock, never the boat). It wanders near home; a player on land within Notice Range
-// gets chased, nipped (a share of a heart), then it backs off for a moment and comes again. It loses interest past
-// Give Up Range. It walks only where there's ground above the sea, so it can't follow you into the water or aboard.
+// is spotted (it rears up for a moment, a warning), then chased and nipped (a wind-up, then the snap: a share of a
+// heart), then it backs off for a moment and comes again. It loses interest past Give Up Range. It walks only where
+// there's ground above the sea, so it can't follow you into the water or aboard. It walks round rocks, driftwood and
+// buildings (steps over anything lower than Step Up), and gives up on a spot or a player it can't get to.
+// What it's doing goes to Creature (SetMode / Act) so CrabAnimator shows it on every PC.
 using UnityEngine;
 
 public class CrabBrain : CreatureBrain
@@ -16,59 +19,89 @@ public class CrabBrain : CreatureBrain
     [SerializeField, Range(0f, 1f)] private float nipDamage = 0.25f;
     [Tooltip("After a nip it backs off for this long (s).")]
     [SerializeField] private float backOffSeconds = 2f;
+    [Tooltip("Seconds it freezes, reared up, when it first spots someone (a warning).")]
+    [SerializeField] private float noticeSeconds = 0.5f;
+    [Tooltip("The snap still lands this close (m) after the wind-up (they may have stepped back a little).")]
+    [SerializeField] private float nipReach = 1.6f;
 
-    [Header("Look (placeholder)")]
-    [Tooltip("Legs (found by name Leg* if empty): they tick up and down while it walks.")]
-    [SerializeField] private Transform[] legs;
-    [Tooltip("Claws (found by name Claw* if empty): they snap when it nips.")]
-    [SerializeField] private Transform[] claws;
+    [Header("Getting round things")]
+    [Tooltip("How far ahead it looks for rocks, driftwood and the like (m).")]
+    [SerializeField] private float lookAhead = 1.2f;
+    [Tooltip("Half its width, for squeezing past things (m).")]
+    [SerializeField] private float bodyRadius = 0.35f;
+    [Tooltip("It steps over anything lower than this (m); taller things it walks round.")]
+    [SerializeField] private float stepUp = 0.2f;
+    [Tooltip("Seconds without getting any closer before it gives up (picks a new spot, or leaves that player alone).")]
+    [SerializeField] private float stuckSeconds = 2f;
+    [Tooltip("Seconds it leaves a player alone after giving up on reaching them.")]
+    [SerializeField] private float giveUpSeconds = 4f;
 
     private Vector3 wanderTarget;
-    private float nextWander, backOffUntil, lastNip = -10f;
-    private Transform chasing;
-    private Vector3[] legRest;
-    private Quaternion[] clawRest;
+    private float nextWander, backOffUntil, noticeEnds = -1f, nipLandsAt = -1f, ignoreUntil;
+    private Transform chasing, ignoring;
+    private CrabAnimator looks;
 
     protected override void Start()
     {
         base.Start();
         wanderTarget = transform.position;
-        legs = Find(legs, "Leg");
-        claws = Find(claws, "Claw");
-        legRest = new Vector3[legs.Length];
-        for (int i = 0; i < legs.Length; i++) legRest[i] = legs[i].localPosition;
-        clawRest = new Quaternion[claws.Length];
-        for (int i = 0; i < claws.Length; i++) clawRest[i] = claws[i].localRotation;
+        looks = GetComponent<CrabAnimator>();
     }
 
-    private Transform[] Find(Transform[] given, string prefix)
-    {
-        if (given != null && given.Length > 0) return given;
-        var found = new System.Collections.Generic.List<Transform>();
-        foreach (Transform t in GetComponentsInChildren<Transform>()) if (t.name.StartsWith(prefix)) found.Add(t);
-        return found.ToArray();
-    }
+    private void SetMode(CrabMove move) => creature.SetMode((byte)move);
+
+    // Turns on the spot to face a point (claws towards it).
+    private void Face(Vector3 point, float dt) => MoveTo(transform.position, point - transform.position, dt, 12f);
 
     protected override void Think(float dt)
     {
         // Who to chase: keep the one we have until they're out of reach; else the nearest player on land.
-        if (chasing != null && (Vector3.Distance(chasing.position, transform.position) > giveUpRange || !OnLand(chasing))) chasing = null;
-        if (chasing == null) chasing = NearestPlayer(transform.position, noticeRange, out _, OnLand);
+        Transform had = chasing;
+        if (chasing != null && (Vector3.Distance(chasing.position, transform.position) > giveUpRange || !Chaseable(chasing))) chasing = null;
+        if (chasing == null) chasing = NearestPlayer(transform.position, noticeRange, out _, Chaseable);
+        if (chasing == null) noticeEnds = nipLandsAt = -1f;
+        else if (had == null) noticeEnds = Time.time + noticeSeconds;   // just spotted them
 
         if (chasing != null)
         {
             Vector3 to = chasing.position - transform.position;
-            if (Time.time < backOffUntil) { Walk(transform.position - to, wanderSpeed * 1.5f, dt, faceTarget: chasing.position); return; }
-            Walk(chasing.position, chaseSpeed, dt, faceTarget: chasing.position);
-            if (to.magnitude < 1.2f && chasing.TryGetComponent(out PlayerHealth health))
+            // 1. Spotted: freezes, reared up, facing them.
+            if (Time.time < noticeEnds) { SetMode(CrabMove.Alert); Face(chasing.position, dt); return; }
+            // 2. Winding up a nip: turns to face them; the nip lands at the snap if they're still close.
+            if (nipLandsAt >= 0f)
             {
-                health.Damage(nipDamage);
-                lastNip = Time.time;
+                Face(chasing.position, dt);
+                if (Time.time < nipLandsAt) return;
+                nipLandsAt = -1f;
                 backOffUntil = Time.time + backOffSeconds;
-                NipObservers();
+                if (to.magnitude < nipReach && chasing.TryGetComponent(out PlayerHealth health)) health.Damage(nipDamage);
+                return;
+            }
+            // 3. Backing off after a nip.
+            if (Time.time < backOffUntil)
+            {
+                SetMode(CrabMove.BackOff);
+                Walk(transform.position - to, wanderSpeed * 1.5f, dt, faceTarget: chasing.position);
+                return;
+            }
+            // 4. Chasing; close enough: start a nip with the claw on their side.
+            SetMode(CrabMove.Chase);
+            if (!Walk(chasing.position, chaseSpeed, dt, faceTarget: chasing.position))
+            {
+                // Can't get to them (they're on a rock, or round something it can't find a way past): leave them be.
+                ignoring = chasing;
+                ignoreUntil = Time.time + giveUpSeconds;
+                chasing = null;
+                return;
+            }
+            if (to.magnitude < 1.2f)
+            {
+                nipLandsAt = Time.time + (looks != null ? looks.NipWindup : 0.3f);
+                creature.Act((byte)(Vector3.Dot(to, transform.right) < 0f ? CrabMove.NipLeft : CrabMove.NipRight));
             }
             return;
         }
+        SetMode(CrabMove.Wander);
 
         if (Time.time >= nextWander || Vector3.Distance(transform.position, wanderTarget) < 0.5f)
         {
@@ -76,19 +109,28 @@ public class CrabBrain : CreatureBrain
             Vector2 r = Random.insideUnitCircle * wanderRadius;
             wanderTarget = homePoint + new Vector3(r.x, 0f, r.y);
         }
-        Walk(wanderTarget, wanderSpeed, dt, faceTarget: wanderTarget);
+        if (!Walk(wanderTarget, wanderSpeed, dt, faceTarget: wanderTarget)) nextWander = 0f;   // can't get there: pick another spot
     }
 
-    // Sideways is how crabs walk: it faces the target but moves along the ground, only where there's ground.
-    private void Walk(Vector3 target, float speed, float dt, Vector3 faceTarget)
+    private bool Chaseable(Transform player) => OnLand(player) && !(player == ignoring && Time.time < ignoreUntil);
+
+    // Sideways is how crabs walk: it faces the target but moves along the ground, only where there's ground, round
+    // anything in the way. False once it has been stuck (no closer) for Stuck Seconds.
+    private bool Walk(Vector3 target, float speed, float dt, Vector3 faceTarget)
     {
         Vector3 to = target - transform.position;
         to.y = 0f;
-        if (to.sqrMagnitude < 0.0004f) return;
-        Vector3 next = transform.position + Vector3.ClampMagnitude(to.normalized * speed * dt, to.magnitude);
-        if (!GroundAt(next, out Vector3 ground)) { nextWander = 0f; return; }   // edge of the beach / the water: turn round
+        if (to.sqrMagnitude < 0.0004f) return true;
+        if (NoProgress(target, stuckSeconds)) return false;
+        // The feeler ball rides Step Up above the sand, so anything lower passes under it (it steps over).
+        Vector3 dir = Steer(to, lookAhead, bodyRadius, stepUp + bodyRadius, 0.7f);
+        if (dir == Vector3.zero) return true;                                    // boxed in: wait (gives up if it lasts)
+        Vector3 next = transform.position + dir * Mathf.Min(speed * dt, to.magnitude);
+        if (!GroundAt(next, out Vector3 ground)) { nextWander = 0f; return true; }   // edge of the beach / the water: turn round
+        if (ground.y > transform.position.y + stepUp) return true;              // a ledge too tall to step up
         Vector3 face = faceTarget - transform.position;
         MoveTo(ground, Quaternion.Euler(0f, 90f, 0f) * face, dt, 5f);   // side-on to where it's going
+        return true;
     }
 
     // Ground under this point that a crab can stand on: above the sea, not the boat.
@@ -116,22 +158,10 @@ public class CrabBrain : CreatureBrain
 
     protected override void FightReel(float dt)
     {
+        SetMode(CrabMove.Hooked);
+        nipLandsAt = noticeEnds = -1f;
         base.FightReel(dt);
         if (GroundAt(transform.position, out Vector3 ground) && ground.y > transform.position.y - 1f)
             transform.position = new Vector3(transform.position.x, ground.y, transform.position.z);   // keeps its feet on the sand
-    }
-
-    private void NipObservers() => lastNip = Time.time;   // the claws snap on the host; guests see the nip as the player's hurt flash
-
-    // Legs tick while it walks; claws snap shut for a moment after a nip.
-    protected override void Animate(float dt)
-    {
-        float walk = Mathf.Clamp01(Speed / 2f);
-        for (int i = 0; i < legs.Length; i++)
-            if (legs[i] != null)
-                legs[i].localPosition = legRest[i] + Vector3.up * (Mathf.Abs(Mathf.Sin(Time.time * 14f + i * 1.7f)) * 0.05f * walk);
-        float snap = Mathf.Clamp01(1f - (Time.time - lastNip) / 0.3f);
-        for (int i = 0; i < claws.Length; i++)
-            if (claws[i] != null) claws[i].localRotation = clawRest[i] * Quaternion.Euler(0f, (i % 2 == 0 ? -1f : 1f) * 35f * snap, 0f);
     }
 }

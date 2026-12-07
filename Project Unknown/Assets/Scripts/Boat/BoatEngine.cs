@@ -53,6 +53,7 @@ public class BoatEngine : NetworkBehaviour
     {
         rb = GetComponent<Rigidbody>();
         buoyancy = GetComponent<BoatBuoyancy>();
+        if (GetComponent<BoatSounds>() == null) gameObject.AddComponent<BoatSounds>();   // engine, hull water, creaks
     }
 
     // Server only: BoatHelm calls this from its ServerRpc whenever the helmsman's keys change.

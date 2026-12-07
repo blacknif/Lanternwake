@@ -22,11 +22,11 @@ public class IslandMaker : EditorWindow
     private int decorSeed = 1;
     private float density = 1f;
 
-    private const string Folder = "Assets/Art/World/Terrain";
-    private const float SeabedDepth = 12f;   // m below sea level around the island
-    private const float EdgeDepth = 22f;     // ...sloping to this at the terrain's edges, so the square edge fades in the murk
-    private const float MaxLand = 28f;       // highest land the terrain can hold (m above sea level)
-    private const int HeightRes = 257, PaintRes = 256;
+    internal const string Folder = "Assets/Art/World/Terrain";
+    internal const float SeabedDepth = 12f;   // m below sea level around the island
+    internal const float EdgeDepth = 22f;     // ...sloping to this at the terrain's edges, so the square edge fades in the murk
+    internal const float MaxLand = 28f;       // highest land the terrain can hold (m above sea level)
+    internal const int HeightRes = 257, PaintRes = 256;
 
     [MenuItem("Lanternwake/World/Island Maker")]
     private static void Open() => GetWindow<IslandMaker>("Island Maker");
@@ -128,7 +128,7 @@ public class IslandMaker : EditorWindow
         Debug.Log($"[IslandMaker] '{islandName}' made at ({centre.x:F0}, {centre.z:F0}){fromBoat}. Save the scene.", terrain);
     }
 
-    private static void SetUpTerrain(Terrain terrain)
+    internal static void SetUpTerrain(Terrain terrain)
     {
         RenderPipelineAsset pipeline = GraphicsSettings.currentRenderPipeline;
         if (pipeline != null && pipeline.defaultTerrainMaterial != null) terrain.materialTemplate = pipeline.defaultTerrainMaterial;
@@ -204,7 +204,7 @@ public class IslandMaker : EditorWindow
         return heights;
     }
 
-    private static float Fbm(float x, float z)
+    internal static float Fbm(float x, float z)
     {
         float sum = 0f, amp = 1f, freq = 0.02f, norm = 0f;
         for (int i = 0; i < 3; i++)
@@ -217,10 +217,10 @@ public class IslandMaker : EditorWindow
         return sum / norm;
     }
 
-    private static float Smooth(float t) => t * t * (3f - 2f * t);
+    internal static float Smooth(float t) => t * t * (3f - 2f * t);
 
     // Flat steps of `step` metres with short rounded risers between them.
-    private static float Terrace(float e, float step)
+    internal static float Terrace(float e, float step)
     {
         float t = e / step, floor = Mathf.Floor(t);
         float riser = Mathf.Clamp01((t - floor - 0.7f) / 0.3f);
@@ -243,7 +243,7 @@ public class IslandMaker : EditorWindow
     }
 
     // Layers: 0 Sand, 1 Grass, 2 Rock, 3 Seabed. Beach and shallows sand, grass above the beach, rock on steep slopes.
-    private static void Paint(TerrainData data, float sea, float terrainBottom)
+    internal static void Paint(TerrainData data, float sea, float terrainBottom)
     {
         int res = data.alphamapResolution;
         var alpha = new float[res, res, 4];
@@ -274,7 +274,7 @@ public class IslandMaker : EditorWindow
     private const string UberTerrain = "Assets/Uber Stylized Water/Demo/Terrain";
     private const string CozyTextures = "Packages/com.distantlands.cozy.core/Content/Demo/Textures";
 
-    private static TerrainLayer[] Layers() => new[]
+    internal static TerrainLayer[] Layers() => new[]
     {
         Layer("Island_Sand", $"{UberTerrain}/sand_01_color_2k.png", $"{UberTerrain}/sand_01_normal_gl_2k.png",
               Color.white, 0.6f, 4f, new Color32(0xE9, 0xD6, 0xA7, 0xFF), new Color32(0xD6, 0xBC, 0x86, 0xFF), 11),

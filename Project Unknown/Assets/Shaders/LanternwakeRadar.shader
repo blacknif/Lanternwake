@@ -42,7 +42,7 @@ Shader "Lanternwake/Radar Screen"
             float  _SweepAngle;               // radians, 0 = straight up (the bow), clockwise
             float  _BlipCount;
             float4 _Blips[MAX_BLIPS];         // x, y (-1..1, bow up), radius, brightness 0..1
-            float4 _BlipColours[MAX_BLIPS];   // rgb (linear)
+            float4 _BlipColours[MAX_BLIPS];   // rgb (linear), a = shape (1 dot, 2 "?", 3 arrow)
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -61,6 +61,24 @@ Shader "Lanternwake/Radar Screen"
                 float d = abs(frac(x - 0.5) - 0.5);
                 float w = fwidth(x) * width;
                 return 1.0 - smoothstep(0.0, w, d);
+            }
+
+            // A "?" (a place Bearing felt nearby), as a distance: p in units of its height (about -0.5..0.5, y up).
+            // A hook (part of a ring), a short stem below it and a dot.
+            float QuestionMark(float2 p)
+            {
+                const float w = 0.075;
+                float2 c = float2(0.0, 0.2);
+                float2 q = p - c;
+                float ang = atan2(q.y, q.x);
+                float2 hookEnd = c + float2(0.0, -0.2);
+                float2 hookStart = c + 0.2 * float2(-0.94, -0.34);
+                bool onArc = ang >= -1.5708 || ang <= -2.79;   // all round but the lower left
+                float arc = onArc ? abs(length(q) - 0.2) : min(length(p - hookEnd), length(p - hookStart));
+                float2 s = p - hookEnd;
+                float stem = length(float2(s.x, s.y - clamp(s.y, -0.13, 0.0)));
+                float dotD = length(p - float2(0.0, -0.36)) - 0.02;
+                return min(min(arc, stem), dotD) - w;
             }
 
             half4 Frag(Varyings i) : SV_Target
@@ -98,6 +116,24 @@ Shader "Lanternwake/Radar Screen"
                     float d = distance(p, blip.xy);
                     float core = 1.0 - smoothstep(blip.z * 0.6, blip.z, d);
                     float halo = exp(-(d * d) / max(blip.z * blip.z * 1.2, 1e-5)) * 0.3;   // a tight glow, not a big haze
+                    if (_BlipColours[b].a > 2.5)   // an arrow on the rim, pointing out (RadarScreen: the newest place)
+                    {
+                        float2 dir = normalize(blip.xy + 1e-5);
+                        float2 o = (p - blip.xy) / blip.z;
+                        float along = dot(o, dir), across = abs(dot(o, float2(dir.y, -dir.x)));
+                        float tri = max(-along - 0.3, dot(float2(along - 0.5, across), float2(0.49, 0.87)));
+                        float q = tri * blip.z;
+                        float px = fwidth(p.x);
+                        core = 1.0 - smoothstep(-px, px, q);
+                        halo = exp(-max(q, 0.0) / max(blip.z * 0.12, 1e-5)) * 0.3;
+                    }
+                    else if (_BlipColours[b].a > 1.5)   // a "?" instead of a dot (RadarScreen: a place Bearing felt)
+                    {
+                        float q = QuestionMark((p - blip.xy) / blip.z) * blip.z;
+                        float px = fwidth(p.x);
+                        core = 1.0 - smoothstep(-px, px, q);
+                        halo = exp(-max(q, 0.0) / max(blip.z * 0.12, 1e-5)) * 0.3;
+                    }
                     c += _BlipColours[b].rgb * (core + halo) * blip.w;
                 }
 

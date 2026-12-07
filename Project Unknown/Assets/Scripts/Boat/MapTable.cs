@@ -6,6 +6,8 @@
 // onto the paper, the hotbar and your item go away); E again steps back.
 // Every PC draws its own picture into a texture on the paper (the Sea Chart shader), lit like the rest of the boat, so
 // the little lamp above it matters at night. Nothing here is sent: only CrewMap's explored points travel.
+// A place added since anyone last leaned over it makes the table glow amber (a soft pulsing light above the paper), and
+// places nobody has been to yet pulse on the paper.
 // Lanternwake → Boat → Add Map Table builds a placeholder table with one.
 using System.Collections.Generic;
 using TMPro;
@@ -94,6 +96,7 @@ public class MapTable : MonoBehaviour, IInteractable
         // Not the frame you stepped back with E: the same E press would sit you straight back down.
         if (reader != null || who == null || Time.frameCount == stopFrame || paper == null) return;
         reader = who;
+        if (CrewChart.Instance != null) CrewChart.Instance.MarkRead();
         startFrame = Time.frameCount;   // the E that leaned you over mustn't also step you back
         who.Busy = true;
         GameHud.SetPrompt(null, false);
@@ -122,12 +125,35 @@ public class MapTable : MonoBehaviour, IInteractable
         return PaperSize * 0.5f / viewFill / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
     }
 
+    private Light glow;
+
+    // Something new on the chart: a soft amber light over the paper, breathing, until someone looks.
+    private void UpdateGlow()
+    {
+        bool want = CrewChart.Instance != null && CrewChart.Instance.Unread && paper != null;
+        if (want && glow == null)
+        {
+            var go = new GameObject("NewPlaceGlow");
+            go.transform.SetParent(paper.transform.parent, false);
+            go.transform.position = paper.transform.position + Vector3.up * 0.45f;
+            glow = go.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = DockColour;
+            glow.range = 2.5f;
+            glow.shadows = LightShadows.None;
+        }
+        if (glow == null) return;
+        glow.enabled = want;
+        if (want) glow.intensity = 1.2f + 0.8f * Mathf.Sin(Time.time * 2.5f);
+    }
+
     private void Update()
     {
+        UpdateGlow();
         if (reader == null) return;
         if (reader.Movement == null) { reader = null; return; }
         Keyboard kb = Keyboard.current;
-        bool stepBack = kb != null && kb.eKey.wasPressedThisFrame && Time.frameCount > startFrame && !reader.Movement.InUIMode;
+        bool stepBack = kb != null && Keybinds.Pressed(Bind.Interact) && Time.frameCount > startFrame && !reader.Movement.InUIMode;
         bool tooFar = (reader.transform.position - transform.position).sqrMagnitude > 9f;   // something moved you away
         if (stepBack || tooFar) StopReading();
     }
@@ -206,6 +232,16 @@ public class MapTable : MonoBehaviour, IInteractable
             AddMark(to, 0.007f, Paper, 0f);
         }
 
+        // New places nobody has been to yet: an amber dot breathing under the name.
+        if (CrewChart.Instance != null)
+            foreach (RadarTarget t in RadarTarget.All)
+                if (t != null && t.Visible && CrewChart.Instance.Unvisited(t.ChartName))
+                    AddMark(map.ToMap(t.Centre), 0.016f + 0.008f * Mathf.Sin(Time.time * 3f), DockColour, 0f);
+
+        // Places Bearing has felt nearby: an amber "?" near each, until it's found.
+        foreach (PointOfInterest place in PointOfInterest.All)
+            if (place != null && place.Sensed) AddMark(map.ToMap(place.HintSpot), 0.045f, DockColour, 2f);
+
         if (Time.time >= nextCrewScan)   // crewmates come and go: look again every second
         {
             nextCrewScan = Time.time + 1f;
@@ -220,7 +256,7 @@ public class MapTable : MonoBehaviour, IInteractable
         for (int i = markCount; i < MaxMarks; i++) marks[i] = Vector4.zero;
     }
 
-    // kind 0 = round dot, 1 = small square (a dock).
+    // kind 0 = round dot, 1 = small square (a dock), 2 = a "?" (a place Bearing felt; size = its height).
     private void AddMark(Vector2 at, float size, Color colour, float kind)
     {
         if (markCount >= MaxMarks) return;
@@ -244,7 +280,7 @@ public class MapTable : MonoBehaviour, IInteractable
         }
         foreach (RadarTarget t in RadarTarget.All)
         {
-            if (t == null || (t.Type != RadarTarget.Kind.Island && t.Type != RadarTarget.Kind.Harbour)) continue;
+            if (t == null || t.Type == RadarTarget.Kind.Creature) continue;   // islands, the harbour, wrecks
             bool show = t.Visible && !string.IsNullOrEmpty(t.ChartName);
             labels.TryGetValue(t, out TextMeshPro label);
             if (!show) { if (label != null) label.gameObject.SetActive(false); continue; }

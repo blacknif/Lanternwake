@@ -44,6 +44,7 @@ public class RadarScreen : MonoBehaviour
     private static readonly int BlipsId = Shader.PropertyToID("_Blips");
     private static readonly int ColoursId = Shader.PropertyToID("_BlipColours");
     private static readonly Color BoatColour = new Color32(0xF4, 0xEF, 0xE4, 0xFF);
+    private static readonly Color SensedColour = new Color32(0xF5, 0xA6, 0x23, 0xFF);
 
     private readonly Vector4[] blips = new Vector4[MaxBlips];
     private readonly Vector4[] colours = new Vector4[MaxBlips];
@@ -123,6 +124,30 @@ public class RadarScreen : MonoBehaviour
             Add(at, dotSize * 0.9f, new Color32(0x4F, 0xC1, 0xB6, 0xFF), 1f);
         }
 
+        // The newest place on the chart, for 2 minutes and until someone gets there: beyond the range, an amber arrow on
+        // the rim pointing the way (in range, its own dot shows where it is).
+        string newest = CrewChart.NewestPlace;
+        if (CrewChart.Instance != null && newest != null && Time.time - CrewChart.NewestAt < NewPlaceArrowSeconds &&
+            CrewChart.Instance.Unvisited(newest))
+        {
+            RadarTarget target = CrewChart.Target(newest);
+            if (target != null)
+            {
+                Vector2 at = OnScreen(target.Centre, heading, seen);
+                if (at.magnitude > 0.85f) Add(at.normalized * 0.87f, dotSize * 4f, SensedColour, 0.75f + 0.25f * Mathf.Sin(Time.time * 4f), Arrow);
+            }
+        }
+
+        // Places Bearing has felt nearby: a softly pulsing amber "?" near each (on the rim when beyond the range).
+        if (CrewChart.Instance != null)
+            foreach (PointOfInterest place in PointOfInterest.All)
+            {
+                if (place == null || !place.Sensed) continue;
+                Vector2 at = OnScreen(place.HintSpot, heading, seen);
+                if (at.magnitude > 0.9f) at = at.normalized * 0.9f;
+                Add(at, dotSize * 5f, SensedColour, 0.75f + 0.25f * Mathf.Sin(Time.time * 3f), Question);
+            }
+
         if (Time.time >= nextCrewScan)   // crewmates come and go: look again every second
         {
             nextCrewScan = Time.time + 1f;
@@ -162,12 +187,16 @@ public class RadarScreen : MonoBehaviour
         return Mathf.Lerp(1f, fadeTo, behind / (Mathf.PI * 2f));
     }
 
-    private void Add(Vector2 p, float size, Color colour, float brightness)
+    // shape 1 = a dot, 2 = a "?" (size = its height), 3 = an arrow: the shader reads it from the colour's 4th number.
+    private const float Dot = 1f, Question = 2f, Arrow = 3f;   // 3 = a triangle pointing out from the middle
+    private const float NewPlaceArrowSeconds = 120f;
+
+    private void Add(Vector2 p, float size, Color colour, float brightness, float shape = Dot)
     {
         if (count >= MaxBlips) return;
         blips[count] = new Vector4(p.x, p.y, size, brightness);
         Color linear = colour.linear;   // passed as plain numbers, so convert from sRGB ourselves (the project is Linear)
-        colours[count] = new Vector4(linear.r, linear.g, linear.b, 1f);
+        colours[count] = new Vector4(linear.r, linear.g, linear.b, shape);
         count++;
     }
 }

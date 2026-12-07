@@ -1,6 +1,8 @@
 // Lanternwake - RelayConnector (lives on the NetworkManager, survives scene changes)
 // Signs in to Unity Services, hosts or joins a voyage through Unity Relay with a join code, and handles leaving.
 // FishNet's DefaultScene component then moves everyone between MainMenu (offline) and Game (online).
+// Solo needs no internet: no sign-in, no Relay, no voice. The host listens only on this PC (127.0.0.1), so nobody
+// else can join; the world saves are the same slots as hosted voyages.
 using System.Threading.Tasks;
 using FishNet.Managing;
 using FishNet.Transporting;
@@ -22,6 +24,9 @@ public class RelayConnector : MonoBehaviour
     private const string ConnectionType = "dtls";       // encrypted UDP
 
     private bool leaving, wasConnected;
+
+    /// <summary>Thrown when hosting or joining needs the internet and there isn't any (the menu shows "Offline").</summary>
+    public class OfflineException : System.Exception { public OfflineException() : base("No internet connection.") { } }
 
     private void Start()
     {
@@ -56,10 +61,12 @@ public class RelayConnector : MonoBehaviour
         }
     }
 
-    /// Host a voyage. Solo = same thing, but the join code stays hidden.
+    /// Host a voyage through Relay (friends join with the code), or Solo: a game on this PC only, no internet needed.
     public async Task HostAsync(bool solo)
     {
         if (IsBusy) return;
+        if (solo) { StartSolo(); return; }
+        if (Application.internetReachability == NetworkReachability.NotReachable) throw new OfflineException();
         await SignInAsync();
         Allocation allocation = await RelayService.Instance.CreateAllocationAsync(maxGuests);
         string code = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
@@ -75,6 +82,7 @@ public class RelayConnector : MonoBehaviour
     public async Task JoinAsync(string code)
     {
         if (IsBusy) return;
+        if (Application.internetReachability == NetworkReachability.NotReachable) throw new OfflineException();
         code = code.Trim().ToUpperInvariant();
         await SignInAsync();
         JoinAllocation allocation = await RelayService.Instance.JoinAllocationAsync(code);
@@ -84,6 +92,17 @@ public class RelayConnector : MonoBehaviour
         leaving = false;
         networkManager.ClientManager.StartConnection();
         VoiceChat.JoinVoyage(code, SessionInfo.PlayerName);
+    }
+
+    // Solo: host and player on this PC over the loopback address. A random port, so a second test copy (Multiplayer
+    // Play Mode) can run its own solo game at the same time.
+    private void StartSolo()
+    {
+        SessionInfo.JoinCode = ""; SessionInfo.IsSolo = true; SessionInfo.CodeHidden = false;
+        Transport.SetConnectionData("127.0.0.1", (ushort)Random.Range(20000, 40000), "127.0.0.1");
+        leaving = false;
+        networkManager.ServerManager.StartConnection();
+        networkManager.ClientManager.StartConnection();
     }
 
     /// Leave the voyage. If you're the host, this ends it for everyone.

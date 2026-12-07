@@ -35,9 +35,12 @@ public class CrewPurse : NetworkBehaviour
         if (Instance == this) Instance = null;
     }
 
+    private float coinsFrom = float.MaxValue;
+
     public override void OnStartClient()
     {
         base.OnStartClient();
+        coinsFrom = Time.time + 3f;   // the amount arriving on join / load isn't a sale
         GameHud.SetPurse(seaGlass.Value);   // a late joiner gets the crew's current amount here
     }
 
@@ -53,6 +56,7 @@ public class CrewPurse : NetworkBehaviour
         // harmless; a host-only server with no client of its own has no HUD to update.
         if (asServer && !IsClientStarted) return;
         GameHud.SetPurse(next);
+        if (!asServer && next != prev && Time.time > coinsFrom) Sfx.Play2D("coins", 0.5f);   // a sale or a purchase
         // Test log (crewmates only): proves the host's number arrived. Remove once two-player selling is confirmed.
         if (!asServer && !IsServerStarted) Debug.Log($"[CrewPurse] Crew Sea Glass is now {next} (from the host).");
     }

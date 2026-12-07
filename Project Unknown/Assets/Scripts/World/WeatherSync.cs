@@ -59,8 +59,9 @@ public class WeatherSync : NetworkBehaviour
     [SerializeField] private List<WeatherRegion> regions = new List<WeatherRegion>();
     [Tooltip("Seconds one weather takes to fade into the next.")]
     [SerializeField, Min(0f)] private float transitionSeconds = 30f;
+    // (A new name, so the scenes pick up the new default: it was relightSeconds = 45, 2.5× slower, Jovan 7 Dec.)
     [Tooltip("Seconds an area's sky takes to clear when its lighthouse is relit.")]
-    [SerializeField, Min(0f)] private float relightSeconds = 45f;
+    [SerializeField, Min(0f)] private float relightClearSeconds = 18f;
 
     private readonly SyncVar<double> dayAtZero = new SyncVar<double>();   // the day (in days) when the shared clock read 0
     // Per region, one number: (entry of its current list) × 2 + (1 if its lighthouse is relit). Kept together so a guest
@@ -117,6 +118,19 @@ public class WeatherSync : NetworkBehaviour
         {
             shownWeather[i] = -1;
             if (regions[i].biome != null) biomeWeather[i] = regions[i].biome.GetComponent<CozyWeatherModule>();
+        }
+        WarnAboutStrayAreas();
+    }
+
+    // A weather area (COZY biome) that isn't in the Regions list runs COZY's own random weather, which nobody here
+    // controls: a copied "Weather Areas" kept the Shallows foggy after its lighthouse was relit (4 Dec). Say so.
+    private void WarnAboutStrayAreas()
+    {
+        foreach (CozyBiome b in FindObjectsByType<CozyBiome>(FindObjectsInactive.Exclude))
+        {
+            if (regions.Exists(r => r.biome == b)) continue;
+            Debug.LogWarning($"[WeatherSync] Weather area '{b.name}' (under '{(b.transform.parent != null ? b.transform.parent.name : "scene root")}') " +
+                             "isn't in WeatherSync's Regions, so its weather is random and never clears. Delete it, or add it to Regions.", b);
         }
     }
 
@@ -218,6 +232,11 @@ public class WeatherSync : NetworkBehaviour
     /// <summary>Days since the voyage began; the fraction is the time of day. Same on every PC.</summary>
     public double Day => dayAtZero.Value + Clock() / DaySeconds;
 
+    /// <summary>The hour (0..24), the same on every PC.</summary>
+    public float Hour => TimeOfDay * 24f;
+    /// <summary>How dark it is: 0 by day, 1 at night (NightMath: dusk 18–20, dawn 5–6).</summary>
+    public float Night => NightMath.Factor(Hour);
+
     /// <summary>Host: each area's lighthouse and current weather, for the world save.</summary>
     public List<RegionWeatherSave> SaveWeather()
     {
@@ -246,6 +265,20 @@ public class WeatherSync : NetworkBehaviour
     }
 
     // Right-click the component during Play on the host.
+    [ContextMenu("Host: Skip To 22:00 (test)")] private void NightForTesting() => SkipToHourForTesting(22f);
+    [ContextMenu("Host: Skip To 18:00 Dusk (test)")] private void DuskForTesting() => SkipToHourForTesting(18f);
+    [ContextMenu("Host: Skip To Noon (test)")] private void NoonForTesting() => SkipToHourForTesting(12f);
+
+    // Forward only (a new dawn on the way counts, so spawners and loot refill as they would).
+    private void SkipToHourForTesting(float hour)
+    {
+        if (!IsServerInitialized) { Debug.Log("[WeatherSync] Only the host, during Play."); return; }
+        double now = Day, target = Math.Floor(now) + hour / 24.0;
+        if (target <= now) target += 1.0;
+        dayAtZero.Value += target - now;
+        Debug.Log($"[WeatherSync] Skipped to {hour:00}:00.", this);
+    }
+
     [ContextMenu("Host: Relight or Darken the Shallows (test)")]
     private void ToggleShallowsForTesting()
     {
@@ -362,6 +395,27 @@ public class WeatherSync : NetworkBehaviour
         Debug.Log(text.ToString(), this);
     }
 
+    /// <summary>Any PC: how much your camera is in each area, by name (0–1 each, adding up to 1): COZY's biome blend,
+    /// the higher-priority area first (Driftwood Harbour inside the Shallows), the open sea gets what's left.</summary>
+    public void AreaMix(Dictionary<string, float> into)
+    {
+        into.Clear();
+        areaOrder.Clear();
+        for (int i = 0; i < regions.Count; i++) if (regions[i].biome != null) areaOrder.Add(i);
+        areaOrder.Sort((a, b) => regions[b].biome.priority.CompareTo(regions[a].biome.priority));
+        float left = 1f;
+        foreach (int i in areaOrder)
+        {
+            float w = Mathf.Clamp01(regions[i].biome.targetWeight) * left;
+            into[regions[i].name] = (into.TryGetValue(regions[i].name, out float had) ? had : 0f) + w;
+            left -= w;
+        }
+        int sea = regions.FindIndex(r => r.biome == null);
+        if (sea >= 0) into[regions[sea].name] = (into.TryGetValue(regions[sea].name, out float s) ? s : 0f) + left;
+    }
+
+    private readonly List<int> areaOrder = new List<int>();
+
     // The area this PC's camera is mostly in: of the biomes it's at least half inside, the highest priority (Driftwood
     // Harbour sits inside the Shallows and wins there); none → the open sea.
     private int RegionAtCamera()
@@ -405,7 +459,7 @@ public class WeatherSync : NetworkBehaviour
             if (want == shownWeather[i] && isRelit == shownRelit[i]) continue;
             List<WeatherChoice> list = regions[i].Choices(isRelit);
             if (!Valid(list, want)) continue;
-            float fade = shownWeather[i] < 0 ? 0f : isRelit != shownRelit[i] ? relightSeconds : transitionSeconds;
+            float fade = shownWeather[i] < 0 ? 0f : isRelit != shownRelit[i] ? relightClearSeconds : transitionSeconds;
             Prepare(list[want].profile, cozy);
             ecosystem.SetWeather(list[want].profile, fade);
             shownWeather[i] = want;

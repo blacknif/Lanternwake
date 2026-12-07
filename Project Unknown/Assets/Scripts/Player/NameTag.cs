@@ -35,7 +35,8 @@ public class NameTag : MonoBehaviour
         if (keeper != null && keeper.isHuman) head = keeper.GetBoneTransform(HumanBodyBones.Head);
     }
 
-    /// <summary>Called by PlayerIdentity while this crewmate is talking (voice chat): the tag swells and bobs gently.</summary>
+    /// <summary>Called by PlayerIdentity while this crewmate is talking (voice chat): the tag swells and bobs gently,
+    /// and a speaker with pulsing sound waves shows in front of the name.</summary>
     public void SetSpeaking(bool on) => speaking = on;
 
     /// <summary>Called by PlayerIdentity when the name or colour is known or changes.</summary>
@@ -59,6 +60,7 @@ public class NameTag : MonoBehaviour
             position += Vector3.up * (0.04f * speakingShown * Mathf.Abs(Mathf.Sin(Time.time * 9f)));
             sticker.transform.position = position;
             sticker.SizeScale = 1f + 0.15f * speakingShown;
+            sticker.Speaking = speakingShown;
             float alpha = 1f - Mathf.InverseLerp(fadeStart, fadeEnd, Vector3.Distance(cam.transform.position, position));
             show = alpha > 0.01f;
             sticker.Alpha = alpha;

@@ -131,7 +131,7 @@ public class HarpoonFlight : MonoBehaviour
                                              direction = velocity.normalized, attacker = shooter });
             Debug.Log($"[Weapons] {weapon.name} hit {hit.collider.name}{(target != null ? " (damaged)" : "")}.");
         }
-        if (weapon.hitSound != null) AudioSource.PlayClipAtPoint(weapon.hitSound, hit.point);
+        SoundMix.PlayAt(weapon.hitSound, hit.point);
         Destroy(gameObject, weapon.stickSeconds);
     }
 }

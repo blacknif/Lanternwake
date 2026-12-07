@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: RepairHammer_Weapon
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
   killType: 2
-  damage: 1
+  damage: 0.5
   shotInterval: 0.6
   automatic: 0
   magazineSize: 0
@@ -25,6 +25,10 @@ MonoBehaviour:
   underwaterRange: 6
   projectileModel: {fileID: 0}
   stickSeconds: 10
+  tethered: 0
+  ropeLength: 25
+  reelSpeed: 5
+  returnSpeed: 35
   meleeRange: 1.8
   meleeRadius: 0.35
   fireSound: {fileID: 0}

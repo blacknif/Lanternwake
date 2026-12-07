@@ -6,6 +6,7 @@
 // Water: deeper than chest height you swim. You ride the waves at the surface; Ctrl/C dives, Space swims up, W follows
 // your view underwater, and letting go floats you back up (breath and drowning: PlayerHealth). Climb a boat's ladder
 // with E to get back aboard (no shortcut back: Chu, 30 Nov). Downed: you can only look around.
+using FishNet.Connection;
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -88,6 +89,7 @@ public class PlayerMovement : NetworkBehaviour
 
     private void Awake()
     {
+        if (GetComponent<PlayerFootsteps>() == null) gameObject.AddComponent<PlayerFootsteps>();   // steps, strokes, splashes
         controller = GetComponent<CharacterController>();
         inventory = GetComponent<PlayerInventory>();
         // Other bodies don't bump into your capsule. Without this the capsule acts like an immovable wall to the
@@ -317,6 +319,38 @@ public class PlayerMovement : NetworkBehaviour
         PutBackOnDeck(BoatDeck.Nearest(transform.position));
     }
 
+    /// <summary>Host → this player's own PC (WorldSave): stand where the save says. onBoat: spot and yaw are relative
+    /// to the boat as this PC sees it, so you land on the deck even if the boat is still settling.</summary>
+    [TargetRpc]
+    public void PlaceTargetRpc(NetworkConnection conn, bool onBoat, Vector3 spot, float yaw)
+    {
+        if (IsClimbing || MovementLocked) return;
+        BoatDeck deck = onBoat && BoatDeck.All.Count > 0 ? BoatDeck.All[0] : null;
+        if (onBoat && (deck == null || deck.ParentTarget == null)) return;
+        if (transform.parent != null) LeaveBoat();
+        IsSwimming = false;
+        underwaterTime = 0f;
+        surfacing = false;
+        Transform boat = deck != null ? deck.ParentTarget.transform : null;
+        Vector3 at = boat != null ? boat.TransformPoint(spot) : spot;
+        Teleport(at);
+        transform.rotation = Quaternion.Euler(0f, boat != null ? boat.eulerAngles.y + yaw : yaw, 0f);
+        if (deck != null) Board(deck);
+        else lastSafePosition = at;
+    }
+
+    /// <summary>Your own PC, test tool only (DebugTeleport, F6): jump to a spot, stepping off any boat first.</summary>
+    public void TeleportForTesting(Vector3 position)
+    {
+        if (!IsOwner || MovementLocked || IsClimbing) return;
+        if (transform.parent != null) LeaveBoat();
+        IsSwimming = false;
+        underwaterTime = 0f;
+        surfacing = false;
+        Teleport(position);
+        lastSafePosition = position;
+    }
+
     // ============ Ladders (BoatLadder calls this on your own PC when you press E) ============
 
     public void StartClimb(BoatLadder ladder)
@@ -376,10 +410,13 @@ public class PlayerMovement : NetworkBehaviour
     // Clicking does NOT re-lock the cursor, otherwise the lock would steal the click from HUD buttons.
     private bool uiMode;
     public bool InUIMode => uiMode;
+    /// <summary>Leave (or enter) UI mode from a menu button, e.g. the pause menu's RESUME.</summary>
+    public void SetUIMode(bool on) => uiMode = on;
 
     private void HandleCursor(Keyboard kb, Mouse mouse)
     {
-        if (kb.escapeKey.wasPressedThisFrame) uiMode = !uiMode;
+        // (Esc while Settings → KEYS waits for a key only cancels that, it doesn't close the pause menu.)
+        if (kb.escapeKey.wasPressedThisFrame && !SettingsPanel.CapturingKey) uiMode = !uiMode;
 
         CursorLockMode wanted = uiMode ? CursorLockMode.None : CursorLockMode.Locked;
         if (Cursor.lockState != wanted) Cursor.lockState = wanted;
@@ -388,7 +425,8 @@ public class PlayerMovement : NetworkBehaviour
 
     private void Look(Mouse mouse)
     {
-        Vector2 delta = mouse.delta.ReadValue() * lookSensitivity;
+        Vector2 delta = mouse.delta.ReadValue() * (lookSensitivity * GameSettings.MouseSensitivity);   // × the player's own setting
+        if (GameSettings.InvertY) delta.y = -delta.y;
         if (MovementLocked && !lockedAtHelm)
         {
             // Reading the map table: your view is on the map, the mouse does nothing, and you look where you were after.
@@ -441,12 +479,12 @@ public class PlayerMovement : NetworkBehaviour
         Vector2 input = Vector2.zero;
         if (locked)
         {
-            input = new Vector2((kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0),
-                                (kb.wKey.isPressed ? 1 : 0) - (kb.sKey.isPressed ? 1 : 0));
+            input = new Vector2((Keybinds.Held(Bind.Right) ? 1 : 0) - (Keybinds.Held(Bind.Left) ? 1 : 0),
+                                (Keybinds.Held(Bind.Forward) ? 1 : 0) - (Keybinds.Held(Bind.Back) ? 1 : 0));
             if (input.sqrMagnitude > 1f) input.Normalize();
-            if (kb.spaceKey.wasPressedThisFrame) lastJumpPressedTime = Time.time;
+            if (Keybinds.Pressed(Bind.Jump)) lastJumpPressedTime = Time.time;
         }
-        bool sprint = locked && kb.leftShiftKey.isPressed;
+        bool sprint = locked && Keybinds.Held(Bind.Sprint);
 
         // --- Riding a boat: start this step from where the boat carried you (see ReseatOnBoat).
         if (transform.parent != null) ReseatOnBoat();
@@ -518,8 +556,8 @@ public class PlayerMovement : NetworkBehaviour
     {
         float restY = water - floatDepth;                         // where your feet sit when floating
         float feetDepth = water - transform.position.y;
-        bool up = controls && kb.spaceKey.isPressed;
-        bool down = controls && (kb.leftCtrlKey.isPressed || kb.cKey.isPressed);
+        bool up = controls && Keybinds.Held(Bind.Jump);
+        bool down = controls && Keybinds.Held(Bind.SwimDown);
         float speed = sprint ? swimSprintSpeed : swimSpeed;
         if (inventory != null && inventory.CarryingHeavy)
         {

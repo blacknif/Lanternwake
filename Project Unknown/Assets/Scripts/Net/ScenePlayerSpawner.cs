@@ -27,6 +27,17 @@ public class ScenePlayerSpawner : NetworkBehaviour
     // remembering who we've spawned makes sure each connection only ever gets one.
     private readonly HashSet<int> spawnedClients = new HashSet<int>();
 
+    // Every PC: until your player arrives, the scene camera is what you see, and COZY shows the weather wherever that
+    // camera is. It sat at the world origin (a stormy area), so you saw thunder first, then the dock. Start it at the
+    // first spawn point at eye height instead, so the first frames already look at (and have the weather of) the dock.
+    private void Awake()
+    {
+        Camera sceneCamera = Camera.main;
+        if (sceneCamera == null || spawnPoints == null || spawnPoints.Length == 0 || spawnPoints[0] == null) return;
+        Transform first = spawnPoints[0];
+        sceneCamera.transform.SetPositionAndRotation(first.position + Vector3.up * 1.6f, first.rotation);
+    }
+
     public override void OnStartServer()
     {
         SceneManager.OnClientLoadedStartScenes += OnClientLoadedStartScenes;

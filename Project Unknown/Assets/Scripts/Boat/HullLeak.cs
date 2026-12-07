@@ -58,6 +58,7 @@ public class HullLeak : MonoBehaviour, IInteractable, IHoldToUse
             sound.minDistance = 1.5f;
             sound.maxDistance = 14f;
             sound.volume = 0.35f;
+            SoundMix.Route(sound, SoundChannel.Effects);
             sound.dopplerLevel = 0f;
         }
         if (sound == null) return;

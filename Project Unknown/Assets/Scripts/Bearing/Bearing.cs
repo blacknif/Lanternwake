@@ -6,6 +6,7 @@
 // 3D from Bearing up close, flat and quieter for crewmates far away, so everyone hears it. Step 3: what it learns
 // at each relit lighthouse. The host moves it (NetworkTransform, parent synced); every PC animates its hop and glow.
 // One scene object: Lanternwake → Bearing → Add Bearing At Scene View builds the placeholder.
+using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using UnityEngine;
@@ -34,6 +35,8 @@ public class Bearing : NetworkBehaviour, IInteractable
     [Header("Talking")]
     [Tooltip("Seconds between hints (anyone asking).")]
     [SerializeField] private float askCooldown = 3f;
+    [Tooltip("Every this many sales, Bearing remembers a place nobody has found yet and marks it on the chart.")]
+    [SerializeField, Min(1)] private int salesPerPlaceHint = 3;
     [Tooltip("Host check: how close you must be to ask (m).")]
     [SerializeField] private float askDistance = 5f;
 
@@ -56,6 +59,13 @@ public class Bearing : NetworkBehaviour, IInteractable
     private Renderer[] looks;
     private AudioSource near3D, far2D;
     private float busyUntil;   // host: still talking (events wait, hints are refused)
+
+    // Host: lines waiting their turn, so a new line never cuts off the one he's saying. Important ones go to the front.
+    // A line still waiting after 15 s is dropped (it's no longer about what's happening).
+    private readonly List<(string id, float until)> queue = new List<(string, float)>();
+    private const int QueueMax = 3;
+    private int sales;         // host: sales since the session started (not saved: only paces the place hints)
+    private bool placeNext;    // host: asking alternates story hint / a new place, while places are left
     private MaterialPropertyBlock block;
 
     private void Awake()
@@ -77,6 +87,8 @@ public class Bearing : NetworkBehaviour, IInteractable
         far2D.playOnAwake = false;
         far2D.spatialBlend = 0f;
         far2D.volume = 0f;
+        SoundMix.Route(near3D, SoundChannel.Bearing);   // Settings → AUDIO → Bearing
+        SoundMix.Route(far2D, SoundChannel.Bearing);
         if (GetComponent<BearingEvents>() == null) gameObject.AddComponent<BearingEvents>();
         block = new MaterialPropertyBlock();
         lastPosition = transform.position;
@@ -89,7 +101,7 @@ public class Bearing : NetworkBehaviour, IInteractable
 
     private void Update()
     {
-        if (IsServerInitialized) Follow(Time.deltaTime);
+        if (IsServerInitialized) { Follow(Time.deltaTime); NextInQueue(); }
         if (IsClientInitialized || IsServerInitialized) Show(Time.deltaTime);
     }
 
@@ -186,6 +198,9 @@ public class Bearing : NetworkBehaviour, IInteractable
         if (player == null || Time.time < nextAsk || Time.time < busyUntil) return;
         if (Vector3.Distance(player.transform.position, transform.position) > askDistance) return;
         nextAsk = Time.time + askCooldown;
+        // While places are left to find, every other ask points one out; otherwise the story hint.
+        placeNext = !placeNext;
+        if (placeNext && PointOutPlace()) return;
         Say(BearingLines.Hint());
     }
 
@@ -194,11 +209,61 @@ public class Bearing : NetworkBehaviour, IInteractable
 
     /// <summary>Host: Bearing says this line (an id from BearingLines.json) to the whole crew: its voice and the
     /// subtitles on every PC.</summary>
-    public void Say(string lineId)
+    // ============ Places to find (host) ============
+    public override void OnStartServer()
+    {
+        base.OnStartServer();
+        SellZone.Sold += OnSold;
+    }
+
+    public override void OnStopServer()
+    {
+        base.OnStopServer();
+        SellZone.Sold -= OnSold;
+    }
+
+    private void OnSold()
+    {
+        sales++;
+        if (sales % salesPerPlaceHint == 0) PointOutPlace();
+    }
+
+    // The closest unfound place goes on the chart (its name pops up for everyone) and Bearing says it remembers one.
+    private bool PointOutPlace()
+    {
+        if (CrewChart.Instance == null) return false;
+        PointOfInterest place = PointOfInterest.NearestUnfound(transform.position);
+        if (place == null) return false;
+        CrewChart.Instance.RevealAndShow(place.PlaceName);
+        Say(BearingLines.Pick("place"));
+        return true;
+    }
+
+    /// <summary>Host: say this line now, or after the one he's saying (important = next in line).</summary>
+    public void Say(string lineId, bool important = false)
     {
         if (!IsServerInitialized || BearingLines.Text(lineId) == null) return;
+        if (IsTalking)
+        {
+            foreach (var q in queue) if (q.id == lineId) return;   // already waiting
+            var entry = (lineId, Time.time + 15f);
+            if (important) queue.Insert(0, entry); else queue.Add(entry);
+            while (queue.Count > QueueMax) queue.RemoveAt(queue.Count - 1);
+            return;
+        }
         busyUntil = Time.time + LineSeconds(lineId);
         SayObserversRpc(lineId);
+    }
+
+    private void NextInQueue()
+    {
+        if (IsTalking) return;
+        while (queue.Count > 0)
+        {
+            var (id, until) = queue[0];
+            queue.RemoveAt(0);
+            if (Time.time <= until) { Say(id); return; }
+        }
     }
 
     // How long a line takes: its voice, or reading time.
@@ -220,6 +285,7 @@ public class Bearing : NetworkBehaviour, IInteractable
         AudioClip clip = BearingLines.Voice(lineId);
         if (clip == null) return;
         near3D.clip = far2D.clip = clip;
+        SoundMix.DuckFor(clip.length + 0.3f);   // music and ambience step back while he talks
         near3D.Play();
         far2D.Play();
         HearFrom(Camera.main);

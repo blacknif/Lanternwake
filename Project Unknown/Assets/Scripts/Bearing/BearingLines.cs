@@ -77,6 +77,8 @@ public static class BearingLines
             lamp == Lighthouse.Stage.Lit || stage >= 2 ? "hint_lit" :
             lamp == Lighthouse.Stage.HeartIn ? "hint_lamp" :
             stage >= 1 ? "hint_heart" :
+            SnapjawSummoning.Instance != null && SnapjawSummoning.Instance.AllIn ? "hint_summon" :
+            SnapjawSummoning.Instance != null && UnityEngine.Random.value < 0.5f ? "hint_keys" :
             "hint_start";
         return Pick(group);
     }

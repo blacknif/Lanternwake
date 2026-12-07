@@ -5,15 +5,21 @@
 // FishNet also sets the frame rate itself the moment a game starts (ClientManager / ServerManager "Change Frame Rate",
 // default: as fast as possible, 500), which quietly undid this cap in game (18 Nov). So RelayConnector hands FishNet
 // the same cap through its own SetFrameRate.
-// A Max FPS choice (30 / 60 / 120 / unlimited) comes with the settings menu: it will write the PlayerPrefs key below
-// (0 = no cap) and call ApplyTo again.
+// Settings → VIDEO sets Max FPS (30 / 60 / 120 / 144 / no cap) and V-Sync through SetCap / SetVSync. With V-Sync on
+// the screen sets the pace and the cap is ignored.
 using FishNet.Managing;
 using UnityEngine;
 
 public static class FrameRate
 {
     public const int DefaultCap = 120;
-    public const string MaxFpsPref = "Lanternwake.MaxFps";
+    public const string MaxFpsPref = "Lanternwake.MaxFps", VSyncPref = "Lanternwake.VSync";
+    public static readonly int[] Choices = { 30, 60, 120, 144, 0 };
+
+    public static bool VSync => PlayerPrefs.GetInt(VSyncPref, 0) == 1;
+
+    public static void SetCap(int fps) { PlayerPrefs.SetInt(MaxFpsPref, Mathf.Max(0, fps)); ApplyTo(FishNet.InstanceFinder.NetworkManager); }
+    public static void SetVSync(bool on) { PlayerPrefs.SetInt(VSyncPref, on ? 1 : 0); ApplyTo(FishNet.InstanceFinder.NetworkManager); }
 
     /// <summary>The cap in frames per second (0 = none).</summary>
     public static int Cap => Mathf.Max(0, PlayerPrefs.GetInt(MaxFpsPref, DefaultCap));
@@ -21,8 +27,8 @@ public static class FrameRate
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Apply()
     {
-        QualitySettings.vSyncCount = 0;                     // Unity ignores the cap below while V-Sync is on
-        Application.targetFrameRate = Cap > 0 ? Cap : -1;   // -1 = as fast as the GPU can
+        QualitySettings.vSyncCount = VSync ? 1 : 0;         // Unity ignores the cap below while V-Sync is on
+        Application.targetFrameRate = Cap > 0 && !VSync ? Cap : -1;   // -1 = as fast as the GPU can (or the screen, V-Sync)
     }
 
     /// <summary>Gives FishNet the same cap, so starting or joining a game keeps it (FishNet's documented SetFrameRate).
@@ -31,7 +37,7 @@ public static class FrameRate
     {
         Apply();
         if (networkManager == null) return;
-        ushort cap = (ushort)Mathf.Min(Cap, 500);
+        ushort cap = VSync ? (ushort)0 : (ushort)Mathf.Min(Cap, 500);   // 0 = FishNet leaves it to V-Sync
         networkManager.ClientManager.SetFrameRate(cap);
         networkManager.ServerManager.SetFrameRate(cap);
     }

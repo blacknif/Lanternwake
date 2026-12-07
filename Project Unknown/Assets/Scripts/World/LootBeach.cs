@@ -4,6 +4,8 @@
 // beaches never pile up, and what the crew picked up today stays gone until tomorrow (the world save remembers how
 // many). The spots are new each time (also after loading). Washed-up items glint now and then (LootGlint), so you can
 // spot them from the boat. Not networked itself: the items it spawns are.
+// Floating: on the open sea in the box instead (a drift line of crates to harpoon in); they bob where they land.
+// While the crew still has places to find, some washed-up Bottles hold a note: picking one up puts a place on the chart.
 // Lanternwake → World → Add Loot Beach At Scene View makes one. Each needs a unique name (its save id).
 using System;
 using System.Collections.Generic;
@@ -29,12 +31,24 @@ public class LootBeach : MonoBehaviour
     [SerializeField] private Vector2 beachHeight = new Vector2(0.25f, 1.6f);
     [Tooltip("At least this far apart (m).")]
     [SerializeField, Min(0f)] private float spacing = 5f;
+    [Tooltip("On the open sea in the box (they float) instead of on the sand.")]
+    [SerializeField] private bool floating;
+    [Tooltip("Night bonus: this many extra items wash up when full night falls (20:00), once a night. 0 = none.")]
+    [SerializeField, Min(0)] private int nightCount;
+    [Tooltip("What the night bonus can be (rarer things: a Compass, a Pearl Clam).")]
+    [SerializeField] private List<Entry> nightLoot = new List<Entry>();
+
+    [Tooltip("How often a washed-up Bottle holds a note (0..1), while the crew still has places to find.")]
+    [SerializeField, Range(0f, 1f)] private float noteChance = 0.4f;
+
+    private const string NoteItem = "Bottle";   // the item that can hold a note
 
     private static readonly List<LootBeach> all = new List<LootBeach>();
     private static List<SpawnerSave> pendingLoad;
 
     private readonly List<WorldItem> lying = new List<WorldItem>();
     private int refillDay = int.MinValue, collected;
+    private int nightBonusDay = int.MinValue;   // the day whose night bonus has washed up (not saved: a reload at night may bring one more)
     private bool started;
     private float serverSince = -1f;
 
@@ -78,13 +92,22 @@ public class LootBeach : MonoBehaviour
             if (lying[i] == null || lying[i].Taken) { lying.RemoveAt(i); collected++; }   // picked up
         int wanted = count - collected - lying.Count;
         for (int i = 0; i < wanted; i++) if (!WashUpOne()) break;
+
+        // Full night: a rarer find or two, on top of the day's lot (they don't count against it).
+        if (nightCount > 0 && nightBonusDay != today && WeatherSync.Instance.Night >= 1f && WeatherSync.Instance.Hour > 12f)
+        {
+            nightBonusDay = today;
+            for (int i = 0; i < nightCount; i++) WashUp(Pick(nightLoot), null);
+        }
     }
 
     private static int Today() => WeatherSync.Instance != null ? Mathf.FloorToInt((float)(WeatherSync.Instance.Day - 0.25)) : 0;
 
-    private bool WashUpOne()
+    private bool WashUpOne() => WashUp(Pick(loot), lying);
+
+    // One item at a random spot in the box, glinting. Kept in `into` (the day's lot) if given.
+    private bool WashUp(ItemData item, List<WorldItem> into)
     {
-        ItemData item = Pick();
         if (item == null || item.worldPrefab == null) return false;
         if (!TryFindSpot(out Vector3 at)) return false;
         GameObject go = Instantiate(item.worldPrefab, at + Vector3.up * 0.3f, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
@@ -92,18 +115,19 @@ public class LootBeach : MonoBehaviour
         if (go.TryGetComponent(out WorldItem w))
         {
             w.SetWashedUp();
-            lying.Add(w);
+            if (item.Id == NoteItem && UnityEngine.Random.value < noteChance && PointOfInterest.NearestUnfound(at) != null) w.SetNote();
+            into?.Add(w);
         }
         return true;
     }
 
-    private ItemData Pick()
+    private static ItemData Pick(List<Entry> from)
     {
         float total = 0f;
-        foreach (Entry e in loot) if (e != null && e.item != null) total += e.weight;
+        foreach (Entry e in from) if (e != null && e.item != null) total += e.weight;
         if (total <= 0f) return null;
         float r = UnityEngine.Random.value * total;
-        foreach (Entry e in loot)
+        foreach (Entry e in from)
         {
             if (e == null || e.item == null) continue;
             r -= e.weight;
@@ -120,20 +144,33 @@ public class LootBeach : MonoBehaviour
         for (int attempt = 0; attempt < 40; attempt++)
         {
             Vector3 p = transform.position + new Vector3((UnityEngine.Random.value - 0.5f) * size.x, 0f, (UnityEngine.Random.value - 0.5f) * size.z);
+            if (floating)
+            {
+                // Open water: nothing solid within 2 m under the surface, and not where another one floats.
+                Vector3 surface = new Vector3(p.x, sea, p.z);
+                if (Physics.Raycast(surface + Vector3.up * 0.5f, Vector3.down, 2.5f, HarpoonFlight.Mask, QueryTriggerInteraction.Ignore)) continue;
+                if (Crowded(surface)) continue;
+                at = surface;
+                return true;
+            }
             Vector3 high = new Vector3(p.x, transform.position.y + size.y * 0.5f + 30f, p.z);
             if (!Physics.Raycast(high, Vector3.down, out RaycastHit hit, size.y + 80f, HarpoonFlight.Mask, QueryTriggerInteraction.Ignore)) continue;
             float above = hit.point.y - sea;
             if (above < beachHeight.x || above > beachHeight.y || hit.normal.y < 0.85f) continue;
             if (hit.collider.GetComponentInParent<BoatDeck>() != null || hit.collider.GetComponentInParent<Dock>() != null) continue;
             if (SnapjawBoss.InsideAnyArena(hit.point)) continue;
-            bool crowded = false;
-            foreach (WorldItem w in lying)
-                if (w != null && (w.transform.position - hit.point).sqrMagnitude < spacing * spacing) { crowded = true; break; }
-            if (crowded) continue;
+            if (Crowded(hit.point)) continue;
             at = hit.point;
             return true;
         }
         at = default;
+        return false;
+    }
+
+    private bool Crowded(Vector3 point)
+    {
+        foreach (WorldItem w in lying)
+            if (w != null && (w.transform.position - point).sqrMagnitude < spacing * spacing) return true;
         return false;
     }
 

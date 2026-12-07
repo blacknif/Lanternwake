@@ -33,6 +33,18 @@
     { "id": "heart_pickup", "text": "Careful with that! It's warm... and it feels... familiar? Like a song I used to know." },
     { "id": "route_unlocked", "text": "Oh! And I can see the way now. Clear as a star. Look at the chart table, I've drawn it for you." },
     { "id": "shard_placed", "text": "There! One light back home, where it belongs. Two more out in the Fog... and then, the First Light." },
-    { "id": "relit", "text": "Oh... oh, I remember. The keepers. The long nights. The light going round, and round... Thank you, crew. Thank you." }
+    { "id": "relit", "text": "Oh... oh, I remember. The keepers. The long nights. The light going round, and round... Thank you, crew. Thank you." },
+    { "id": "place_1", "text": "Wait... I remember a place out there. Something worth a look. I've put it on the chart." },
+    { "id": "place_2", "text": "Ooh, a memory! Something's waiting out in the Shallows. It's on the chart now. Go and see?" },
+    { "id": "place_3", "text": "The keepers used to row out to a spot near here... I've marked it for you. Bring something back!" },
+    { "id": "chart_first", "text": "New places go on the map table, on the boat! Lean over it and have a look. It glows when there's something new." },
+    { "id": "sense_1", "text": "Ooh, do you feel that? Something's hiding near here. I've put a little question mark on the chart." },
+    { "id": "sense_2", "text": "Hold on... I know this water. There's a place close by. Have a look around!" },
+    { "id": "sense_3", "text": "My flame's all tingly! Something's out here, near the question mark. Shall we look?" },
+    { "id": "hint_keys_1", "text": "The old crab only wakes for offerings. An anchor, a great pearl, a ship's wheel and an old tooth... one on each coral pillar." },
+    { "id": "hint_keys_2", "text": "Those offerings are out in the Shallows, near the places I've marked. Heavy things! You'll want the boat." },
+    { "id": "hint_summon_1", "text": "The offerings are still on the pillars. Hold one when you're ready, and he'll come up again." },
+    { "id": "summon_ready", "text": "That's all four! Feel that? The sand's shaking... here he comes. Lanterns ready!" },
+    { "id": "dusk", "text": "It's getting dark... the eels like the dark. Stay near the light." }
   ]
 }

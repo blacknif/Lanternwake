@@ -82,10 +82,10 @@ public class PlayerInteractor : NetworkBehaviour
                 }
             }
         }
-        GameHud.SetPrompt(prompt, usable, "E");
+        GameHud.SetPrompt(prompt, usable, Keybinds.Label(Bind.Interact));
 
         Keyboard kb = Keyboard.current;
-        bool eHeld = kb != null && kb.eKey.isPressed;
+        bool eHeld = kb != null && Keybinds.Held(Bind.Interact);
         float progress = 0f;
         if (usable && target != null && kb != null)
         {
@@ -108,7 +108,7 @@ public class PlayerInteractor : NetworkBehaviour
                     waitForRelease = true;   // keep holding and nothing happens again until you let go
                 }
             }
-            else if (kb.eKey.wasPressedThisFrame)
+            else if (Keybinds.Pressed(Bind.Interact))
                 target.Interact(this);
         }
         else

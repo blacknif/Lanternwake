@@ -72,6 +72,10 @@ public class PlayerWeapons : NetworkBehaviour
     private static Material ropeMaterial;
 
     private Harpoon State => (Harpoon)harpoon.Value;
+    // For the control hints (ControlHints): what the harpoon can do right now.
+    public bool HarpoonReady => State == Harpoon.Ready && !localFlying;
+    public bool HarpoonHooked => State == Harpoon.Hooked;
+    public bool HarpoonStuck => State == Harpoon.Stuck;
 
     // ---- the lantern ----
     private float raise;                 // owner: 0 = lantern down, 1 = held up (right mouse)
@@ -118,6 +122,7 @@ public class PlayerWeapons : NetworkBehaviour
     {
         if (IsServerInitialized) { FinishReload(); ServerHarpoon(Time.deltaTime); }
         if (base.IsOwner) ReadInput();
+        UpdateReelSound();
     }
 
     private void LateUpdate() => DrawHarpoon(Time.deltaTime);   // after the hands have moved
@@ -146,13 +151,13 @@ public class PlayerWeapons : NetworkBehaviour
         ItemSlot slot = inventory.Slot(inventory.Selected);
         if (slot.Loaded != seenLoaded) { seenLoaded = slot.Loaded; localLoaded = slot.Loaded; }   // the host's count arrived
 
-        if (w.UsesAmmo && kb.rKey.wasPressedThisFrame) ReloadServerRpc();
+        if (w.UsesAmmo && Keybinds.Pressed(Bind.Reload)) ReloadServerRpc();
 
-        bool pull = w.automatic ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame;
+        bool pull = w.automatic ? Keybinds.Held(Bind.Use) : Keybinds.Pressed(Bind.Use);
         if (!pull || Time.time < nextShotLocal) return;
         if (w.UsesAmmo && localLoaded <= 0)
         {
-            if (slot.Ammo > 0 && mouse.leftButton.wasPressedThisFrame) ReloadServerRpc();   // empty: click = reload
+            if (slot.Ammo > 0 && Keybinds.Pressed(Bind.Use)) ReloadServerRpc();   // empty: click = reload
             return;
         }
 
@@ -164,14 +169,14 @@ public class PlayerWeapons : NetworkBehaviour
         FireServerRpc(origin, dir);
     }
 
-    // Ready: left mouse fires. Hooked: hold left mouse to reel, right mouse lets go. Stuck: left mouse pulls it free.
+    // Ready: Use (left mouse) fires. Hooked: hold Use to reel, Aim (right mouse) lets go. Stuck: Use pulls it free.
     private void HarpoonInput(WeaponData w, Mouse mouse, bool blocked)
     {
-        bool wantReel = !blocked && State == Harpoon.Hooked && mouse.leftButton.isPressed;
+        bool wantReel = !blocked && State == Harpoon.Hooked && Keybinds.Held(Bind.Use);
         if (wantReel != reelSent) { reelSent = wantReel; ReelServerRpc(wantReel); }
         if (blocked) return;
 
-        if (State == Harpoon.Ready && !localFlying && mouse.leftButton.wasPressedThisFrame && Time.time >= nextShotLocal)
+        if (State == Harpoon.Ready && !localFlying && Keybinds.Pressed(Bind.Use) && Time.time >= nextShotLocal)
         {
             nextShotLocal = Time.time + w.shotInterval;
             Vector3 origin = view.transform.position + view.transform.forward * muzzleForward;
@@ -179,8 +184,8 @@ public class PlayerWeapons : NetworkBehaviour
             StartLocalFlight(w, origin, dir);
             FireServerRpc(origin, dir);
         }
-        else if ((State == Harpoon.Hooked && mouse.rightButton.wasPressedThisFrame) ||
-                 (State == Harpoon.Stuck && mouse.leftButton.wasPressedThisFrame))
+        else if ((State == Harpoon.Hooked && Keybinds.Pressed(Bind.Aim)) ||
+                 (State == Harpoon.Stuck && Keybinds.Pressed(Bind.Use)))
             LetGoServerRpc();
     }
 
@@ -189,7 +194,7 @@ public class PlayerWeapons : NetworkBehaviour
     {
         ItemData held = inventory != null ? inventory.HeldItem : null;
         bool lantern = held != null && held.use == ItemUse.Light && inventory.HeldOn && mouse != null && view != null && !HandsBlocked;
-        bool holding = lantern && mouse.rightButton.isPressed;
+        bool holding = lantern && Keybinds.Held(Bind.Aim);
         raise = Mathf.MoveTowards(raise, holding ? 1f : 0f, Time.deltaTime * 6f);
         if (!holding) { raiseHeldSince = -1f; return; }
         if (raiseHeldSince < 0f) raiseHeldSince = Time.time;
@@ -244,6 +249,7 @@ public class PlayerWeapons : NetworkBehaviour
     private void ShowFlare(ItemData lantern, Vector3 at)
     {
         lastFlare = Time.time;
+        Sfx.Play("lantern_flare", at, 0.8f, 30f);
         LanternFlare.Play(at, lantern != null ? lantern.lightColour : new Color(1f, 0.72f, 0.4f), flareRange);
     }
 
@@ -266,7 +272,7 @@ public class PlayerWeapons : NetworkBehaviour
             harpoon.Value = (byte)Harpoon.Flying;
             serverNextShot = Time.time + w.shotInterval;
             lastFire = Time.time; lastWeapon = w;
-            PlaySound(w.fireSound);
+            PlaySound(FireClip(w));
             ShotObserversRpc(origin, dir);
             return;
         }
@@ -336,7 +342,7 @@ public class PlayerWeapons : NetworkBehaviour
     {
         IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
         target?.TakeHit(new HitInfo { damage = w.damage, kind = w.killType, point = hit.point, direction = sVel.normalized, attacker = NetworkObject });
-        if (w.hitSound != null) AudioSource.PlayClipAtPoint(w.hitSound, hit.point);
+        SoundMix.PlayAt(w.hitSound, hit.point);
         Creature creature = hit.collider.GetComponentInParent<Creature>();
         Debug.Log($"[Weapons] Harpoon hit {hit.collider.name}{(creature != null && creature.IsAlive ? " (hooked)" : "")}.");
         if (creature != null && creature.IsAlive)
@@ -403,7 +409,7 @@ public class PlayerWeapons : NetworkBehaviour
     private void RefillServerRpc()
     {
         if (!SupplyChest.IsNear(transform.position)) return;
-        for (int i = 0; i < PlayerInventory.SlotCount; i++)
+        for (int i = 0; i < PlayerInventory.AllSlots; i++)   // the spare hand's gun too
         {
             ItemData item = ItemData.Find(inventory.Slot(i).Id);
             if (item != null && item.weapon != null && item.weapon.UsesAmmo)
@@ -415,7 +421,7 @@ public class PlayerWeapons : NetworkBehaviour
     public bool NeedsAmmo()
     {
         if (inventory == null) return false;
-        for (int i = 0; i < PlayerInventory.SlotCount; i++)
+        for (int i = 0; i < PlayerInventory.AllSlots; i++)
         {
             ItemSlot s = inventory.Slot(i);
             ItemData item = ItemData.Find(s.Id);
@@ -439,7 +445,7 @@ public class PlayerWeapons : NetworkBehaviour
     {
         lastFire = Time.time;
         lastWeapon = w;
-        if (visible) PlaySound(w.fireSound);
+        if (visible) PlaySound(FireClip(w));
         if (w.IsGun) HarpoonFlight.Launch(w, origin, dir, authoritative, visible, NetworkObject);
         else if (authoritative) Swing(w, origin - dir * muzzleForward, dir);
     }
@@ -453,7 +459,7 @@ public class PlayerWeapons : NetworkBehaviour
         localFlying = true;
         lPos = origin; lVel = dir.normalized * w.projectileSpeed; lFlown = lUnder = 0f;
         lLanded = false;
-        if (!IsServerInitialized) PlaySound(w.fireSound);
+        if (!IsServerInitialized) PlaySound(FireClip(w));
     }
 
     // Where the harpoon is drawn on this PC, and the rope from the gun to it.
@@ -553,8 +559,22 @@ public class PlayerWeapons : NetworkBehaviour
         if (target == null) return;
         Vector3 point = chosen.point == Vector3.zero ? eyes + dir * chosen.distance : chosen.point;
         target.TakeHit(new HitInfo { damage = w.damage, kind = w.killType, point = point, direction = dir, attacker = NetworkObject });
-        if (w.hitSound != null) AudioSource.PlayClipAtPoint(w.hitSound, point);
+        if (w.hitSound != null) SoundMix.PlayAt(w.hitSound, point);
+        else Sfx.Play("hammer_hit", point, 0.8f, 25f);
         Debug.Log($"[Weapons] {w.name} hit {chosen.collider.name} (damaged).");
+    }
+
+    // The weapon's own sound if it has one, else the shared one by name (Assets/Resources/Audio/Effects).
+    private static AudioClip FireClip(WeaponData w) =>
+        w.fireSound != null ? w.fireSound : w.tethered || w.UsesAmmo ? Sfx.Clip("harpoon_fire") : null;
+
+    // The rope winding in: while the harpoon comes back by itself (everyone), or while you hold to reel (you).
+    private AudioSource reelSound;
+    private void UpdateReelSound()
+    {
+        bool reeling = State == Harpoon.Returning || (base.IsOwner && reelSent);
+        if (reelSound == null) { if (!reeling || !Sfx.Has("harpoon_reel")) return; reelSound = Sfx.Loop("harpoon_reel", transform, 20f); }
+        if (reelSound != null) reelSound.volume = Mathf.MoveTowards(reelSound.volume, reeling ? 0.5f : 0f, Time.deltaTime * 4f);
     }
 
     private void PlaySound(AudioClip clip)
@@ -569,6 +589,7 @@ public class PlayerWeapons : NetworkBehaviour
             sound.maxDistance = 60f;
             sound.rolloffMode = AudioRolloffMode.Linear;
             sound.dopplerLevel = 0f;
+            SoundMix.Route(sound, SoundChannel.Effects);
         }
         sound.pitch = Random.Range(0.96f, 1.04f);
         sound.PlayOneShot(clip);

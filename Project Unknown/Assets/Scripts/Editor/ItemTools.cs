@@ -147,7 +147,7 @@ public static class ItemTools
 
         WeaponData harpoon = WeaponAsset("HarpoonGun_Weapon", w =>
         {
-            w.killType = KillType.Harpoon; w.damage = 1f; w.shotInterval = 1.2f;
+            w.killType = KillType.Harpoon; w.damage = 2f; w.shotInterval = 1.2f;
             w.magazineSize = 1; w.reloadSeconds = 1.2f; w.maxAmmo = 6;
             w.projectileSpeed = 40f; w.projectileGravity = 3f; w.range = 80f; w.underwaterRange = 6f; w.stickSeconds = 10f;
             w.projectileModel = MakeHarpoonBoltPlaceholder();
@@ -160,7 +160,7 @@ public static class ItemTools
         }
         WeaponData hammerSwing = WeaponAsset("RepairHammer_Weapon", w =>
         {
-            w.killType = KillType.Melee; w.damage = 1f; w.shotInterval = 0.6f;
+            w.killType = KillType.Melee; w.damage = 0.5f; w.shotInterval = 0.6f;
             w.magazineSize = 0; w.maxAmmo = 0; w.meleeRange = 1.8f; w.meleeRadius = 0.35f;
         });
 
@@ -463,6 +463,59 @@ public static class ItemTools
         }
         if (handed > 0) UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
         Debug.Log($"[ItemTools] Lens Shard ready (heavy, can't be sold){(handed > 0 ? $"; set on {handed} lighthouse/stand(s) — save the scene" : "")}.");
+    }
+
+    // The four summoning key items (SnapjawSummoning), in order: Old Anchor, Great Pearl, Ship's Wheel, Old Tooth. Heavy,
+    // can't be sold (value 0), placeholder shapes until the Tripo models (lanternwake-creatures-genai.md). Safe to run again.
+    [MenuItem("Lanternwake/Items/Create Key Items")]
+    internal static ItemData[] CreateKeyItems()
+    {
+        EnsureFolders();
+        Material iron = PlaceholderMaterial("Key_Iron_Mat", new Color32(0x4A, 0x50, 0x55, 0xFF));
+        Material pearl = PlaceholderMaterial("Key_Pearl_Mat", new Color32(0xF2, 0xEE, 0xE6, 0xFF));
+        Material wood = PlaceholderMaterial("Key_Wood_Mat", new Color32(0x7A, 0x52, 0x33, 0xFF));
+        Material bone = PlaceholderMaterial("Key_Bone_Mat", new Color32(0xE8, 0xDF, 0xC4, 0xFF));
+        if (pearl.GetFloat("_Smoothness") < 0.8f) { pearl.SetFloat("_Smoothness", 0.9f); EditorUtility.SetDirty(pearl); }
+
+        var anchor = new GameObject("Key_Anchor_Placeholder");
+        AddShape(anchor, PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f), new Vector3(0.09f, 0.75f, 0.09f), iron);                       // shank
+        AddShape(anchor, PrimitiveType.Cube, new Vector3(0f, 0.7f, 0f), new Vector3(0.45f, 0.07f, 0.07f), iron);                       // stock
+        AddShape(anchor, PrimitiveType.Cube, new Vector3(0.14f, 0.1f, 0f), new Vector3(0.32f, 0.08f, 0.08f), iron, new Vector3(0f, 0f, 35f));
+        AddShape(anchor, PrimitiveType.Cube, new Vector3(-0.14f, 0.1f, 0f), new Vector3(0.32f, 0.08f, 0.08f), iron, new Vector3(0f, 0f, -35f));
+        AddShape(anchor, PrimitiveType.Sphere, new Vector3(0f, 0.82f, 0f), new Vector3(0.12f, 0.12f, 0.05f), iron);                  // ring
+
+        var bigPearl = new GameObject("Key_Pearl_Placeholder");
+        AddShape(bigPearl, PrimitiveType.Sphere, new Vector3(0f, 0.22f, 0f), Vector3.one * 0.44f, pearl);
+
+        var wheel = new GameObject("Key_Wheel_Placeholder");
+        AddShape(wheel, PrimitiveType.Cylinder, new Vector3(0f, 0.4f, 0f), new Vector3(0.62f, 0.03f, 0.62f), wood, new Vector3(90f, 0f, 0f));   // rim
+        AddShape(wheel, PrimitiveType.Cylinder, new Vector3(0f, 0.4f, 0f), new Vector3(0.14f, 0.06f, 0.14f), wood, new Vector3(90f, 0f, 0f));   // hub
+        for (int i = 0; i < 4; i++)
+            AddShape(wheel, PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f), new Vector3(0.05f, 0.85f, 0.05f), wood, new Vector3(0f, 0f, i * 45f)); // spokes + handles
+
+        var tooth = new GameObject("Key_Tooth_Placeholder");
+        AddShape(tooth, PrimitiveType.Capsule, new Vector3(0f, 0.3f, 0f), new Vector3(0.22f, 0.3f, 0.22f), bone, new Vector3(0f, 0f, 12f));
+        AddShape(tooth, PrimitiveType.Cube, new Vector3(0f, 0.05f, 0f), new Vector3(0.24f, 0.1f, 0.2f), bone);
+
+        var made = new ItemData[4];
+        (GameObject model, string id, string name)[] list =
+        {
+            (anchor, "Key_Anchor", "Old Anchor"), (bigPearl, "Key_Pearl", "Great Pearl"),
+            (wheel, "Key_Wheel", "Ship's Wheel"), (tooth, "Key_Tooth", "Old Tooth"),
+        };
+        for (int i = 0; i < list.Length; i++)
+        {
+            GameObject asset = PrefabUtility.SaveAsPrefabAsset(list[i].model, $"{PlaceholderFolder}/{list[i].model.name}.prefab");
+            Object.DestroyImmediate(list[i].model);
+            ItemData key = CreateItem(asset, list[i].id, heavy: true, displayName: list[i].name, value: 0);
+            ApplyHoldPreset(key, hand: new Vector3(0f, -0.35f, 0.45f), hold: Vector3.zero, viewScale: 1f, grip: 0.3f,
+                            gripOffset: new Vector3(0.25f, 0f, 0f));
+            MakeIcon(key);
+            made[i] = key;
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Key items ready: Old Anchor, Great Pearl, Ship's Wheel, Old Tooth (heavy, can't be sold).");
+        return made;
     }
 
     private static Material TealGlowMaterial()

@@ -1,7 +1,10 @@
 // Lanternwake - EelBrain
 // The eel, in open water just under the surface. With crew aboard (or near) a boat that's out at sea, it circles
-// the boat and every so often charges the hull: one bump = one leak. It bites swimmers who come close. Otherwise it
-// wanders its spawn area. Never leaves the water. Hooked: it thrashes and pulls against the reel.
+// the boat and every so often coils up and charges the hull: one bump = one leak. It bites swimmers who come close
+// (a wind-up, then the snap). Otherwise it wanders its spawn area. Never leaves the water. Hooked: it thrashes and
+// pulls against the reel. It swims round rocks, shallows and islets (never the boat: that it means to hit), and
+// gives up on a spot or a swimmer it can't get to. What it's doing goes to Creature (SetMode / Act) so EelAnimator
+// shows it on every PC.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -30,17 +33,33 @@ public class EelBrain : CreatureBrain
     [Tooltip("Share of a heart one bite takes.")]
     [SerializeField, Range(0f, 1f)] private float biteDamage = 0.25f;
     [SerializeField] private float biteCooldown = 2f;
+    [Tooltip("The snap still lands this close (m) after the wind-up (the swimmer may have backed off a little).")]
+    [SerializeField] private float biteReach = 2.4f;
 
-    [Header("Look (placeholder)")]
-    [Tooltip("Body pieces, head first; they sway side to side like a swimming eel. Found by name (Segment*) if empty.")]
-    [SerializeField] private Transform[] segments;
+    [Header("Charging")]
+    [Tooltip("Seconds it coils up, slowing and turning to the hull, before it charges (a warning to the crew).")]
+    [SerializeField] private float coilSeconds = 0.7f;
 
     private float angle, radius, nextCharge, nextBite, nextWander;
+    private float biteLandsAt = -1f, coilEnds = -1f;
     private bool charging;
+    private EelAnimator looks;
     private BoatDeck huntingBoat;
     private static readonly Dictionary<BoatDeck, List<EelBrain>> hunting = new Dictionary<BoatDeck, List<EelBrain>>();
     private Vector3 wanderTarget;
-    private Vector3[] segmentRest;
+
+    [Header("Getting round things")]
+    [Tooltip("How far ahead it looks for rocks, shallows and islets (m).")]
+    [SerializeField] private float lookAhead = 2.5f;
+    [Tooltip("Half its thickness, for squeezing past things (m).")]
+    [SerializeField] private float bodyRadius = 0.3f;
+    [Tooltip("Seconds without getting any closer before it gives up (a new spot, or leaves that swimmer alone).")]
+    [SerializeField] private float stuckSeconds = 3f;
+    [Tooltip("Seconds it leaves a swimmer alone after giving up on reaching them.")]
+    [SerializeField] private float giveUpSeconds = 4f;
+
+    private Transform ignoring;
+    private float ignoreUntil;
 
     protected override void Start()
     {
@@ -49,30 +68,43 @@ public class EelBrain : CreatureBrain
         radius = Random.Range(circleRadius.x, circleRadius.y);
         nextCharge = Time.time + Random.Range(chargeEvery.x, chargeEvery.y);
         wanderTarget = transform.position;
-        if (segments == null || segments.Length == 0)
-        {
-            var found = new System.Collections.Generic.List<Transform>();
-            foreach (Transform t in GetComponentsInChildren<Transform>()) if (t.name.StartsWith("Segment")) found.Add(t);
-            segments = found.ToArray();
-        }
-        segmentRest = new Vector3[segments.Length];
-        for (int i = 0; i < segments.Length; i++) segmentRest[i] = segments[i].localPosition;
+        looks = GetComponent<EelAnimator>();
     }
+
+    private void SetMode(EelMove move) => creature.SetMode((byte)move);
 
     protected override void Think(float dt)
     {
-        // 1. A swimmer close by: bite them.
-        Transform swimmer = NearestPlayer(transform.position, biteRange * 2f, out PlayerHealth swimmerHealth, InWater);
+        // 1. A swimmer close by: bite them (pull back with the mouth wide for the wind-up, then the snap lands).
+        Transform swimmer = NearestPlayer(transform.position, biteRange * 2f, out PlayerHealth swimmerHealth,
+            t => InWater(t) && !(t == ignoring && Time.time < ignoreUntil));
         if (swimmer != null)
         {
-            Swim(swimmer.position, chargeSpeed * 0.7f, dt);
-            if (Time.time >= nextBite && Vector3.Distance(transform.position, swimmer.position + Vector3.up * 0.5f) < 1.6f)
+            SetMode(EelMove.Hunt);
+            float distance = Vector3.Distance(transform.position, swimmer.position + Vector3.up * 0.5f);
+            if (biteLandsAt >= 0f)
             {
+                Swim(swimmer.position, chargeSpeed * 0.15f, dt);   // hangs back, facing them
+                if (Time.time < biteLandsAt) return;
+                biteLandsAt = -1f;
                 nextBite = Time.time + biteCooldown;
-                swimmerHealth.Damage(biteDamage);
+                if (distance < biteReach) swimmerHealth.Damage(biteDamage);
+                return;
+            }
+            if (!Swim(swimmer.position, chargeSpeed * 0.7f, dt))
+            {
+                ignoring = swimmer;                          // can't get to them (round rocks, in the shallows)
+                ignoreUntil = Time.time + giveUpSeconds;
+                return;
+            }
+            if (Time.time >= nextBite && distance < 1.6f)
+            {
+                biteLandsAt = Time.time + (looks != null ? looks.BiteWindup : 0.35f);
+                creature.Act((byte)EelMove.Bite);
             }
             return;
         }
+        biteLandsAt = -1f;
 
         // 2. A crewed boat out at sea nearby: circle it and charge the hull now and then.
         BoatDeck boat = TargetBoat();
@@ -81,8 +113,17 @@ public class EelBrain : CreatureBrain
         if (boat != null)
         {
             Vector3 centre = boat.transform.position;
+            if (coilEnds >= 0f)
+            {
+                // Coiling: nearly stops and turns to the hull, then goes.
+                SetMode(EelMove.Coil);
+                Swim(NearestHullPoint(boat, transform.position), swimSpeed * 0.15f, dt);
+                if (Time.time >= coilEnds) { coilEnds = -1f; charging = true; }
+                return;
+            }
             if (charging)
             {
+                SetMode(EelMove.Charge);
                 Vector3 hull = NearestHullPoint(boat, transform.position);
                 Swim(hull, chargeSpeed, dt);
                 if (Vector3.Distance(Flat(transform.position), Flat(hull)) < 1.6f)
@@ -90,6 +131,7 @@ public class EelBrain : CreatureBrain
                     BoatLeaks leaks = boat.GetComponentInParent<BoatLeaks>();
                     if (leaks == null) leaks = boat.GetComponentInChildren<BoatLeaks>();
                     if (leaks != null) leaks.CreatureBump(hull);
+                    creature.Act((byte)EelMove.Ram);
                     charging = false;
                     nextCharge = Time.time + Random.Range(chargeEvery.x, chargeEvery.y);
                     radius = Random.Range(circleRadius.x, circleRadius.y);
@@ -99,10 +141,13 @@ public class EelBrain : CreatureBrain
             angle += swimSpeed / Mathf.Max(1f, radius) * Mathf.Rad2Deg * dt;   // round at swim speed
             Vector3 onCircle = centre + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * radius;
             Swim(onCircle, swimSpeed * 1.3f, dt);
-            if (Time.time >= nextCharge) charging = true;
+            SetMode(EelMove.Hunt);
+            if (Time.time >= nextCharge) coilEnds = Time.time + coilSeconds;
             return;
         }
         charging = false;
+        coilEnds = -1f;
+        SetMode(EelMove.Cruise);
 
         // 3. Nothing to do: wander its area.
         if (Time.time >= nextWander || Vector3.Distance(Flat(transform.position), Flat(wanderTarget)) < 2f)
@@ -110,7 +155,7 @@ public class EelBrain : CreatureBrain
             nextWander = Time.time + Random.Range(6f, 12f);
             if (home == null || !home.TryFindSpot(out wanderTarget)) wanderTarget = homePoint + Random.insideUnitSphere * 20f;
         }
-        Swim(wanderTarget, swimSpeed * 0.5f, dt);
+        if (!Swim(wanderTarget, swimSpeed * 0.5f, dt)) nextWander = 0f;   // can't get there: pick another spot
     }
 
     // A boat worth going after: someone aboard or near it, out at sea (not moored), not too far from home.
@@ -144,6 +189,7 @@ public class EelBrain : CreatureBrain
         if (huntingBoat != null && hunting.TryGetValue(huntingBoat, out List<EelBrain> party)) party.Remove(this);
         huntingBoat = null;
         charging = false;
+        coilEnds = -1f;
     }
 
     private void OnDisable() => Release();
@@ -162,34 +208,28 @@ public class EelBrain : CreatureBrain
         return best;
     }
 
-    // Swims toward a point, always just under the waves (never out of the water).
-    private void Swim(Vector3 target, float speed, float dt)
+    // Swims toward a point, always just under the waves (never out of the water), round anything solid in the way
+    // (in water a rising seabed counts too). False once it has been stuck (no closer) for Stuck Seconds.
+    private bool Swim(Vector3 target, float speed, float dt)
     {
         Vector3 to = Flat(target) - Flat(transform.position);
-        Vector3 step = to.magnitude > speed * dt ? to.normalized * speed * dt : to;
-        Vector3 next = transform.position + step;
+        if (to.sqrMagnitude < 1e-4f) return true;
+        bool stuck = NoProgress(target, stuckSeconds);
+        Vector3 dir = Steer(to, lookAhead, bodyRadius, 0f, 2f);
+        if (dir == Vector3.zero) { MoveTo(transform.position, to, dt, 4f); return !stuck; }   // boxed in: turn, wait
+        Vector3 next = transform.position + dir * Mathf.Min(speed * dt, to.magnitude);
         next.y = SeaAt(next) - depth;
-        MoveTo(next, to, dt, 4f);
+        MoveTo(next, dir, dt, 4f);   // faces the way it's actually going, so it curves round
+        return !stuck;
     }
 
     protected override void FightReel(float dt)
     {
+        SetMode(EelMove.Hooked);
+        biteLandsAt = -1f;
         base.FightReel(dt);
         // Thrashing on the line: a quick twist from side to side.
         transform.rotation *= Quaternion.Euler(0f, Mathf.Sin(Time.time * 14f) * 120f * dt, 0f);
-    }
-
-    // The body sways in a wave travelling from head to tail, faster when it swims faster.
-    protected override void Animate(float dt)
-    {
-        if (segments == null || segmentRest == null) return;
-        float pace = 2f + Speed * 1.5f;
-        for (int i = 0; i < segments.Length; i++)
-        {
-            if (segments[i] == null) continue;
-            float sway = Mathf.Sin(Time.time * pace - i * 0.9f) * 0.12f * (i + 1) / segments.Length;
-            segments[i].localPosition = segmentRest[i] + Vector3.right * sway;
-        }
     }
 
     private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

@@ -1,9 +1,9 @@
 // Lanternwake - SnapjawBoss
-// Old Snapjaw, the Shallows' boss: a huge old crab asleep in the sand of his arena on Coral Steps. A player walking in
-// wakes him (later: a summoning, with the unlocks). His shell is too hard to hurt: only a lantern flare (or crashing
-// into a coral pillar, step 3c) lifts it open for a few seconds, and then harpoon and hammer hits count. 3 hits win a
-// round; he cracks a little more and gets angrier; after round 3 he's beaten: the Snapjaw Shell trophy, the Ember Heart
-// (the key to the Shallows lighthouse) and Sea Glass for the crew. Everyone gone or downed: he digs back in, healed.
+// Old Snapjaw, the Shallows' boss: a huge old crab asleep in the sand of his arena on Coral Steps. Walking in does
+// nothing: he only rises when the crew summons him (four key items on the coral pillars, SnapjawSummoning). His shell is too hard to hurt: only a lantern flare (or crashing
+// into a coral pillar, step 3c) lifts it open for a few seconds, and then harpoon and hammer hits do damage (each weapon's
+// Damage). Enough damage wins a round (more for a bigger crew, counted as he rises); he cracks a little more and
+// gets angrier; after round 3 he's beaten: the Snapjaw Shell trophy, the Ember Heart (the key to the Shallows lighthouse) and Sea Glass for the crew. Everyone gone or downed: he digs back in, healed.
 // Beaten is saved (story stage 1). The host runs him; everyone sees him through his SyncVars and NetworkTransform.
 // Step 3b, his attacks, each with the same clear warning every time (and long rests early on):
 //   Snap (rounds 1-3)   his big claw rears back 0.6 s, then snaps in front of him (half a heart).
@@ -16,10 +16,12 @@
 // Never the same attack 3 times in a row. A harpoon in his big claw pins it for 3 s: no snapping (once per 10 s).
 // Step 3c: four coral pillars in the arena. A charge into one breaks it and knocks his shell open (like a flare); a
 // final blow while it's open from a crash is worth ★★★ with any weapon. They stand again when he digs back in.
+using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 [RequireComponent(typeof(Rigidbody))]
 public class SnapjawBoss : NetworkBehaviour, IDamageable
@@ -47,12 +49,15 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     [SerializeField] private float resetAfter = 5f;
 
     [Header("The fight")]
-    [Tooltip("Hits needed in each round (3 rounds).")]
-    [SerializeField, Min(1)] private int hitsPerRound = 3;
+    [Tooltip("Damage needed to win each round, by crew size: 1 player, 2 players, 3 or more. The crew is counted as he rises " +
+             "(players in or near the arena) and stays fixed for the fight. A harpoon does 2, the hammer 0.5.")]
+    [SerializeField] private float[] healthPerRound = { 8f, 11f, 14f };
+    [Tooltip("Extra rest between his attacks when one player fights him alone (s).")]
+    [SerializeField, Min(0f)] private float soloRestBonus = 0.5f;
     [Tooltip("How long his shell stays open after a flare or a pillar crash, per round (s).")]
-    [SerializeField] private float[] openSeconds = { 5f, 5f, 4f };
+    [SerializeField] private float[] openSeconds = { 4f, 3.5f, 3f };
     [Tooltip("How fast he walks after his target, per round (m/s).")]
-    [SerializeField] private float[] walkSpeed = { 2.5f, 3.2f, 4f };
+    [SerializeField] private float[] walkSpeed = { 3f, 3.8f, 4.6f };
     [SerializeField] private float wakeSeconds = 3f;
     [SerializeField] private float roundBreakSeconds = 2f;
     [Tooltip("He stops this close to his target (m) (his snap reaches about 3 m).")]
@@ -60,7 +65,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
 
     [Header("Attacks")]
     [Tooltip("Rest between attacks, per round (s).")]
-    [SerializeField] private float[] attackGap = { 3.5f, 2.8f, 2f };
+    [SerializeField] private float[] attackGap = { 3f, 2.3f, 1.7f };
     [Tooltip("How fast he charges, per round (m/s).")]
     [SerializeField] private float[] chargeSpeed = { 9f, 11f, 13f };
     [Tooltip("How far one charge runs (m).")]
@@ -98,7 +103,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     [Header("Call Crabs (start of round 2)")]
     [Tooltip("The crab he calls: Assets/Prefabs/Creatures/Crab.")]
     [SerializeField] private NetworkObject crabPrefab;
-    [SerializeField, Min(0)] private int crabsToCall = 2;
+    [SerializeField, Min(0)] private int crabsToCall = 3;
 
     [Header("Reward")]
     [Tooltip("The trophy (heavy, graded like other parts). Lanternwake → Combat → Create Snapjaw Items.")]
@@ -107,8 +112,8 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     [SerializeField] private ItemData emberHeart;
     [SerializeField] private int seaGlassReward = 100;
 
-    [Header("Look (placeholder; found by name if empty)")]
-    [Tooltip("Everything that rises out of the sand when he wakes (\"Body\").")]
+    [Header("Look (found by name anywhere under him if empty; SnapjawAnimator does legs, pincers and face)")]
+    [Tooltip("Everything that rises out of the sand when he wakes (\"Body\", the one with the Shell).")]
     [SerializeField] private Transform body;
     [Tooltip("The shell, which lifts open (\"Shell\"; its pivot is at the back).")]
     [SerializeField] private Transform shell;
@@ -128,7 +133,6 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
 
     private readonly SyncVar<byte> state = new SyncVar<byte>();
     private readonly SyncVar<byte> round = new SyncVar<byte>(1);
-    private readonly SyncVar<byte> hits = new SyncVar<byte>();
     private readonly SyncVar<byte> attack = new SyncVar<byte>();
     private readonly SyncVar<byte> phase = new SyncVar<byte>();
     private readonly SyncVar<byte> phaseCount = new SyncVar<byte>();   // ticks on every new phase (so the looks restart it)
@@ -136,6 +140,8 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     private readonly SyncVar<byte> brokenPillars = new SyncVar<byte>();   // one bit per pillar
 
     // Host
+    private float damageThisRound;
+    private int crew = 1;   // players counted as he rose (fixed for the fight)
     private Vector3 home;
     private Quaternion homeRotation;
     private float stateEnds, nobodySince = -1f;
@@ -156,19 +162,52 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     private Renderer[] looks;
     private Collider[] colliders;
     private MaterialPropertyBlock block;
-    private float shownSink = 1.1f, shownLift, flashUntil, phaseShownAt, nextPuff;
+    private float shownSink = DeepSink, shownLift, flashUntil, phaseShownAt, nextPuff;
+    private float wakePuffAt;          // every PC: the next sand puff while he rises
+    private State lastShown;           // every PC: to spot the moment he's fully up
+    private const float DeepSink = 4f; // asleep: all of him under the sand (hidden until summoned)
     private byte shownPhaseCount, shownBroken;
     private Vector3 bodyRest;
-    private Quaternion shellRest, bigRest, smallRest;
+    private Quaternion bodyRestRot, shellRest, bigRest, smallRest;
+    // Each moving part's parent, turned against his own axes at rest: so a turn "in his space" (x right, y up,
+    // z forward) is right whatever axes the model file gave the part.
+    private Quaternion bodyIn, shellIn, bigIn, smallIn;
     private WarningRing dangerRing, sandRing;
 
     public State Now => (State)state.Value;
+    /// <summary>Every PC: the phase of the attack he's showing (0 = wind-up), and how long it has been showing.</summary>
+    public int Phase => phase.Value;
+    public float PhaseAge => Time.time - phaseShownAt;
+    public bool BigClawPinned => bigPinned.Value;
+    /// <summary>Every PC: how deep in the sand he's shown (0 = standing; 2.4 when dug in) and how open the shell is (0..1).</summary>
+    public float Sunk => shownSink;
+    public float ShellOpen => shownLift;
+    /// <summary>Every PC: out of sight (asleep, beaten, or underground).</summary>
+    public bool Hidden { get; private set; } = true;
+    public Transform BodyPart => body;
+    public Transform BigClaw => clawBig;
+    public Transform SmallClaw => clawSmall;
+    /// <summary>Every PC: a hit landed while his shell was open (the white flash).</summary>
+    public event Action Flashed;
+    /// <summary>Every PC: a new phase of an attack began on screen.</summary>
+    public event Action<Attack, int> PhaseBegan;
     public Attack Doing => Now == State.Attacking ? (Attack)attack.Value : Attack.None;
     public int Round => round.Value;
     /// <summary>Host: his shell is open because he crashed into a pillar (not a flare).</summary>
     public bool OpenedByCrash => openedByCrash;
     public float ArenaRadius => arenaRadius;
     public Vector3 ArenaCentre => home;
+    /// <summary>His four coral pillars, in order (the summoning's pillar numbers).</summary>
+    public IReadOnlyList<CoralPillar> Pillars => pillars;
+
+    /// <summary>Host (SnapjawSummoning): rise and fight. False if he can't now (not asleep, beaten, or the save isn't read yet).</summary>
+    public bool Summon()
+    {
+        if (!IsServerInitialized || !checkedSave || Now != State.Asleep) return false;
+        Set(State.Waking, wakeSeconds);
+        Debug.Log("[Snapjaw] Old Snapjaw is summoned!", this);
+        return true;
+    }
 
     /// <summary>Is this point inside any boss's arena? (Crab spawners keep out.)</summary>
     public static bool InsideAnyArena(Vector3 p)
@@ -182,25 +221,40 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     {
         home = transform.position;
         homeRotation = transform.rotation;
-        if (body == null) body = transform.Find("Body");
-        if (shell == null && body != null) shell = body.Find("Shell");
-        if (clawBig == null && body != null) clawBig = body.Find("ClawBig");
-        if (clawSmall == null && body != null) clawSmall = body.Find("ClawSmall");
+        if (body == null) body = FindPart(transform, "Body", "Shell");   // the model may sit one level down
+        if (shell == null && body != null) shell = FindPart(body, "Shell", null);
+        if (clawBig == null && body != null) clawBig = FindPart(body, "ClawBig", null);
+        if (clawSmall == null && body != null) clawSmall = FindPart(body, "ClawSmall", null);
         if (cracks == null || cracks.Length == 0)
         {
             var found = new List<GameObject>();
             foreach (Transform t in GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Crack")) found.Add(t.gameObject);
             cracks = found.ToArray();
         }
-        if (body != null) bodyRest = body.localPosition;
-        if (shell != null) shellRest = shell.localRotation;
-        if (clawBig != null) bigRest = clawBig.localRotation;
-        if (clawSmall != null) smallRest = clawSmall.localRotation;
+        if (body != null) { bodyRest = body.localPosition; bodyRestRot = body.localRotation; bodyIn = InMySpace(body); }
+        if (shell != null) { shellRest = shell.localRotation; shellIn = InMySpace(shell); }
+        if (clawBig != null) { bigRest = clawBig.localRotation; bigIn = InMySpace(clawBig); }
+        if (clawSmall != null) { smallRest = clawSmall.localRotation; smallIn = InMySpace(clawSmall); }
         looks = GetComponentsInChildren<Renderer>(true);
         colliders = GetComponentsInChildren<Collider>();
         block = new MaterialPropertyBlock();
         GetComponent<Rigidbody>().isKinematic = true;
     }
+
+    // A part by name under root (optionally: the one that has a child called mustHave).
+    private static Transform FindPart(Transform root, string partName, string mustHave)
+    {
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            if (t.name == partName && (mustHave == null || t.Find(mustHave) != null)) return t;
+        return null;
+    }
+
+    private Quaternion InMySpace(Transform part) =>
+        part.parent != null ? Quaternion.Inverse(transform.rotation) * part.parent.rotation : Quaternion.identity;
+
+    // A part's local rotation: its rest pose, turned by `turn` in his own axes (x right, y up, z forward).
+    private static Quaternion Turned(Quaternion parentIn, Quaternion rest, Quaternion turn) =>
+        Quaternion.Inverse(parentIn) * turn * parentIn * rest;
 
     private void OnEnable() => all.Add(this);
     private void OnDisable() => all.Remove(this);
@@ -240,10 +294,9 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
         switch (s)
         {
             case State.Asleep:
-                if (anyone) { Set(State.Waking, wakeSeconds); Debug.Log("[Snapjaw] Old Snapjaw wakes!", this); }
-                return;
+                return;   // only a summoning wakes him (Summon)
             case State.Waking:
-                if (Time.time >= stateEnds) BackToFight();
+                if (Time.time >= stateEnds) { CountCrew(); BackToFight(); }
                 return;
             case State.Beaten:
             case State.Resetting:
@@ -275,7 +328,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
         if (s == State.RoundBreak && Time.time >= stateEnds)
         {
             round.Value = (byte)Mathf.Min(3, round.Value + 1);
-            hits.Value = 0;
+            damageThisRound = 0f;
             BackToFight();
             if (round.Value == 2 && !crabsCalled) { StartAttack(Attack.CallCrabs, nearest); return; }
         }
@@ -341,7 +394,18 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     }
 
     private float Speed() => PerRound(walkSpeed);
-    private float Gap() => PerRound(attackGap);
+    private float Gap() => PerRound(attackGap) + (crew == 1 ? soloRestBonus : 0f);
+    private float RoundHealth() => healthPerRound.Length == 0 ? 6f : healthPerRound[Mathf.Clamp(crew - 1, 0, healthPerRound.Length - 1)];
+
+    // Everyone up and in or near the arena as he rises (the summoners stand by the pillars, near its edge).
+    private void CountCrew()
+    {
+        crew = 0;
+        foreach (PlayerIdentity p in PlayerIdentity.OnServer)
+            if (p != null && Alive(p.transform) && InArena(p.transform.position, -8f)) crew++;
+        crew = Mathf.Max(1, crew);
+        Debug.Log($"[Snapjaw] Crew of {crew}: {RoundHealth():0.#} damage per round.", this);
+    }
     private float PerRound(float[] values) => values[Mathf.Clamp(round.Value - 1, 0, values.Length - 1)];
 
     private void BackToFight()
@@ -637,7 +701,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
         openedByCrash = false;
         float open = PerRound(openSeconds);
         Set(State.Open, open);
-        Debug.Log($"[Snapjaw] Shell open for {open:0.#} s (round {round.Value}, {hits.Value}/{hitsPerRound} hits).", this);
+        Debug.Log($"[Snapjaw] Shell open for {open:0.#} s (round {round.Value}, {damageThisRound:0.#}/{RoundHealth():0.#} damage).", this);
     }
 
     public void TakeHit(HitInfo hit)
@@ -653,9 +717,9 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
         }
         if (s != State.Open) return;
         if (hit.attacker != null) lastAttacker = hit.attacker;
-        hits.Value++;
+        damageThisRound += hit.damage;
         FlashObserversRpc();
-        if (hits.Value < hitsPerRound) return;
+        if (damageThisRound < RoundHealth()) return;
 
         if (round.Value < 3)
         {
@@ -722,7 +786,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     {
         ClearAttack();
         round.Value = 1;
-        hits.Value = 0;
+        damageThisRound = 0f;
         bigPinned.Value = false;
         lastAttacker = null;
         lastAttack = lastAttack2 = Attack.None;
@@ -750,7 +814,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
         float best = float.MaxValue;
         foreach (PlayerIdentity p in PlayerIdentity.OnServer)
         {
-            if (p == null || !Alive(p.transform) || !InArena(p.transform.position)) continue;
+            if (p == null || !Alive(p.transform) || (!testFromAnywhere && !InArena(p.transform.position))) continue;
             float d = (p.transform.position - transform.position).sqrMagnitude;
             if (d < best) { best = d; nearest = p.transform; }
         }
@@ -782,7 +846,11 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
 
     // ============ Everyone: how he looks ============
     [ObserversRpc(RunLocally = true)]
-    private void FlashObserversRpc() => flashUntil = Time.time + 0.15f;
+    private void FlashObserversRpc()
+    {
+        flashUntil = Time.time + 0.15f;
+        Flashed?.Invoke();
+    }
 
     // A hit on the closed shell: a bright spark and a little burst (placeholder for a proper clang VFX + sound).
     [ObserversRpc(RunLocally = true)]
@@ -791,6 +859,28 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     // Sand thrown up (placeholder: pale wisps; a sand VFX later).
     [ObserversRpc(RunLocally = true)]
     private void PuffObserversRpc(Vector3 at, int count) => FogWisps.Puff(at + Vector3.up * 0.2f, count);
+
+    // Summoned: sand bursts round him as he shakes his way up, and a big burst when he's fully out. Placeholder VFX
+    // (fog puffs + a flare) until real sand effects.
+    private void ShowRising(State s)
+    {
+        Vector3 at = body != null ? body.position : transform.position;
+        at.y = transform.position.y;
+        if (s == State.Waking && Time.time >= wakePuffAt)
+        {
+            wakePuffAt = Time.time + 0.25f;
+            Vector3 ring = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(1.5f, 3.5f);
+            FogWisps.Puff(at + ring + Vector3.up * 0.3f, 8);
+        }
+        if (s != lastShown && (s == State.Waking || s == State.RoundBreak))
+            Sfx.Play("snapjaw_roar", at + Vector3.up * 1.5f, 1f, 90f, 0.04f);   // waking up, and each round he loses
+        if (lastShown == State.Waking && s != State.Waking)
+        {
+            FogWisps.Puff(at + Vector3.up * 1f, 28);
+            LanternFlare.Play(at + Vector3.up * 1.5f, new Color(1f, 0.85f, 0.6f), 7f);
+        }
+        lastShown = s;
+    }
 
     private void Show(float dt)
     {
@@ -805,37 +895,46 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
         }
         float since = Time.time - phaseShownAt;
         bool underground = a == Attack.Burrow && (p == 1 || p == 2);
-        bool hidden = s == State.Beaten || underground;
+        bool hidden = s == State.Beaten || s == State.Asleep || underground;   // asleep = buried out of sight
+        Hidden = hidden;
         foreach (Renderer r in looks) if (r != null) r.enabled = !hidden;
         foreach (Collider c in colliders) if (c != null) c.enabled = !hidden;
         ShowRings(a, p, since);
         ShowPillars();
         if (underground) shownSink = 2.4f;
+        if (s == State.Asleep) shownSink = DeepSink;   // so a summon starts from deep down
+        ShowRising(s);
         if (hidden) return;
 
         // Sinks into the sand asleep (shell showing) or digging in (all of him); rises when he wakes or bursts out.
-        float sinkTo = s == State.Asleep || s == State.Resetting ? 1.1f : a == Attack.Burrow && p == 0 ? 2.4f : 0f;
-        float sinkRate = s == State.Waking ? 1.1f / wakeSeconds : a == Attack.Burrow ? (p == 0 ? 2.4f / 0.8f : 2.4f / 0.2f) : 1.1f / 1.5f;
+        float sinkTo = s == State.Asleep || s == State.Resetting ? DeepSink : a == Attack.Burrow && p == 0 ? 2.4f : 0f;
+        float sinkRate = s == State.Waking ? DeepSink / wakeSeconds : s == State.Resetting ? DeepSink / 2f
+                       : a == Attack.Burrow ? (p == 0 ? 2.4f / 0.8f : 2.4f / 0.2f) : 1.1f / 1.5f;
         shownSink = Mathf.MoveTowards(shownSink, sinkTo, dt * sinkRate);
         // The slam: up over his ring, then down hard.
         float hop = a != Attack.Slam ? 0f : p == 0 ? Mathf.SmoothStep(0f, 1.2f, since / Phases[3][0]) : p == 1 ? Mathf.Max(0f, 1.2f - since / 0.08f * 1.2f) : 0f;
-        if (body != null) body.localPosition = bodyRest + Vector3.down * shownSink + Vector3.up * hop;
+        if (body != null)
+        {
+            Vector3 up = body.parent != null ? body.parent.InverseTransformVector(transform.up) : Vector3.up;   // his up, in the parent's axes
+            body.localPosition = bodyRest + up * (hop - shownSink);
+        }
 
         // The shell lifts open while he's stunned.
         float lift = s == State.Open ? 1f : 0f;
         shownLift = Mathf.MoveTowards(shownLift, lift, dt * 4f);
-        if (shell != null) shell.localRotation = shellRest * Quaternion.Euler(-35f * shownLift, 0f, 0f);
+        if (shell != null) shell.localRotation = Turned(shellIn, shellRest, Quaternion.Euler(-35f * shownLift, 0f, 0f));
 
         // Dazed sway when open, staggering back at a round break, head down for a charge.
         if (body != null)
         {
-            Quaternion lean = s == State.Open ? Quaternion.Euler(0f, Mathf.Sin(Time.time * 1.4f) * 6f, Mathf.Sin(Time.time * 2.1f) * 3f)
+            Quaternion lean = s == State.Waking ? Quaternion.Euler(Mathf.Sin(Time.time * 23f) * 3f, 0f, Mathf.Sin(Time.time * 31f) * 3f)   // shaking free of the sand
+                            : s == State.Open ? Quaternion.Euler(0f, Mathf.Sin(Time.time * 1.4f) * 6f, Mathf.Sin(Time.time * 2.1f) * 3f)
                             : s == State.RoundBreak ? Quaternion.Euler(-12f, 0f, Mathf.Sin(Time.time * 9f) * 4f)
                             : a == Attack.Charge && p == 0 ? Quaternion.Euler(8f, 0f, Mathf.Sin(Time.time * 30f) * 1.5f)
                             : a == Attack.Charge && p == 1 ? Quaternion.Euler(6f, 0f, 0f)
                             : a == Attack.CallCrabs && p == 0 ? Quaternion.Euler(-6f + Mathf.Sin(Time.time * 12f) * 2f, 0f, 0f)
                             : Quaternion.identity;
-            body.localRotation = Quaternion.Slerp(body.localRotation, lean, 1f - Mathf.Exp(-dt * 6f));
+            body.localRotation = Quaternion.Slerp(body.localRotation, Turned(bodyIn, bodyRestRot, lean), 1f - Mathf.Exp(-dt * 6f));
         }
         ShowClaws(a, p, since, dt);
         ShowSandThrown(a, p, since);
@@ -896,13 +995,15 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
             small = new Vector3(-70f, -clack, 0f);
             if (!bigPinned.Value) big = new Vector3(-70f, clack, 0f);
         }
-        if (clawBig != null) clawBig.localRotation = Quaternion.Slerp(clawBig.localRotation, bigRest * Quaternion.Euler(big), 1f - Mathf.Exp(-dt * rate));
-        if (clawSmall != null) clawSmall.localRotation = Quaternion.Slerp(clawSmall.localRotation, smallRest * Quaternion.Euler(small), 1f - Mathf.Exp(-dt * 12f));
+        if (clawBig != null) clawBig.localRotation = Quaternion.Slerp(clawBig.localRotation, Turned(bigIn, bigRest, Quaternion.Euler(big)), 1f - Mathf.Exp(-dt * rate));
+        if (clawSmall != null) clawSmall.localRotation = Quaternion.Slerp(clawSmall.localRotation, Turned(smallIn, smallRest, Quaternion.Euler(small)), 1f - Mathf.Exp(-dt * 12f));
     }
 
     // A one-off puff as each phase starts.
     private void PhaseStarted(Attack a, int p)
     {
+        PhaseBegan?.Invoke(a, p);
+        if (a == Attack.Snap && p == 1) Sfx.Play("snapjaw_snap", clawBig != null ? clawBig.position : transform.position, 1f, 40f, 0.06f);
         Vector3 at = transform.position;
         if (a == Attack.Slam && p == 1)
             for (int i = 0; i < 10; i++)
@@ -970,6 +1071,17 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     }
 
     // ============ Test tools (right-click the component's header during Play, as the host) ============
+    private bool testFromAnywhere;   // never saved: it's off again next Play
+
+    [ContextMenu("Host: Test From Anywhere (on/off)")]
+    private void TestFromAnywhere()
+    {
+        testFromAnywhere = !testFromAnywhere;
+        Debug.Log(testFromAnywhere
+            ? "[Snapjaw] Test: players anywhere count as in his arena (the test options work from far away)."
+            : "[Snapjaw] Test: back to normal (only players in his arena count).", this);
+    }
+
     [ContextMenu("Host: Wake (test)")]
     private void WakeForTesting() { if (IsServerInitialized && Now == State.Asleep) Set(State.Waking, wakeSeconds); }
 

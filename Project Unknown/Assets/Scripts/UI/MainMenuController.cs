@@ -1,7 +1,7 @@
 // Lanternwake - MainMenuController (UI Toolkit, Panel Renderer). Lives in the MainMenu scene on the object with the Panel Renderer.
 // The "sticker" menu (24 Nov): your name tag with the crew colours, then one-word buttons (Solo / Host / Join / Settings /
 // Quit); Join opens a small ticket for the code, Solo / Host open the 3 save-slot cards. As few words as possible: a wrong code shakes the box instead of a
-// sentence, Settings shows dimmed until it exists, and only real problems get a short note ("Disconnected").
+// sentence, Settings opens the shared settings card (SettingsPanel), and only real problems get a short note ("Disconnected").
 // Panel Renderer calls OnUIReload (versioned) when the UI is built or live-reloaded; all element lookups happen there.
 using System;
 using System.Threading.Tasks;
@@ -20,6 +20,7 @@ public class MainMenuController : MonoBehaviour
     private TextField nameField, codeField;
     private VisualElement menu, joinTicket, slotTicket;
     private Button hostButton, joinButton, joinToggle, soloButton, settingsButton, quitButton;
+    private SettingsPanel settings;
     private Label statusLabel;
     private readonly Button[] swatches = new Button[CrewColours.Count];
     private int crewColour = -1;
@@ -52,6 +53,7 @@ public class MainMenuController : MonoBehaviour
     {
         if (version == uiVersion) return;            // UI already wired for this version (e.g. after disable/re-enable)
         uiVersion = version;
+        Sfx.AttachUi(root);                          // click / hover sounds on every button
 
         menu = root.Q<VisualElement>("menu");
         nameField = root.Q<TextField>("name-field");
@@ -91,7 +93,10 @@ public class MainMenuController : MonoBehaviour
         joinButton.clicked += OnJoin;
         soloButton.clicked += () => ToggleSlots(soloButton);
         BuildSlotCards();
-        settingsButton.SetEnabled(false);   // not in yet: shown dimmed rather than explained
+        // Settings: the shared card (SettingsPanel) beside the menu; one ticket open at a time.
+        settings = new SettingsPanel();
+        root.Q<VisualElement>("screen")?.Add(settings.Root);
+        settingsButton.clicked += ToggleSettings;
         quitButton.clicked += OnQuit;
 
         SetStatus(status);
@@ -134,6 +139,25 @@ public class MainMenuController : MonoBehaviour
         for (int i = 0; i < swatches.Length; i++) swatches[i]?.EnableInClassList("selected", i == crewColour);
     }
 
+    private void ToggleSettings()
+    {
+        bool open = !settings.IsOpen;
+        if (open)
+        {
+            CloseSlots();
+            if (joinTicket.ClassListContains("open")) ToggleJoinTicket();
+        }
+        settings.SetOpen(open);
+        settingsButton.EnableInClassList("selected", open);
+    }
+
+    private void CloseSettings()
+    {
+        if (settings == null || !settings.IsOpen) return;
+        settings.SetOpen(false);
+        settingsButton.RemoveFromClassList("selected");
+    }
+
     // ============ Save slots ============
     // SOLO / HOST open the slot ticket right under themselves; clicking the same button again closes it.
     private void ToggleSlots(Button opener)
@@ -146,6 +170,7 @@ public class MainMenuController : MonoBehaviour
         slotTicket.RemoveFromClassList("pop");
         slotTicket.EnableInClassList("open", open);
         if (!open) return;
+        CloseSettings();
         if (joinTicket.ClassListContains("open")) ToggleJoinTicket();   // one ticket at a time
         VisualElement list = slotTicket.parent;
         list.Remove(slotTicket);
@@ -284,7 +309,7 @@ public class MainMenuController : MonoBehaviour
     private void ToggleJoinTicket()
     {
         bool open = !joinTicket.ClassListContains("open");
-        if (open) CloseSlots();   // one ticket at a time
+        if (open) { CloseSlots(); CloseSettings(); }   // one ticket at a time
         joinTicket.EnableInClassList("open", open);
         joinTicket.RemoveFromClassList("pop");
         joinToggle.EnableInClassList("selected", open);
@@ -316,7 +341,7 @@ public class MainMenuController : MonoBehaviour
         catch (Exception e)
         {
             LoadingScreen.HideLoadingScreen();
-            SetStatus(failMessage);
+            SetStatus(e is RelayConnector.OfflineException ? "Offline" : failMessage);   // no internet: Solo still works
             Debug.LogException(e);
             SetBusy(false);
         }
