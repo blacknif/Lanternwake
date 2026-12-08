@@ -90,6 +90,10 @@ public class WorldSticker : MonoBehaviour
 
     // ============ Kept out of the sea fog (see the top) ============
     public const int FogStencilBit = 64;   // a high bit: uGUI masks use the low ones
+    // Drawn after the sea (Ocean_Shallows is see-through, writes no depth and draws at 3002): at the default UI queue
+    // (3000) the sea was drawn afterwards and painted over any sticker with water behind it. Walls and hulls in front
+    // still hide a sticker, since it still tests depth.
+    public const int AfterWaterQueue = 3100;
     private static Material fogProofUi;
     private static readonly Dictionary<Material, Material> fogProofText = new Dictionary<Material, Material>();
 
@@ -101,6 +105,7 @@ public class WorldSticker : MonoBehaviour
         m.SetFloat("_StencilReadMask", 255f);
         m.SetFloat("_StencilWriteMask", FogStencilBit);
         m.EnableKeyword("UNITY_UI_ALPHACLIP"); // the clear corners of a shape don't mark (no unfogged halo)
+        m.renderQueue = AfterWaterQueue;
     }
 
     private void KeepOutOfFog()
