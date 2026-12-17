@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cc3cd5807af1304fa3e2c6cca6465d5, type: 3}
+  m_Name: Revolver_Weapon
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  killType: 4
+  damage: 4
+  shotInterval: 0.35
+  automatic: 0
+  magazineSize: 6
+  reloadSeconds: 2.5
+  maxAmmo: 36
+  projectileSpeed: 150
+  projectileGravity: 0.5
+  range: 60
+  underwaterRange: 1.5
+  projectileModel: {fileID: 5396330264991605494, guid: 6c6cd6696075086439bb8bd9c11e56b9, type: 3}
+  stickSeconds: 0.05
+  tethered: 0
+  ropeLength: 25
+  reelSpeed: 5
+  returnSpeed: 35
+  meleeRange: 1.8
+  meleeRadius: 0.35
+  comboLength: 0
+  finisherMultiplier: 2
+  comboResetSeconds: 0.8
+  recoilDegrees: 2.5
+  fireSound: {fileID: 0}
+  hitSound: {fileID: 0}

@@ -5,8 +5,9 @@
 using FishNet.Object;
 using UnityEngine;
 
-/// <summary>How something was hit. Each weapon's WeaponData says which one it deals.</summary>
-public enum KillType { None, Harpoon, Melee, Ram }
+/// <summary>How something was hit. Each weapon's WeaponData says which one it deals. Melee = blunt (the hammer); Blade =
+/// knife, cutlass. New ones go last so the saved numbers of the others don't change.</summary>
+public enum KillType { None, Harpoon, Melee, Ram, Gun, Blade }
 
 public struct HitInfo
 {

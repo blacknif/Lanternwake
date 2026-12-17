@@ -87,6 +87,12 @@ public class PlayerMovement : NetworkBehaviour
     /// <summary>Your up/down look in degrees (positive = looking down). KeeperAnimator shares it so others see where you look.</summary>
     public float LookPitch => pitch;
 
+    // A gun's kick (PlayerWeapons): your view tips up for a moment and settles back by itself, so where you were
+    // aiming stays where it was (it only shows on the camera, never in pitch).
+    private float kick;
+    /// <summary>Owner: kick the view up by this many degrees (a gunshot).</summary>
+    public void Kick(float degrees) => kick = Mathf.Min(kick + degrees, 8f);
+
     private void Awake()
     {
         if (GetComponent<PlayerFootsteps>() == null) gameObject.AddComponent<PlayerFootsteps>();   // steps, strokes, splashes
@@ -449,7 +455,8 @@ public class PlayerMovement : NetworkBehaviour
             if (!IsClimbing) transform.Rotate(0f, delta.x, 0f);     // turn the whole body left/right (synced); on a ladder you face the ladder
             pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
         }
-        cameraPivot.localEulerAngles = new Vector3(pitch, headYaw, 0f);   // tilt (and at the helm turn) only your view
+        kick *= Mathf.Exp(-14f * Time.deltaTime);   // mostly gone in a quarter of a second
+        cameraPivot.localEulerAngles = new Vector3(pitch - kick, headYaw, 0f);   // tilt (and at the helm turn) only your view
 
         // At the helm: ease the view back behind your head (1 m/s), and forward again when you let go.
         // Downed on land: down near the ground where your head lies (in the water you float with your eyes out already).

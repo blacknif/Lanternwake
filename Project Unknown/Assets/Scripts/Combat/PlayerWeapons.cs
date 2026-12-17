@@ -4,7 +4,8 @@
 //    right mouse to let go. A miss (or letting go) reels the harpoon back by itself; past the rope's length it comes
 //    back too, and a hooked creature can't swim further than the rope.
 //  · other guns (pistols later) fire free shots that use ammo; R reloads early, an empty magazine reloads by itself.
-//  · a melee weapon (the Repair Hammer) swings.
+//  · a melee weapon (the Repair Hammer) swings. A blade (knife, cutlass) chains a combo: swipe left, swipe right, stab;
+//    the hand sweeps out along each arc and the arm follows it, in your view and on your Keeper for everyone else.
 //  · a lit lantern: hold right mouse to raise it; after a moment it flares and stuns creatures in front of you.
 // Your PC shows it at once; the host checks it, flies the shot that counts, deals the damage and keeps the harpoon's
 // state (SyncVars), so everyone sees the same rope. Friendly fire is off: shots and swings pass through players.
@@ -45,6 +46,9 @@ public class PlayerWeapons : NetworkBehaviour
 
     private float lastFire = -100f;   // every PC: when this player last fired / swung (the hand motion plays off it)
     private WeaponData lastWeapon;
+    private int comboStep;            // every PC: which swing of a blade's combo that was (0 = first swipe)
+    private int serverComboStep;      // host: the same, as the host counts it
+    private Vector3 swingReach;       // every PC: how far that swing bends toward a creature (view metres, looks only)
     private float nextShotLocal;      // owner
     private int localLoaded = -1, seenLoaded = -1;   // owner: shots left in the magazine, counted down before the host replies
     private float serverNextShot;     // host
@@ -95,7 +99,51 @@ public class PlayerWeapons : NetworkBehaviour
 
     /// <summary>How the held weapon moves in the hand right now (swing / recoil), on every PC.</summary>
     public Quaternion HandMotion(ItemData held) =>
-        held != null && held.weapon != null && held.weapon == lastWeapon ? held.weapon.HandMotion(Time.time - lastFire) : Quaternion.identity;
+        held != null && held.weapon != null && held.weapon == lastWeapon ? held.weapon.HandMotion(Time.time - lastFire, comboStep) : Quaternion.identity;
+
+    /// <summary>Where a blade's swing has moved the hand to right now (view metres), on every PC; zero otherwise.</summary>
+    public Vector3 HandOffset(ItemData held) =>
+        held != null && held.weapon != null && held.weapon == lastWeapon ? held.weapon.HandOffset(Time.time - lastFire, comboStep, swingReach) : Vector3.zero;
+
+    // Furthest a swing bends toward a creature (view metres): sideways, and down / up.
+    private const float ReachSide = 0.3f, ReachDown = 0.28f, ReachUp = 0.2f;
+
+    // Owner: how far this swing's hand should bend so the arm reaches toward the nearest creature in front and in reach
+    // (a little beyond the blade's reach, so it reaches for things just out of range too). Zero if there's none, and
+    // the swing goes across the middle as usual. It only changes how it looks; the host decides what's hit.
+    private Vector3 ReachToward(Transform eyes, WeaponData w)
+    {
+        float range = w.meleeRange * 1.4f, best = float.MaxValue;
+        Vector3 bestPoint = Vector3.zero;
+        bool found = false;
+        void Consider(Component target)
+        {
+            if (target == null) return;
+            Collider body = target.GetComponentInChildren<Collider>();
+            Vector3 p = body != null && body.enabled ? body.bounds.ClosestPoint(eyes.position) : target.transform.position;
+            Vector3 to = p - eyes.position;
+            float d = to.magnitude;
+            if (d > range || d >= best || Vector3.Angle(eyes.forward, to) > 50f) return;
+            best = d; bestPoint = p; found = true;
+        }
+        foreach (Creature c in Creature.All) if (c != null && c.IsAlive) Consider(c);
+        foreach (SnapjawBoss boss in SnapjawBoss.All) Consider(boss);
+        if (!found) return Vector3.zero;
+
+        // Where the target's line crosses the hand's distance out (about 0.8 m from the eyes when the arm is out).
+        Vector3 local = eyes.InverseTransformPoint(bestPoint);
+        float z = Mathf.Max(0.3f, local.z);
+        return new Vector3(Mathf.Clamp(local.x / z * 0.8f, -ReachSide, ReachSide),
+                           Mathf.Clamp(local.y / z * 0.8f, -ReachDown, ReachUp), 0f);
+    }
+
+    // Host: a sent reach is only looks, but keep it within what a real one could be.
+    private static Vector3 ClampReach(Vector3 r) =>
+        new Vector3(Mathf.Clamp(r.x, -ReachSide, ReachSide), Mathf.Clamp(r.y, -ReachDown, ReachUp), 0f);
+
+    // Which swing of the combo comes next: the one after the last, unless you stopped long enough to start again.
+    private static int NextStep(WeaponData w, WeaponData last, int lastStep, float sinceLast, float slack) =>
+        last != w || sinceLast > w.SwingSeconds(lastStep) + w.comboResetSeconds + slack ? 0 : (lastStep + 1) % w.comboLength;
 
     private void Awake()
     {
@@ -120,8 +168,8 @@ public class PlayerWeapons : NetworkBehaviour
 
     private void Update()
     {
-        if (IsServerInitialized) { FinishReload(); ServerHarpoon(Time.deltaTime); }
-        if (base.IsOwner) ReadInput();
+        if (IsServerInitialized) { FinishReload(); ServerHarpoon(Time.deltaTime); ServerBladeLand(); }
+        if (base.IsOwner) { ReadInput(); LocalBladeLand(); }
         UpdateReelSound();
     }
 
@@ -155,6 +203,20 @@ public class PlayerWeapons : NetworkBehaviour
 
         bool pull = w.automatic ? Keybinds.Held(Bind.Use) : Keybinds.Pressed(Bind.Use);
         if (!pull || Time.time < nextShotLocal) return;
+        if (w.IsCombo)
+        {
+            // A blade: show the next swing of the combo at once; the host checks it and deals the hit.
+            int step = NextStep(w, lastWeapon, comboStep, Time.time - lastFire, 0f);
+            nextShotLocal = Time.time + w.SwingSeconds(step);
+            comboStep = step;
+            lastFire = Time.time;
+            lastWeapon = w;
+            swingReach = ReachToward(view.transform, w);
+            PlaySound(WeaponSounds.Swish);
+            localLand = new PendingSwing { weapon = w, step = step, eyes = view.transform.position, dir = view.transform.forward, at = Time.time + w.HitDelay(step) };
+            BladeServerRpc(view.transform.position, view.transform.forward, (byte)step, swingReach);
+            return;
+        }
         if (w.UsesAmmo && localLoaded <= 0)
         {
             if (slot.Ammo > 0 && Keybinds.Pressed(Bind.Use)) ReloadServerRpc();   // empty: click = reload
@@ -166,6 +228,7 @@ public class PlayerWeapons : NetworkBehaviour
         Vector3 origin = view.transform.position + view.transform.forward * muzzleForward;
         Vector3 dir = view.transform.forward;
         Show(w, origin, dir, visible: true, authoritative: false);   // your own shot, straight away
+        if (w.recoilDegrees > 0f && movement != null) movement.Kick(w.recoilDegrees);
         FireServerRpc(origin, dir);
     }
 
@@ -291,6 +354,98 @@ public class PlayerWeapons : NetworkBehaviour
         // The shot that counts. The host sees it fly, unless it's the host's own (already showing on this PC).
         Show(w, origin, dir, visible: !base.IsOwner, authoritative: true);
         ShotObserversRpc(origin, dir);
+    }
+
+    // A blade's swing. The host keeps its own count of the combo and only takes the step sent if it's the next one or
+    // a fresh start (lag can make the two clocks differ a little), so nobody can send stab after stab.
+    [ServerRpc]
+    private void BladeServerRpc(Vector3 eyes, Vector3 dir, byte step, Vector3 reach)
+    {
+        reach = ClampReach(reach);
+        WeaponData w = HeldWeapon;
+        if (w == null || !w.IsCombo || HandsBlocked) return;
+        if (Time.time < serverNextShot - 0.1f) return;                                       // faster than the blade allows
+        if (Vector3.Distance(eyes, transform.position + Vector3.up * 1.5f) > maxOriginDistance) return;
+        if (dir.sqrMagnitude < 0.01f) return;
+        dir.Normalize();
+
+        int expected = NextStep(w, serverBladeWeapon, serverComboStep, Time.time - serverLastSwing, 0.25f);
+        int s = step % w.comboLength;
+        if (s != 0 && s != expected) s = expected;
+        serverComboStep = s;
+        serverLastSwing = Time.time;
+        serverBladeWeapon = w;
+        serverNextShot = Time.time + w.SwingSeconds(s);
+        if (!base.IsOwner) { comboStep = s; lastFire = Time.time; lastWeapon = w; swingReach = reach; PlaySound(WeaponSounds.Swish); }
+
+        // The hit lands as the blade cuts through, after the wind-up (ServerBladeLand), aimed where you looked as you swung.
+        serverLand = new PendingSwing { weapon = w, step = s, eyes = eyes, dir = dir, at = Time.time + w.HitDelay(s) };
+        BladeObserversRpc((byte)s, reach);
+    }
+
+    // A blade swing waiting for its moment to land (see WeaponData.HitDelay).
+    private struct PendingSwing { public WeaponData weapon; public int step; public Vector3 eyes, dir; public float at; }
+    private PendingSwing serverLand, localLand;   // host: the one that counts; owner: the one you feel
+
+    // Swipes are wide (as wide as the arm's sweep looks) and a little short; the stab is narrow and reaches further.
+    private static void BladeShape(WeaponData w, int step, out float width, out float reach)
+    {
+        bool finisher = w.IsFinisher(step);
+        width = finisher ? 0.6f : 1.7f;
+        reach = finisher ? 1.15f : 1f;
+    }
+
+    // Host: the swing lands, if you're still holding that blade.
+    private void ServerBladeLand()
+    {
+        PendingSwing p = serverLand;
+        if (p.weapon == null || Time.time < p.at) return;
+        serverLand = default;
+        if (HeldWeapon != p.weapon || HandsBlocked) return;
+        BladeShape(p.weapon, p.step, out float width, out float reach);
+        float damage = p.weapon.damage * (p.weapon.IsFinisher(p.step) ? p.weapon.finisherMultiplier : 1f);
+        if (Swing(p.weapon, p.eyes, p.dir, damage, width, reach, out Vector3 point)) BladeHitObserversRpc(point);
+    }
+
+    // Owner: the moment your swing lands, felt straight away (a guest doesn't wait for the host): if the blade meets a
+    // creature it stops dead for a moment (hit-stop) and you hear it. Looks and sound only; the host's ServerBladeLand
+    // deals the damage. (No view shake: Jovan, 16 Dec.)
+    private const float HitStopSeconds = 0.09f;
+    private void LocalBladeLand()
+    {
+        PendingSwing p = localLand;
+        if (p.weapon == null || Time.time < p.at) return;
+        localLand = default;
+        if (HeldWeapon != p.weapon || HandsBlocked) return;
+        BladeShape(p.weapon, p.step, out float width, out float reach);
+        if (!FindSwingTarget(p.weapon, p.eyes, p.dir, width, reach, out _, out Vector3 point)) return;
+        if (lastWeapon == p.weapon) lastFire += HitStopSeconds;   // the swing's clock stops: the blade sticks for a moment
+        if (!IsServerInitialized) PlayHitSound(p.weapon, point);   // the host hears it from its own hit
+    }
+
+    // Everyone else hears the blade land.
+    [ObserversRpc(ExcludeOwner = true)]
+    private void BladeHitObserversRpc(Vector3 point)
+    {
+        if (IsServerInitialized) return;   // the host played it already
+        WeaponData w = HeldWeapon;
+        if (w != null) PlayHitSound(w, point);
+    }
+
+    private float serverLastSwing = -100f;
+    private WeaponData serverBladeWeapon;
+
+    [ObserversRpc(ExcludeOwner = true)]
+    private void BladeObserversRpc(byte step, Vector3 reach)
+    {
+        if (IsServerInitialized) return;   // the host has shown it already
+        WeaponData w = HeldWeapon;
+        if (w == null) return;
+        comboStep = step;
+        swingReach = reach;
+        lastFire = Time.time;
+        lastWeapon = w;
+        PlaySound(WeaponSounds.Swish);
     }
 
     [ServerRpc]
@@ -446,8 +601,9 @@ public class PlayerWeapons : NetworkBehaviour
         lastFire = Time.time;
         lastWeapon = w;
         if (visible) PlaySound(FireClip(w));
+        if (visible && w.killType == KillType.Gun) MuzzleFlash.Play(Muzzle(), dir);
         if (w.IsGun) HarpoonFlight.Launch(w, origin, dir, authoritative, visible, NetworkObject);
-        else if (authoritative) Swing(w, origin - dir * muzzleForward, dir);
+        else if (authoritative) Swing(w, origin - dir * muzzleForward, dir, w.damage, 1f, 1f);
     }
 
     // This PC's own copy of the harpoon's flight, shown until the host says where it landed.
@@ -541,12 +697,28 @@ public class PlayerWeapons : NetworkBehaviour
         rope.gameObject.SetActive(on);
     }
 
-    // Host: the first thing a swing reaches that can take a hit (players and our own boat don't count).
-    private void Swing(WeaponData w, Vector3 eyes, Vector3 dir)
+    // Host: the first thing a swing reaches that can take a hit (players and our own boat don't count). widthScale /
+    // reachScale shape a blade's swipe (wide) or stab (narrow, longer).
+    private bool Swing(WeaponData w, Vector3 eyes, Vector3 dir, float damage, float widthScale, float reachScale) =>
+        Swing(w, eyes, dir, damage, widthScale, reachScale, out _);
+
+    private bool Swing(WeaponData w, Vector3 eyes, Vector3 dir, float damage, float widthScale, float reachScale, out Vector3 point)
     {
-        RaycastHit[] hits = Physics.SphereCastAll(eyes, w.meleeRadius, dir, w.meleeRange, HarpoonFlight.Mask, QueryTriggerInteraction.Ignore);
+        if (!FindSwingTarget(w, eyes, dir, widthScale, reachScale, out IDamageable target, out point)) return false;
+        target.TakeHit(new HitInfo { damage = damage, kind = w.killType, point = point, direction = dir, attacker = NetworkObject });
+        PlayHitSound(w, point);
+        Debug.Log($"[Weapons] {w.name} hit something at {point} (damaged).");
+        return true;
+    }
+
+    // The first thing a swing of this shape reaches that can take a hit. Used by the host to deal it, and by the
+    // owner to feel it land straight away.
+    private static bool FindSwingTarget(WeaponData w, Vector3 eyes, Vector3 dir, float widthScale, float reachScale,
+                                        out IDamageable target, out Vector3 point)
+    {
+        RaycastHit[] hits = Physics.SphereCastAll(eyes, w.meleeRadius * widthScale, dir, w.meleeRange * reachScale, HarpoonFlight.Mask, QueryTriggerInteraction.Ignore);
         float best = float.MaxValue;
-        IDamageable target = null;
+        target = null;
         RaycastHit chosen = default;
         foreach (RaycastHit h in hits)
         {
@@ -556,17 +728,20 @@ public class PlayerWeapons : NetworkBehaviour
             target = d;
             chosen = h;
         }
-        if (target == null) return;
-        Vector3 point = chosen.point == Vector3.zero ? eyes + dir * chosen.distance : chosen.point;
-        target.TakeHit(new HitInfo { damage = w.damage, kind = w.killType, point = point, direction = dir, attacker = NetworkObject });
-        if (w.hitSound != null) SoundMix.PlayAt(w.hitSound, point);
-        else Sfx.Play("hammer_hit", point, 0.8f, 25f);
-        Debug.Log($"[Weapons] {w.name} hit {chosen.collider.name} (damaged).");
+        point = target == null ? Vector3.zero : chosen.point == Vector3.zero ? eyes + dir * chosen.distance : chosen.point;
+        return target != null;
     }
 
-    // The weapon's own sound if it has one, else the shared one by name (Assets/Resources/Audio/Effects).
+    private static void PlayHitSound(WeaponData w, Vector3 point)
+    {
+        if (w.hitSound != null) SoundMix.PlayAt(w.hitSound, point);
+        else Sfx.Play(w.killType == KillType.Blade ? "creature_hit" : "hammer_hit", point, 0.8f, 25f);
+    }
+
+    // The weapon's own sound if it has one, else a shared one: a gunshot for guns (WeaponSounds), the harpoon's for the rest.
     private static AudioClip FireClip(WeaponData w) =>
-        w.fireSound != null ? w.fireSound : w.tethered || w.UsesAmmo ? Sfx.Clip("harpoon_fire") : null;
+        w.fireSound != null ? w.fireSound : w.killType == KillType.Gun ? WeaponSounds.Shot
+        : w.tethered || w.UsesAmmo ? Sfx.Clip("harpoon_fire") : null;
 
     // The rope winding in: while the harpoon comes back by itself (everyone), or while you hold to reel (you).
     private AudioSource reelSound;

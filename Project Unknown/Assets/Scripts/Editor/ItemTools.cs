@@ -239,6 +239,111 @@ public static class ItemTools
         return asset;
     }
 
+    // ==================================================================== Beta: 1800s guns (11 Dec)
+
+    // The Revolver: 6 shots, damage 4 (12 Dec weapon list: 8 shots for a ~30 HP Mistwood creature), fast flat bullets to 60 m and
+    // next to nothing under water. A Gun kill grades parts 1 star at most. Refilled at the boat's Supply Chest; sold in
+    // the Harbour Store once the Shallows are relit (Restock Harbour Store). Safe to run again: tuned numbers are kept.
+    [MenuItem("Lanternwake/Combat/Create Revolver")]
+    internal static void CreateRevolver()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(WeaponFolder)) { Directory.CreateDirectory(WeaponFolder); AssetDatabase.Refresh(); }
+        WeaponData revolver = WeaponAsset("Revolver_Weapon", w =>
+        {
+            w.killType = KillType.Gun; w.damage = 4f; w.shotInterval = 0.35f; w.automatic = false;
+            w.magazineSize = 6; w.reloadSeconds = 2.5f; w.maxAmmo = 36;
+            w.projectileSpeed = 150f; w.projectileGravity = 0.5f; w.range = 60f; w.underwaterRange = 1.5f;
+            w.stickSeconds = 0.05f;   // a bullet doesn't stay stuck in things like a harpoon
+            w.projectileModel = MakeBulletPlaceholder();
+        });
+
+        ItemData gun = CreateItem(MakeRevolverPlaceholder(), "Revolver", heavy: false, displayName: "Revolver", value: 0);
+        ApplyHoldPreset(gun, hand: new Vector3(0.18f, -0.15f, 0.38f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
+        if (gun.weapon == null) { gun.weapon = revolver; gun.thumbWrap = 2f; gun.handleRadius = 0.018f; EditorUtility.SetDirty(gun); }
+        if (revolver.recoilDegrees <= 0f) { revolver.recoilDegrees = 2.5f; EditorUtility.SetDirty(revolver); }   // step 1b (made before it existed)
+        if (Mathf.Approximately(revolver.damage, 2f)) { revolver.damage = 4f; EditorUtility.SetDirty(revolver); }  // 12 Dec: 2 -> 4
+
+        MakeIcon(gun);
+        AddWeaponsToPlayer();
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Revolver ready (Assets/Resources/Items/Revolver, Assets/Data/Weapons/Revolver_Weapon). " +
+                  "Open the Game scene and run Lanternwake → Economy → Restock Harbour Store to put it in the shop.");
+    }
+
+    // A revolver from Unity shapes: a wooden grip along Y at the pivot (the fist holds it there), the iron frame and
+    // cylinder above it and the barrel along +Z. About 0.28 m long.
+    private static GameObject MakeRevolverPlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        var gun = new GameObject("Revolver_Placeholder");
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0f, -0.01f), new Vector3(0.03f, 0.1f, 0.042f), wood, new Vector3(15f, 0f, 0f));       // grip
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.065f, 0.02f), new Vector3(0.026f, 0.04f, 0.08f), iron);                            // frame
+        AddShape(gun, PrimitiveType.Cylinder, new Vector3(0f, 0.065f, 0.03f), new Vector3(0.046f, 0.022f, 0.046f), iron, new Vector3(90f, 0f, 0f));   // cylinder
+        AddShape(gun, PrimitiveType.Cylinder, new Vector3(0f, 0.075f, 0.13f), new Vector3(0.018f, 0.07f, 0.018f), iron, new Vector3(90f, 0f, 0f));    // barrel
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.09f, -0.025f), new Vector3(0.01f, 0.02f, 0.015f), iron);                           // hammer
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(gun, $"{PlaceholderFolder}/Revolver_Placeholder.prefab");
+        Object.DestroyImmediate(gun);
+        return asset;
+    }
+
+    // The Knife (12 Dec weapon list): a blade with a combo, swipe left (1), swipe right (1), stab (2), 0.6 s a swing,
+    // 1.8 m reach. KillType Blade grades parts 2 stars. Sold for 60 from the start (Restock Harbour Store puts it on the
+    // counter). Safe to run again: tuned numbers are kept.
+    [MenuItem("Lanternwake/Combat/Create Knife")]
+    internal static void CreateKnife()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(WeaponFolder)) { Directory.CreateDirectory(WeaponFolder); AssetDatabase.Refresh(); }
+        WeaponData blade = WeaponAsset("Knife_Weapon", w =>
+        {
+            w.killType = KillType.Blade; w.damage = 1f; w.shotInterval = 0.6f; w.automatic = false;
+            w.magazineSize = 0; w.maxAmmo = 0; w.meleeRange = 1.8f; w.meleeRadius = 0.4f;
+            w.comboLength = 3; w.finisherMultiplier = 2f; w.comboResetSeconds = 0.8f;
+        });
+        if (Mathf.Approximately(blade.shotInterval, 0.3f) || Mathf.Approximately(blade.shotInterval, 0.45f))
+        { blade.shotInterval = 0.6f; EditorUtility.SetDirty(blade); }   // 13 / 16 Dec: slower, heavier swing
+        ItemData knife = CreateItem(MakeKnifePlaceholder(), "Knife", heavy: false, displayName: "Knife", value: 0);
+        ApplyHoldPreset(knife, hand: new Vector3(0.2f, -0.13f, 0.4f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
+        if (knife.weapon == null) { knife.weapon = blade; knife.thumbWrap = 1.8f; knife.handleRadius = 0.016f; EditorUtility.SetDirty(knife); }
+        MakeIcon(knife);
+        AddWeaponsToPlayer();
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Knife ready (Assets/Resources/Items/Knife, Assets/Data/Weapons/Knife_Weapon). " +
+                  "Open the Game scene and run Lanternwake → Economy → Restock Harbour Store to put it in the shop.");
+    }
+
+    // A sailor's knife from Unity shapes: a wooden handle along Y at the pivot (the fist holds it there), a small iron
+    // guard and a flat iron blade above it. About 0.3 m long.
+    private static GameObject MakeKnifePlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        Material steel = PlaceholderMaterial("Knife_Steel_Mat", new Color32(0xB8, 0xC0, 0xC6, 0xFF));
+        var knife = new GameObject("Knife_Placeholder");
+        AddShape(knife, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.03f, 0.055f, 0.03f), wood);             // handle
+        AddShape(knife, PrimitiveType.Cube, new Vector3(0f, 0.06f, 0f), new Vector3(0.06f, 0.012f, 0.025f), iron);   // guard
+        AddShape(knife, PrimitiveType.Cube, new Vector3(0f, 0.145f, 0f), new Vector3(0.004f, 0.16f, 0.03f), steel);  // blade
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(knife, $"{PlaceholderFolder}/Knife_Placeholder.prefab");
+        Object.DestroyImmediate(knife);
+        return asset;
+    }
+
+    // What flies: a small brass bullet pointing along +Z, its tip at the pivot (barely seen at 150 m/s, but it's there).
+    private static GameObject MakeBulletPlaceholder()
+    {
+        EnsureFolders();
+        Material brass = PlaceholderMaterial("Harpoon_Brass_Mat", new Color32(0xC0, 0x8A, 0x2E, 0xFF));
+        var bullet = new GameObject("Bullet_Placeholder");
+        AddShape(bullet, PrimitiveType.Capsule, new Vector3(0f, 0f, -0.02f), new Vector3(0.012f, 0.02f, 0.012f), brass, new Vector3(90f, 0f, 0f));
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(bullet, $"{PlaceholderFolder}/Bullet_Placeholder.prefab");
+        Object.DestroyImmediate(bullet);
+        return asset;
+    }
+
     // The boat's ammo box, where the middle of the Scene view looks (point it at the deck), part of the boat.
     [MenuItem("Lanternwake/Combat/Add Supply Chest At Scene View")]
     private static void AddSupplyChest()

@@ -116,6 +116,7 @@ public class KeeperHold : MonoBehaviour
         Quaternion look = body.rotation * Quaternion.Euler(keeper.LookPitch * followLook, 0f, 0f);
         if (weapons == null) weapons = GetComponent<PlayerWeapons>();
         Vector3 lift = weapons != null ? weapons.LanternLift(lastItem) : Vector3.zero;   // crewmates see it held up as it flares
+        if (weapons != null) lift += weapons.HandOffset(lastItem);                        // and a blade's swing reach out
         Vector3 gripPos = head.position + look * (carryPosition + lift);
         Quaternion gripRot = look * Quaternion.Euler(carryRotation) * Quaternion.Euler(lastItem.handRotation);
         if (lastItem.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);

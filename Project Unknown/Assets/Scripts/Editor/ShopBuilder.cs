@@ -233,14 +233,15 @@ public static class ShopBuilder
 
     // ==================================================================== restock (1 Dec)
     // Lanternwake → Economy → Restock Harbour Store: every tool the game has goes on the side shelves (middle shelf,
-    // 1.09 m), the chart stays on the counter. Prices from the balance pass (Jovan, 8 Dec). Run it
+    // 1.09 m), the chart stays on the counter. Prices from the balance pass (Jovan, 8 Dec); the Revolver (11 Dec) only
+// shows once the Shallows are relit (story stage 2). Run it
     // again any time: offers it finds by name get the new item, price and spot; missing ones are made. Tools sell for 0,
     // so buying and selling back can't make Sea Glass.
     private struct Stock
     {
-        public string name, item, location; public int price; public Vector3 pos; public float yaw;
-        public Stock(string name, string item, string location, int price, Vector3 pos, float yaw)
-        { this.name = name; this.item = item; this.location = location; this.price = price; this.pos = pos; this.yaw = yaw; }
+        public string name, item, location; public int price; public Vector3 pos; public float yaw; public int fromStage;
+        public Stock(string name, string item, string location, int price, Vector3 pos, float yaw, int fromStage = 0)
+        { this.name = name; this.item = item; this.location = location; this.price = price; this.pos = pos; this.yaw = yaw; this.fromStage = fromStage; }
     }
 
     [MenuItem("Lanternwake/Economy/Restock Harbour Store")]
@@ -255,8 +256,10 @@ public static class ShopBuilder
             new Stock("Offer RepairHammer",  "RepairHammer", null, 25, new Vector3(-shelfX, shelfY, -0.55f), 90f),
             new Stock("Offer RepairPatch",   "RepairPatch",  null, 8,  new Vector3(-shelfX, shelfY, 0.3f), 90f),
             new Stock("Offer Bell",          "Bell",         null, 15, new Vector3(-shelfX, shelfY, 1.15f), 90f),
-            new Stock("Offer Lantern",       "Lantern",      null, 40, new Vector3(shelfX, shelfY, -0.45f), -90f),
-            new Stock("Offer HarpoonGun",    "HarpoonGun",   null, 120, new Vector3(shelfX, shelfY, 0.75f), -90f),
+            new Stock("Offer Lantern",       "Lantern",      null, 40, new Vector3(shelfX, shelfY, -0.55f), -90f),
+            new Stock("Offer HarpoonGun",    "HarpoonGun",   null, 120, new Vector3(shelfX, shelfY, 0.3f), -90f),
+            new Stock("Offer Revolver",      "Revolver",     null, 350, new Vector3(shelfX, shelfY, 1.15f), -90f, fromStage: 2),
+            new Stock("Offer Knife",         "Knife",        null, 60, new Vector3(0.45f, 1.03f, -0.8f), 0f),   // on the counter
             new Stock("Offer Chart CoralSteps", null, "Coral Steps", 60, new Vector3(1f, 1.03f, -0.85f), 0f),
         };
         int made = 0, updated = 0;
@@ -269,6 +272,10 @@ public static class ShopBuilder
             if (t == null)
             {
                 Offer(root, s.name, s.pos, Quaternion.Euler(0f, s.yaw, 0f), item, s.location, s.price, "");
+                t = root.Find(s.name);
+                var fresh = new SerializedObject(t.GetComponent<ShopOffer>());
+                fresh.FindProperty("showFromStage").intValue = s.fromStage;
+                fresh.ApplyModifiedPropertiesWithoutUndo();
                 made++;
                 continue;
             }
@@ -281,6 +288,7 @@ public static class ShopBuilder
             so.FindProperty("item").objectReferenceValue = item;
             so.FindProperty("location").stringValue = s.location ?? "";
             so.FindProperty("price").intValue = s.price;
+            so.FindProperty("showFromStage").intValue = s.fromStage;
             so.ApplyModifiedProperties();
             offer.RefreshDisplay();
             updated++;

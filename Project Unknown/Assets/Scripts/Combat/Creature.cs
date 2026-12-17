@@ -92,14 +92,15 @@ public class Creature : NetworkBehaviour, IDamageable
     public bool IsStunned => stunned.Value;
     public bool IsHooked => hooks > 0;
 
-    /// <summary>The parts' grade for a kill like this (ItemData.Stars): 3 stars stunned + harpoon, 2 harpoon,
-    /// 1 hammer, 0 rammed.</summary>
+    /// <summary>The parts' grade for a kill like this (ItemData.Stars): 3 stars stunned + harpoon, 2 harpoon or blade
+    /// (a clean cut, up close and risky), 1 hammer or gun (a bullet spoils the shell; the harpoon stays the way to make
+    /// money), 0 rammed.</summary>
     public static int Grade(KillType kind, bool wasStunned) =>
-        1 + (kind == KillType.Harpoon ? (wasStunned ? 3 : 2) : kind == KillType.Ram ? 0 : 1);
+        1 + (kind == KillType.Harpoon ? (wasStunned ? 3 : 2) : kind == KillType.Blade ? 2 : kind == KillType.Ram ? 0 : 1);
 
     /// <summary>What a kill like this makes the parts worth.</summary>
     public static float Multiplier(KillType kind, bool wasStunned) =>
-        kind == KillType.Harpoon ? (wasStunned ? 2f : 1.5f) : kind == KillType.Ram ? 0.5f : 1f;
+        kind == KillType.Harpoon ? (wasStunned ? 2f : 1.5f) : kind == KillType.Blade ? 1.5f : kind == KillType.Ram ? 0.5f : 1f;
 
     private void Awake()
     {

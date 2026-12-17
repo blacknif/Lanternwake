@@ -756,7 +756,8 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
         Set(State.Beaten);
         // His shell only opens when stunned, so a harpoon finish is always the clean one.
         // A crash into a pillar counts as clean as a flare + harpoon, whatever lands the last hit.
-        int grade = finalBlow == KillType.Harpoon || openedByCrash ? 4 : finalBlow == KillType.Melee ? 2 : 1;
+        int grade = finalBlow == KillType.Harpoon || openedByCrash ? 4 : finalBlow == KillType.Blade ? 3
+                  : finalBlow == KillType.Melee || finalBlow == KillType.Gun ? 2 : 1;
         Debug.Log($"[Snapjaw] Old Snapjaw is beaten! ({finalBlow}{(openedByCrash ? ", after a pillar crash" : "")}, trophy {ItemData.Stars(grade)} stars)", this);
         Drop(trophy, grade, -1.5f);
         Drop(emberHeart, 0, 1.5f);

@@ -149,6 +149,7 @@ public class FirstPersonHands : MonoBehaviour
         }
         if (weapons == null) weapons = GetComponent<PlayerWeapons>();
         Vector3 lift = weapons != null ? weapons.LanternLift(item) : Vector3.zero;   // the lantern held up to flare
+        if (weapons != null) lift += weapons.HandOffset(item);                        // a blade's swing: the hand reaches out along the arc
         Vector3 gripPos = sway.TransformPoint(item.handPosition + lift);
         Quaternion gripRot = sway.rotation * Quaternion.Euler(item.handRotation);
         if (item.use == ItemUse.Ring) gripRot *= Quaternion.Euler(PlayerInventory.BellSwing(inventory.UseAge), 0f, 0f);   // flick
