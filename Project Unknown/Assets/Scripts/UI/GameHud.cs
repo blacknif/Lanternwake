@@ -1,5 +1,5 @@
 // Lanternwake - GameHud (UI Toolkit, Panel Renderer). Lives in the Game scene. The "sticker" HUD (24 Nov): the crew's
-// Sea Glass (top-left, "+60"/"-20" pops when it changes), the crosshair with the breath ring, the "E  Steer" prompt
+// Sea Glass (top-left, "+60"/"-20" pops when it changes), the crosshair with the breath ring (and a gun's spread ticks), the "E  Steer" prompt
 // (with a gem price and a hold-E bar), the 3-slot hotbar (dims when idle), the health bar (only when hurt; How to Fish
 // feel, 7 Dec: four notches, a white trail when hurt, dips and tilts on a spring, slides in and out; healing is teal:
 // a glow where it fills to, a shine sweep, rising "+", the heart glows; beats when low), the downed countdown, rare short notes, the fade, and the Esc pause menu (join code + Copy,
@@ -93,6 +93,15 @@ public class GameHud : MonoBehaviour
     // Breath ring, rising bubbles
     private const float RingSize = 48f, RingRadius = 19f, BubbleSize = 24f;   // as in Lanternwake.uss
     private VisualElement breathRing, breathBubble;
+    private VisualElement crosshair, gunSight, roundsRow, hitMarker;
+    private float hitShownAt = -10f;
+    private bool hitKill, hitShowing;
+    private readonly VisualElement[] ticks = new VisualElement[4];
+    private readonly List<VisualElement> roundPips = new List<VisualElement>();
+    private int roundsLoaded = -1, roundsCap;
+    private bool roundsShells, roundsLoading;
+    private Sight sight = Sight.Dot;
+    private float sightSpread, sightFov = 60f, sightGapShown = -1f;
     private float breath = 1f, nextBubble;
     private bool breathShown;
     private readonly List<(VisualElement el, float born, float x)> rising = new List<(VisualElement, float, float)>();
@@ -278,6 +287,130 @@ public class GameHud : MonoBehaviour
         instance.ShowBreath();
     }
 
+    // ============ Guns (21 Dec): the rounds loaded beside the hotbar, and the crosshair's spread ticks ============
+    public enum Sight { Dot, Gun, None }
+
+    /// <summary>The held gun's magazine as a column of rounds, bottom right (filled = loaded, hollow = spent; each one
+    /// slides in as it's loaded). capacity 0 hides them. shells = a shotgun's fat shells instead of bullets. loading =
+    /// it's being reloaded (the empty places are outlined, waiting).</summary>
+    public static void SetRounds(int loaded, int capacity, bool shells, bool loading = false)
+    {
+        if (instance == null) return;
+        if (loading != instance.roundsLoading)
+        {
+            instance.roundsLoading = loading;
+            instance.roundsRow?.EnableInClassList("reloading", loading);
+        }
+        if (loaded == instance.roundsLoaded && capacity == instance.roundsCap && shells == instance.roundsShells) return;
+        instance.ShowRounds(loaded, capacity, shells);
+    }
+
+    /// <summary>Clicked an empty gun: its empty shells blink once.</summary>
+    public static void RoundsEmpty()
+    {
+        if (instance == null || instance.roundsRow == null) return;
+        VisualElement row = instance.roundsRow;
+        row.AddToClassList("empty");
+        row.schedule.Execute(() => row.RemoveFromClassList("empty")).ExecuteLater(220);
+    }
+
+    /// <summary>The crosshair: the dot (tools, blades), the dot with four ticks as far out as a gun's shots can stray
+    /// (spreadDegrees from where you aim, in a view fovDegrees tall), or nothing (aiming down the sights).</summary>
+    public static void SetSight(Sight mode, float spreadDegrees = 0f, float fovDegrees = 60f)
+    {
+        if (instance == null) return;
+        instance.sight = mode;
+        instance.sightSpread = spreadDegrees;
+        instance.sightFov = fovDegrees;
+        instance.ShowSight();
+    }
+
+    private void ShowRounds(int loaded, int capacity, bool shells)
+    {
+        bool rebuild = capacity != roundsCap || shells != roundsShells || roundPips.Count != capacity;
+        int before = rebuild ? -1 : roundsLoaded;
+        roundsLoaded = loaded;
+        roundsCap = capacity;
+        roundsShells = shells;
+        if (roundsRow == null) return;
+        roundsRow.style.display = capacity > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        if (rebuild)
+        {
+            roundsRow.Clear();
+            roundPips.Clear();
+            for (int i = 0; i < capacity; i++)
+            {
+                var pip = new VisualElement { pickingMode = PickingMode.Ignore };
+                pip.AddToClassList("hud-round");
+                pip.EnableInClassList("shell", shells);
+                if (shells)
+                {
+                    var head = new VisualElement { pickingMode = PickingMode.Ignore };   // the brass head of a shotgun shell
+                    head.AddToClassList("hud-round-head");
+                    pip.Add(head);
+                }
+                roundsRow.Add(pip);
+                roundPips.Add(pip);
+            }
+        }
+        for (int i = 0; i < roundPips.Count; i++)
+        {
+            VisualElement pip = roundPips[i];
+            bool full = i < loaded;   // the column fills from the bottom and is fired from the top
+            pip.EnableInClassList("spent", !full);
+            if (full && before >= 0 && i >= before)   // just loaded: it slides in from the right
+            {
+                pip.AddToClassList("in");
+                pip.schedule.Execute(() => pip.RemoveFromClassList("in")).ExecuteLater(40);
+            }
+        }
+    }
+
+    private void ShowSight()
+    {
+        if (crosshair != null) crosshair.style.display = sight == Sight.None ? DisplayStyle.None : DisplayStyle.Flex;
+        if (gunSight == null) return;
+        gunSight.style.display = sight == Sight.Gun ? DisplayStyle.Flex : DisplayStyle.None;
+        if (sight != Sight.Gun) return;
+        // How far out the ticks sit: the spread's angle on screen, never closer than just outside the dot.
+        float height = gunSight.parent != null && gunSight.parent.layout.height > 1f ? gunSight.parent.layout.height : 1080f;
+        float half = Mathf.Tan(Mathf.Clamp(sightFov, 10f, 170f) * 0.5f * Mathf.Deg2Rad);
+        float gap = Mathf.Max(MinTickGap, Mathf.Tan(sightSpread * Mathf.Deg2Rad) / half * height * 0.5f);
+        if (Mathf.Abs(gap - sightGapShown) < 0.5f) return;
+        sightGapShown = gap;
+        if (ticks[0] != null) ticks[0].style.top = -gap - TickLength;   // up
+        if (ticks[1] != null) ticks[1].style.top = gap;                 // down
+        if (ticks[2] != null) ticks[2].style.left = -gap - TickLength;  // left
+        if (ticks[3] != null) ticks[3].style.left = gap;                // right
+    }
+
+    private const float MinTickGap = 8f, TickLength = 11f;
+
+    /// <summary>Your hit landed: a small amber × flashes on the crosshair (kill = a big one, a little longer).</summary>
+    public static void ShowHitMarker(bool kill)
+    {
+        if (instance == null) return;
+        if (!kill && instance.hitKill && Time.time - instance.hitShownAt < HitKillSeconds * 0.5f) return;   // don't cut a kill's short
+        instance.hitShownAt = Time.time;
+        instance.hitKill = kill;
+        instance.hitShowing = true;
+        if (instance.hitMarker != null) instance.hitMarker.style.display = DisplayStyle.Flex;
+    }
+
+    private const float HitSeconds = 0.22f, HitKillSeconds = 0.4f;
+
+    // The marker pops out a little bigger, then shrinks back and fades.
+    private void UpdateHitMarker(float now)
+    {
+        if (hitMarker == null || !hitShowing) return;
+        float length = hitKill ? HitKillSeconds : HitSeconds;
+        float t = (now - hitShownAt) / length;
+        if (t >= 1f) { hitShowing = false; hitMarker.style.display = DisplayStyle.None; return; }
+        float size = (hitKill ? 1.6f : 1f) * (1f + 0.35f * (1f - t) * (1f - t));
+        hitMarker.style.scale = new Scale(new Vector3(size, size, 1f));
+        hitMarker.style.opacity = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f;
+    }
+
     /// <summary>Health (0..1): the bar bottom-left, shown only when it isn't full. Below 0 = hidden (not in a game).</summary>
     public static void SetHeart(float value)
     {
@@ -389,6 +522,7 @@ public class GameHud : MonoBehaviour
 
         UpdateHealth(now, dt);
         UpdateBubbles(now);
+        UpdateHitMarker(now);
 
         if (fadeShown != fadeTarget)
         {
@@ -746,6 +880,49 @@ public class GameHud : MonoBehaviour
         note.AddToClassList("hud-note");
         noteRow.Add(note);
         root.Add(noteRow);
+
+        // Guns: four spread ticks round the crosshair, and the rounds row beside the hotbar (made here, and put just
+        // after the crosshair and the hotbar so the pause menu still draws over them).
+        crosshair = root.Q<VisualElement>("crosshair");
+        gunSight = new VisualElement { name = "gun-sight", pickingMode = PickingMode.Ignore };
+        gunSight.AddToClassList("hud-gun-sight");
+        for (int i = 0; i < 4; i++)
+        {
+            ticks[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+            ticks[i].AddToClassList("hud-tick");
+            ticks[i].AddToClassList(i < 2 ? "v" : "h");
+            gunSight.Add(ticks[i]);
+        }
+        if (crosshair != null) crosshair.parent.Insert(crosshair.parent.IndexOf(crosshair) + 1, gunSight);
+        else root.Add(gunSight);
+        // The hit marker: the same four ticks, turned 45° into an ×, in amber.
+        hitMarker = new VisualElement { name = "hit-marker", pickingMode = PickingMode.Ignore };
+        hitMarker.AddToClassList("hud-hit");
+        for (int i = 0; i < 4; i++)
+        {
+            var tick = new VisualElement { pickingMode = PickingMode.Ignore };
+            tick.AddToClassList("hud-hit-tick");
+            tick.AddToClassList(i < 2 ? "v" : "h");
+            const float gap = 6f, length = 10f;
+            if (i == 0) tick.style.top = -gap - length;
+            else if (i == 1) tick.style.top = gap;
+            else if (i == 2) tick.style.left = -gap - length;
+            else tick.style.left = gap;
+            hitMarker.Add(tick);
+        }
+        gunSight.parent.Insert(gunSight.parent.IndexOf(gunSight) + 1, hitMarker);
+        roundsRow = new VisualElement { name = "rounds", pickingMode = PickingMode.Ignore };
+        roundsRow.AddToClassList("hud-rounds");
+        roundsRow.EnableInClassList("reloading", roundsLoading);
+        VisualElement bar = root.Q<VisualElement>("hotbar");
+        if (bar != null) bar.parent.Insert(bar.parent.IndexOf(bar) + 1, roundsRow);
+        else root.Add(roundsRow);
+        roundPips.Clear();
+        sightGapShown = -1f;
+        int cap = roundsCap;
+        roundsCap = -1;   // build the row again for this UI
+        ShowRounds(roundsLoaded, cap, roundsShells);
+        ShowSight();
         if (noteUntil > Time.time) { note.text = noteText; note.AddToClassList("show"); }
         orders = new VisualElement { name = "orders", pickingMode = PickingMode.Ignore };
         orders.AddToClassList("hud-orders");

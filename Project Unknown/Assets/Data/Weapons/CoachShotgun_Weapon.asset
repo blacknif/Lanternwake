@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cc3cd5807af1304fa3e2c6cca6465d5, type: 3}
+  m_Name: CoachShotgun_Weapon
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  killType: 4
+  damage: 1.5
+  shotInterval: 0.3
+  automatic: 0
+  magazineSize: 2
+  reloadSeconds: 1.2
+  maxAmmo: 24
+  reloadPerShell: 1
+  openSeconds: 0.35
+  shellSeconds: 0.55
+  closeSeconds: 0.25
+  projectileSpeed: 120
+  projectileGravity: 1
+  range: 20
+  underwaterRange: 1
+  pellets: 8
+  spreadDegrees: 6
+  projectileModel: {fileID: 1405758944911367507, guid: 8b8eb58cf7b08d54281ab47a7aa3f36d, type: 3}
+  stickSeconds: 0.05
+  tethered: 0
+  ropeLength: 25
+  reelSpeed: 5
+  returnSpeed: 35
+  meleeRange: 1.8
+  meleeRadius: 0.35
+  comboLength: 0
+  finisherMultiplier: 2
+  comboResetSeconds: 0.8
+  secondHandAlong: 0
+  secondHandPoint: {x: 0, y: 0.032, z: 0.14}
+  secondHandTurn: {x: -0, y: 90, z: 90}
+  chargeSeconds: 0
+  tapShare: 0.5
+  chopSeconds: 0.5
+  shoveDistance: 1.5
+  canParry: 0
+  parryWindow: 0.3
+  parryStunSeconds: 2
+  blockShare: 0.5
+  riposteSeconds: 1
+  riposteMultiplier: 2
+  guardHandMove: {x: 0.14, y: 0.08, z: 0.12}
+  guardBladeAngle: {x: 15, y: 0, z: 40}
+  guardElbow: {x: 1, y: -0.6, z: -0.3}
+  drawFlourish: 0
+  recoilDegrees: 7.5
+  fireSound: {fileID: 0}
+  hitSound: {fileID: 0}

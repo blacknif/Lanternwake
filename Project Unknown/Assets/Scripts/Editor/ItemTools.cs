@@ -263,6 +263,17 @@ public static class ItemTools
         if (gun.weapon == null) { gun.weapon = revolver; gun.thumbWrap = 2f; gun.handleRadius = 0.018f; EditorUtility.SetDirty(gun); }
         if (revolver.recoilDegrees <= 0f) { revolver.recoilDegrees = 2.5f; EditorUtility.SetDirty(revolver); }   // step 1b (made before it existed)
         if (Mathf.Approximately(revolver.damage, 2f)) { revolver.damage = 4f; EditorUtility.SetDirty(revolver); }  // 12 Dec: 2 -> 4
+        if (!revolver.reloadPerShell)
+        {
+            // 21 Dec: a top-break, loaded a round at a time by the left hand (RevolverLooks). It was a plain timed reload.
+            revolver.reloadPerShell = true;
+            revolver.shellLoad = ShellLoad.TopBreak;
+            revolver.openSeconds = 0.45f; revolver.shellSeconds = 0.32f; revolver.closeSeconds = 0.4f;
+            revolver.secondHandTurn = RevolverHandTurn;
+            EditorUtility.SetDirty(revolver);
+        }
+        // 21 Dec: palm straight down made the arm reach over the top and across your view: angled onto the gun from below-left.
+        if (revolver.secondHandTurn == new Vector3(0f, 0f, -90f)) { revolver.secondHandTurn = RevolverHandTurn; EditorUtility.SetDirty(revolver); }
 
         MakeIcon(gun);
         AddWeaponsToPlayer();
@@ -271,19 +282,51 @@ public static class ItemTools
                   "Open the Game scene and run Lanternwake → Economy → Restock Harbour Store to put it in the shop.");
     }
 
-    // A revolver from Unity shapes: a wooden grip along Y at the pivot (the fist holds it there), the iron frame and
-    // cylinder above it and the barrel along +Z. About 0.28 m long.
+    private static readonly Vector3 RevolverHandTurn = new Vector3(0f, 0f, -35f);   // the left palm toward the gun, tipped down a little
+
+    // A top-break revolver from Unity shapes, built to RevolverLooks' measurements: a wooden grip along Y at the pivot
+    // (the fist holds it there), the iron frame with the recoil shield and hammer, and the "Barrel" that tips open on
+    // its hinge under the front of the frame: the barrel along +Z, the top strap, and the "CylinderPivot" (dark grooves
+    // so you can see it click round, and a brass case head in each chamber, "Round_0".."Round_5"). About 0.28 m long.
     private static GameObject MakeRevolverPlaceholder()
     {
         EnsureFolders();
         Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
         Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        Material dark = PlaceholderMaterial("Revolver_Groove_Mat", new Color32(0x24, 0x27, 0x2B, 0xFF));
+        Material brass = PlaceholderMaterial("Harpoon_Brass_Mat", new Color32(0xC0, 0x8A, 0x2E, 0xFF));
         var gun = new GameObject("Revolver_Placeholder");
-        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0f, -0.01f), new Vector3(0.03f, 0.1f, 0.042f), wood, new Vector3(15f, 0f, 0f));       // grip
-        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.065f, 0.02f), new Vector3(0.026f, 0.04f, 0.08f), iron);                            // frame
-        AddShape(gun, PrimitiveType.Cylinder, new Vector3(0f, 0.065f, 0.03f), new Vector3(0.046f, 0.022f, 0.046f), iron, new Vector3(90f, 0f, 0f));   // cylinder
-        AddShape(gun, PrimitiveType.Cylinder, new Vector3(0f, 0.075f, 0.13f), new Vector3(0.018f, 0.07f, 0.018f), iron, new Vector3(90f, 0f, 0f));    // barrel
-        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.09f, -0.025f), new Vector3(0.01f, 0.02f, 0.015f), iron);                           // hammer
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0f, -0.01f), new Vector3(0.03f, 0.1f, 0.042f), wood, new Vector3(15f, 0f, 0f));   // grip
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.044f, 0.02f), new Vector3(0.024f, 0.022f, 0.07f), iron);                        // frame, under the cylinder
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.068f, 0.003f), new Vector3(0.03f, 0.05f, 0.008f), iron);                        // recoil shield, behind it
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.09f, -0.015f), new Vector3(0.01f, 0.02f, 0.015f), iron);                        // hammer
+
+        // What tips open: everything under "Barrel" is placed relative to the hinge.
+        Vector3 h = RevolverLooks.Hinge;
+        var top = new GameObject(RevolverLooks.BreakName);
+        top.transform.SetParent(gun.transform, false);
+        top.transform.localPosition = h;
+        AddShape(top, PrimitiveType.Cylinder, new Vector3(0f, 0.075f, 0.13f) - h, new Vector3(0.018f, 0.07f, 0.018f), iron, new Vector3(90f, 0f, 0f));   // barrel
+        AddShape(top, PrimitiveType.Cube, new Vector3(0f, 0.091f, 0.03f) - h, new Vector3(0.014f, 0.007f, 0.06f), iron);                                 // top strap
+        AddShape(top, PrimitiveType.Cube, new Vector3(0f, 0.06f, 0.07f) - h, new Vector3(0.016f, 0.02f, 0.03f), iron);                                   // lug at the hinge
+
+        var cylinder = new GameObject(RevolverLooks.CylinderName);
+        cylinder.transform.SetParent(top.transform, false);
+        cylinder.transform.localPosition = RevolverLooks.CylinderAt - h;
+        AddShape(cylinder, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.046f, RevolverLooks.CylinderLength * 0.5f, 0.046f), iron, new Vector3(90f, 0f, 0f));
+        for (int i = 0; i < RevolverLooks.Chambers; i++)
+        {
+            // A groove between each pair of chambers, and the case head of what's in each chamber at the back.
+            float g = (i + 0.5f) * 360f / RevolverLooks.Chambers;
+            Vector3 at = new Vector3(Mathf.Cos(g * Mathf.Deg2Rad), Mathf.Sin(g * Mathf.Deg2Rad), 0f) * 0.022f;
+            AddShape(cylinder, PrimitiveType.Cube, at, new Vector3(0.006f, 0.006f, RevolverLooks.CylinderLength * 0.75f), dark, new Vector3(0f, 0f, g));
+            float a = i * 360f / RevolverLooks.Chambers * Mathf.Deg2Rad;
+            var round = new GameObject(RevolverLooks.RoundPrefix + i);
+            round.transform.SetParent(cylinder.transform, false);
+            round.transform.localPosition = new Vector3(Mathf.Cos(a) * RevolverLooks.ChamberRadius, Mathf.Sin(a) * RevolverLooks.ChamberRadius, -RevolverLooks.CylinderLength * 0.5f - 0.001f);
+            AddShape(round, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.009f, 0.0015f, 0.009f), brass, new Vector3(90f, 0f, 0f));
+        }
+
         GameObject asset = PrefabUtility.SaveAsPrefabAsset(gun, $"{PlaceholderFolder}/Revolver_Placeholder.prefab");
         Object.DestroyImmediate(gun);
         return asset;
@@ -332,6 +375,264 @@ public static class ItemTools
         return asset;
     }
 
+    // The Cutlass (12 Dec weapon list, Mistwood): the Knife's combo with a heavier blade, swipe (3), swipe (3), stab (6),
+    // 0.8 s a swing (slower than the Knife's 0.6 s, as the Knife was slowed 16 Dec), 2.3 m reach. KillType Blade grades
+    // parts 2 stars. Sold for 250 once the Shallows are relit (Restock Harbour Store). Safe to run again: tuned numbers
+    // are kept.
+    [MenuItem("Lanternwake/Combat/Create Cutlass")]
+    internal static void CreateCutlass()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(WeaponFolder)) { Directory.CreateDirectory(WeaponFolder); AssetDatabase.Refresh(); }
+        WeaponData blade = WeaponAsset("Cutlass_Weapon", w =>
+        {
+            w.killType = KillType.Blade; w.damage = 3f; w.shotInterval = 0.8f; w.automatic = false;
+            w.magazineSize = 0; w.maxAmmo = 0; w.meleeRange = 2.3f; w.meleeRadius = 0.5f;
+            w.comboLength = 3; w.finisherMultiplier = 2f; w.comboResetSeconds = 0.9f;
+        });
+        if (!blade.canParry) { blade.canParry = true; blade.drawFlourish = true; EditorUtility.SetDirty(blade); }   // 18 Dec: parry + draw twirl
+        ItemData cutlass = CreateItem(MakeCutlassPlaceholder(), "Cutlass", heavy: false, displayName: "Cutlass", value: 0);
+        ApplyHoldPreset(cutlass, hand: new Vector3(0.2f, -0.15f, 0.4f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
+        if (cutlass.weapon == null) { cutlass.weapon = blade; cutlass.thumbWrap = 1.8f; cutlass.handleRadius = 0.017f; EditorUtility.SetDirty(cutlass); }
+        MakeIcon(cutlass);
+        AddWeaponsToPlayer();
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Cutlass ready (Assets/Resources/Items/Cutlass, Assets/Data/Weapons/Cutlass_Weapon). " +
+                  "Open the Game scene and run Lanternwake → Economy → Restock Harbour Store to put it in the shop.");
+    }
+
+    // A sailor's cutlass from Unity shapes: a wooden grip along Y at the pivot, a brass hand guard, and a broad blade
+    // above it in three pieces that curve back toward the tip. About 0.85 m long.
+    private static GameObject MakeCutlassPlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material brass = PlaceholderMaterial("Harpoon_Brass_Mat", new Color32(0xC0, 0x8A, 0x2E, 0xFF));
+        Material steel = PlaceholderMaterial("Knife_Steel_Mat", new Color32(0xB8, 0xC0, 0xC6, 0xFF));
+        var sword = new GameObject("Cutlass_Placeholder");
+        AddShape(sword, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.032f, 0.065f, 0.032f), wood);                     // grip
+        AddShape(sword, PrimitiveType.Sphere, new Vector3(0f, -0.07f, 0f), new Vector3(0.04f, 0.03f, 0.04f), brass);           // pommel
+        AddShape(sword, PrimitiveType.Cube, new Vector3(0f, 0.07f, 0f), new Vector3(0.05f, 0.015f, 0.11f), brass);             // guard
+        AddShape(sword, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0.06f), new Vector3(0.012f, 0.14f, 0.012f), brass);         // knuckle bow
+        AddShape(sword, PrimitiveType.Cube, new Vector3(0f, 0.27f, 0f), new Vector3(0.005f, 0.38f, 0.042f), steel);            // blade
+        AddShape(sword, PrimitiveType.Cube, new Vector3(0f, 0.57f, -0.015f), new Vector3(0.005f, 0.24f, 0.038f), steel, new Vector3(-7f, 0f, 0f));
+        AddShape(sword, PrimitiveType.Cube, new Vector3(0f, 0.73f, -0.04f), new Vector3(0.005f, 0.11f, 0.026f), steel, new Vector3(-18f, 0f, 0f));   // tip
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(sword, $"{PlaceholderFolder}/Cutlass_Placeholder.prefab");
+        Object.DestroyImmediate(sword);
+        return asset;
+    }
+
+    // The Boarding Axe (12 Dec weapon list, Deepwater; charged chop agreed 18 Dec): hold left mouse to raise it, let go
+    // to chop. A full charge (0.6 s) does 12 and shoves the creature back; a quick tap does half. 2 m reach. KillType
+    // Blade grades parts 2 stars. Sold for 700 once Mistwood is relit (story stage 3). Safe to run again.
+    [MenuItem("Lanternwake/Combat/Create Boarding Axe")]
+    internal static void CreateBoardingAxe()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(WeaponFolder)) { Directory.CreateDirectory(WeaponFolder); AssetDatabase.Refresh(); }
+        WeaponData axe = WeaponAsset("BoardingAxe_Weapon", w =>
+        {
+            w.killType = KillType.Blade; w.damage = 12f; w.shotInterval = 0.5f; w.automatic = false;
+            w.magazineSize = 0; w.maxAmmo = 0; w.meleeRange = 2f; w.meleeRadius = 0.4f; w.comboLength = 0;
+            w.chargeSeconds = 0.6f; w.tapShare = 0.5f; w.chopSeconds = 0.5f; w.shoveDistance = 1.5f;
+        });
+        // 21 Dec (Jovan's reference): held in both hands, the left at the end of the haft below the right.
+        if (axe.secondHandAlong == 0f || Mathf.Approximately(axe.secondHandAlong, 0.22f)) { axe.secondHandAlong = -0.22f; EditorUtility.SetDirty(axe); }
+        ItemData item = CreateItem(MakeBoardingAxePlaceholder(), "BoardingAxe", heavy: false, displayName: "Boarding Axe", value: 0);
+        // Held across the view like Jovan's reference: right fist half way up the haft, low right of centre; the haft
+        // leaning over to the right with the head up at the edge of the view; the left hand at the foot, near the bottom.
+        Vector3 axeHand = new Vector3(0.14f, -0.06f, 0.42f), axeHold = new Vector3(0f, -0.25f, 0f), axeTurn = new Vector3(15f, 0f, -48f);
+        ApplyHoldPreset(item, hand: axeHand, hold: axeHold, viewScale: 1f, grip: 0.9f, handRotation: axeTurn);
+        if (item.handPosition == new Vector3(0.2f, -0.15f, 0.4f) && item.holdPosition == Vector3.zero && item.handRotation == Vector3.zero)
+        { item.handPosition = axeHand; item.holdPosition = axeHold; item.handRotation = axeTurn; EditorUtility.SetDirty(item); }   // made before 21 Dec
+        if (item.weapon == null) { item.weapon = axe; item.thumbWrap = 1.8f; item.handleRadius = 0.017f; EditorUtility.SetDirty(item); }
+        MakeIcon(item);
+        AddWeaponsToPlayer();
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Boarding Axe ready (Assets/Resources/Items/BoardingAxe, Assets/Data/Weapons/BoardingAxe_Weapon). " +
+                  "Open the Game scene and run Lanternwake → Economy → Restock Harbour Store to put it in the shop.");
+    }
+
+    // A boarding axe from Unity shapes: a wooden haft along Y (held near its foot, at the pivot), an iron head at the
+    // top with its edge forward (+Z) and a short spike behind. About 0.6 m long.
+    private static GameObject MakeBoardingAxePlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        Material steel = PlaceholderMaterial("Knife_Steel_Mat", new Color32(0xB8, 0xC0, 0xC6, 0xFF));
+        var axe = new GameObject("BoardingAxe_Placeholder");
+        AddShape(axe, PrimitiveType.Cylinder, new Vector3(0f, 0.22f, 0f), new Vector3(0.03f, 0.3f, 0.03f), wood);         // haft
+        AddShape(axe, PrimitiveType.Cube, new Vector3(0f, 0.47f, 0.07f), new Vector3(0.012f, 0.1f, 0.12f), iron);         // head
+        AddShape(axe, PrimitiveType.Cube, new Vector3(0f, 0.47f, 0.14f), new Vector3(0.008f, 0.14f, 0.025f), steel);      // edge
+        AddShape(axe, PrimitiveType.Cube, new Vector3(0f, 0.48f, -0.05f), new Vector3(0.014f, 0.025f, 0.07f), iron);      // spike
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(axe, $"{PlaceholderFolder}/BoardingAxe_Placeholder.prefab");
+        Object.DestroyImmediate(axe);
+        return asset;
+    }
+
+    // The Coach Shotgun (12 Dec weapon list, Mistwood; reload agreed 21 Dec): two barrels, 8 pellets of 1.5 in a 6°
+    // spread out to 20 m, a big kick. Reloads shell by shell like the real thing: breaks open (spent shells fly out),
+    // the left hand pushes each shell in, it snaps shut. Held in both hands (left on the fore-end). Gun kill: parts
+    // 1 star. 24 shells, refilled at the Supply Chest. Sold for 600 once the Shallows are relit. Safe to run again.
+    [MenuItem("Lanternwake/Combat/Create Coach Shotgun")]
+    internal static void CreateCoachShotgun()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(WeaponFolder)) { Directory.CreateDirectory(WeaponFolder); AssetDatabase.Refresh(); }
+        WeaponData gun = WeaponAsset("CoachShotgun_Weapon", w =>
+        {
+            w.killType = KillType.Gun; w.damage = 1.5f; w.shotInterval = 0.3f; w.automatic = false;
+            w.magazineSize = 2; w.maxAmmo = 24; w.reloadPerShell = true;
+            w.openSeconds = 0.35f; w.shellSeconds = 0.55f; w.closeSeconds = 0.25f;
+            w.pellets = 8; w.spreadDegrees = 6f;
+            w.projectileSpeed = 120f; w.projectileGravity = 1f; w.range = 20f; w.underwaterRange = 1f;
+            w.stickSeconds = 0.05f;
+            w.recoilDegrees = 7.5f;
+            w.projectileModel = MakePelletPlaceholder();
+            w.secondHandPoint = CoachGun.ForeEndInItem;
+            // The left hand under the fore-end: its grip (Y) along the barrels, palm up.
+            w.secondHandTurn = (Quaternion.AngleAxis(90f, Vector3.forward) * Quaternion.AngleAxis(90f, Vector3.right)).eulerAngles;
+        });
+        // 21 Dec: the left hand couldn't reach a fore-end that far out (it floated by the action): held closer in.
+        if (gun.secondHandPoint == new Vector3(0f, 0.034f, 0.22f)) { gun.secondHandPoint = CoachGun.ForeEndInItem; EditorUtility.SetDirty(gun); }
+        ItemData item = CreateItem(MakeCoachShotgunPlaceholder(), "CoachShotgun", heavy: false, displayName: "Coach Shotgun", value: 0);
+        // Shouldered: the right fist nearer the middle and closer to you, so the left hand reaches the fore-end.
+        Vector3 shotgunHand = new Vector3(0.12f, -0.14f, 0.27f);
+        ApplyHoldPreset(item, hand: shotgunHand, hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
+        if (item.handPosition == new Vector3(0.17f, -0.17f, 0.36f)) { item.handPosition = shotgunHand; EditorUtility.SetDirty(item); }   // made before 21 Dec
+        if (item.weapon == null) { item.weapon = gun; item.thumbWrap = 2f; item.handleRadius = 0.018f; EditorUtility.SetDirty(item); }
+        MakeIcon(item);
+        AddWeaponsToPlayer();
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Coach Shotgun ready (Assets/Resources/Items/CoachShotgun, Assets/Data/Weapons/CoachShotgun_Weapon). " +
+                  "Open the Game scene and run Lanternwake → Economy → Restock Harbour Store to put it in the shop.");
+    }
+
+    // The Lever Rifle (Deepwater, 12 Dec list): 10 damage, 8 rounds, about 150 m. Each shot the lever swings down and
+    // up and the spent case flies out; hold right mouse to aim down the sights (dead on, the view zooms in, slower
+    // walk); from the hip a shot wanders a little. Loaded a round at a time through the gate in its side (R; click
+    // to stop early), with a work of the lever at the end if it was empty. Gun kill: parts 1 star. 40 rounds,
+    // refilled at the Supply Chest. Sold for 900 from story stage 3. Safe to run again.
+    [MenuItem("Lanternwake/Combat/Create Lever Rifle")]
+    internal static void CreateLeverRifle()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(WeaponFolder)) { Directory.CreateDirectory(WeaponFolder); AssetDatabase.Refresh(); }
+        WeaponData rifle = WeaponAsset("LeverRifle_Weapon", w =>
+        {
+            w.killType = KillType.Gun; w.damage = 10f; w.shotInterval = 0.75f; w.automatic = false;
+            w.magazineSize = 8; w.maxAmmo = 40; w.reloadPerShell = true; w.shellLoad = ShellLoad.LoadingGate; w.leverAction = true;
+            w.openSeconds = 0.3f; w.shellSeconds = 0.5f; w.closeSeconds = 0.5f;
+            w.pellets = 1; w.hipSpreadDegrees = 2.5f;
+            w.projectileSpeed = 300f; w.projectileGravity = 0.3f; w.range = 150f; w.underwaterRange = 1f;
+            w.stickSeconds = 0.05f;
+            w.recoilDegrees = 4f;
+            var bullet = AssetDatabase.LoadAssetAtPath<GameObject>(RevolverBulletPath);
+            w.projectileModel = bullet != null ? bullet : MakeBulletPlaceholder();
+            w.secondHandPoint = LeverRifle.ForeEndGrip;
+            // The left hand under the fore-end: its grip (Y) along the barrel, palm up (as on the shotgun).
+            w.secondHandTurn = (Quaternion.AngleAxis(90f, Vector3.forward) * Quaternion.AngleAxis(90f, Vector3.right)).eulerAngles;
+            w.aimDownSights = true; w.aimZoom = 1.4f; w.aimWalk = 0.6f;
+        });
+        ItemData item = CreateItem(MakeLeverRiflePlaceholder(), "LeverRifle", heavy: false, displayName: "Lever Rifle", value: 0);
+        ApplyHoldPreset(item, hand: new Vector3(0.12f, -0.14f, 0.27f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
+        if (item.weapon == null) { item.weapon = rifle; item.thumbWrap = 2f; item.handleRadius = 0.016f; EditorUtility.SetDirty(item); }
+        // Aimed: the sights' line through the middle of your view (the fist sits a palm's width right of the stock's middle).
+        if (rifle.aimHandPosition == new Vector3(0f, -0.088f, 0.24f))
+        {
+            rifle.aimHandPosition = new Vector3(ArmRig.HandleOffset(item.handleRadius), -(item.holdPosition.y + LeverRifle.SightHeight * item.viewScale), 0.26f);
+            EditorUtility.SetDirty(rifle);
+        }
+        MakeIcon(item);
+        AddWeaponsToPlayer();
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ItemTools] Lever Rifle ready (Assets/Resources/Items/LeverRifle, Assets/Data/Weapons/LeverRifle_Weapon). " +
+                  "Open the Game scene and run Lanternwake → Economy → Restock Harbour Store to put it in the shop.");
+    }
+
+    // A lever-action rifle from Unity shapes, built to LeverRifle's measurements: the wooden wrist at the pivot and
+    // the stock behind it, a brass receiver, a long iron barrel with the magazine tube under it, a short fore-end, the
+    // sights, and a "Lever" pivoting under the receiver (its loop under your fingers). About 0.95 m long.
+    private static GameObject MakeLeverRiflePlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        Material brass = PlaceholderMaterial("Harpoon_Brass_Mat", new Color32(0xC0, 0x8A, 0x2E, 0xFF));
+        var gun = new GameObject("LeverRifle_Placeholder");
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.02f, -0.03f), new Vector3(0.028f, 0.035f, 0.08f), wood, new Vector3(10f, 0f, 0f));    // wrist
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, -0.005f, -0.18f), new Vector3(0.036f, 0.08f, 0.22f), wood, new Vector3(10f, 0f, 0f));   // stock, dropping away below the sights
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.03f, 0.06f), new Vector3(0.03f, 0.065f, 0.14f), brass);                              // receiver
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.065f, -0.005f), new Vector3(0.006f, 0.022f, 0.012f), iron, new Vector3(-20f, 0f, 0f)); // hammer
+        AddShape(gun, PrimitiveType.Cylinder, new Vector3(0f, 0.05f, 0.38f), new Vector3(0.022f, 0.25f, 0.022f), iron, new Vector3(90f, 0f, 0f));  // barrel
+        AddShape(gun, PrimitiveType.Cylinder, new Vector3(0f, 0.026f, 0.35f), new Vector3(0.017f, 0.22f, 0.017f), iron, new Vector3(90f, 0f, 0f)); // magazine tube
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.03f, 0.22f), new Vector3(0.034f, 0.03f, 0.18f), wood);                                // fore-end
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.038f, 0.57f), new Vector3(0.026f, 0.04f, 0.012f), brass);                            // muzzle band
+        AddShape(gun, PrimitiveType.Cube, new Vector3(-0.006f, 0.066f, 0.2f), new Vector3(0.005f, 0.012f, 0.005f), iron);                         // rear sight (two posts: the notch between)
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0.006f, 0.066f, 0.2f), new Vector3(0.005f, 0.012f, 0.005f), iron);
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.066f, 0.6f), new Vector3(0.003f, 0.012f, 0.005f), brass);                            // front sight
+
+        var lever = new GameObject(LeverRifle.LeverName);
+        lever.transform.SetParent(gun.transform, false);
+        lever.transform.localPosition = LeverRifle.LeverHinge;
+        AddShape(lever, PrimitiveType.Cube, new Vector3(0f, -0.004f, -0.065f), new Vector3(0.008f, 0.008f, 0.13f), iron);   // along under the wrist
+        AddShape(lever, PrimitiveType.Cube, new Vector3(0f, -0.024f, -0.13f), new Vector3(0.008f, 0.04f, 0.008f), iron);    // the loop's back
+        AddShape(lever, PrimitiveType.Cube, new Vector3(0f, -0.044f, -0.105f), new Vector3(0.008f, 0.008f, 0.05f), iron);  // the loop's bottom
+
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(gun, $"{PlaceholderFolder}/LeverRifle_Placeholder.prefab");
+        Object.DestroyImmediate(gun);
+        return asset;
+    }
+
+    // A coach gun from Unity shapes, built to CoachGun's measurements: a wooden pistol grip at the pivot, the stock
+    // behind, the iron action with two hammers, and "Barrels" pivoting at the hinge with the fore-end under them and a
+    // shell in each chamber ("Shell_L", "Shell_R"). About 0.85 m long.
+    private static GameObject MakeCoachShotgunPlaceholder()
+    {
+        EnsureFolders();
+        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
+        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
+        Material paper = PlaceholderMaterial("Shell_Paper_Mat", new Color32(0x9E, 0x1F, 0x1A, 0xFF));
+        Material brass = PlaceholderMaterial("Harpoon_Brass_Mat", new Color32(0xC0, 0x8A, 0x2E, 0xFF));
+        var gun = new GameObject("CoachShotgun_Placeholder");
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, -0.01f, -0.03f), new Vector3(0.03f, 0.1f, 0.04f), wood, new Vector3(20f, 0f, 0f));   // grip
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.0f, -0.15f), new Vector3(0.038f, 0.065f, 0.22f), wood, new Vector3(14f, 0f, 0f));  // stock: short, dropping away below your view
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0f, 0.06f, 0.03f), new Vector3(0.045f, 0.05f, 0.1f), iron);                              // action
+        AddShape(gun, PrimitiveType.Cube, new Vector3(-0.012f, 0.092f, 0f), new Vector3(0.008f, 0.02f, 0.012f), iron);                         // hammers
+        AddShape(gun, PrimitiveType.Cube, new Vector3(0.012f, 0.092f, 0f), new Vector3(0.008f, 0.02f, 0.012f), iron);
+
+        var barrels = new GameObject(CoachGun.BarrelsName);
+        barrels.transform.SetParent(gun.transform, false);
+        barrels.transform.localPosition = CoachGun.Hinge;
+        for (int i = 0; i < 2; i++)
+        {
+            Vector3 c = CoachGun.Chambers[i];
+            AddShape(barrels, PrimitiveType.Cylinder, new Vector3(c.x, c.y, 0.25f), new Vector3(0.022f, 0.25f, 0.022f), iron, new Vector3(90f, 0f, 0f));
+            var shell = new GameObject(CoachGun.ShellNames[i]);
+            shell.transform.SetParent(barrels.transform, false);
+            shell.transform.localPosition = c;
+            AddShape(shell, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.033f), new Vector3(0.019f, 0.027f, 0.019f), paper, new Vector3(90f, 0f, 0f));
+            AddShape(shell, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.003f), new Vector3(0.021f, 0.003f, 0.021f), brass, new Vector3(90f, 0f, 0f));
+        }
+        AddShape(barrels, PrimitiveType.Cube, CoachGun.ForeEnd, new Vector3(0.036f, 0.02f, 0.16f), wood);                                      // fore-end
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(gun, $"{PlaceholderFolder}/CoachShotgun_Placeholder.prefab");
+        Object.DestroyImmediate(gun);
+        return asset;
+    }
+
+    // What a shotgun fires: a small lead ball (barely seen at 120 m/s, eight at a time).
+    private static GameObject MakePelletPlaceholder()
+    {
+        EnsureFolders();
+        Material lead = PlaceholderMaterial("Pellet_Lead_Mat", new Color32(0x3A, 0x3D, 0x42, 0xFF));
+        var pellet = new GameObject("Pellet_Placeholder");
+        AddShape(pellet, PrimitiveType.Sphere, new Vector3(0f, 0f, -0.008f), new Vector3(0.014f, 0.014f, 0.014f), lead);
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(pellet, $"{PlaceholderFolder}/Pellet_Placeholder.prefab");
+        Object.DestroyImmediate(pellet);
+        return asset;
+    }
+
     // What flies: a small brass bullet pointing along +Z, its tip at the pivot (barely seen at 150 m/s, but it's there).
     private static GameObject MakeBulletPlaceholder()
     {
@@ -342,6 +643,70 @@ public static class ItemTools
         GameObject asset = PrefabUtility.SaveAsPrefabAsset(bullet, $"{PlaceholderFolder}/Bullet_Placeholder.prefab");
         Object.DestroyImmediate(bullet);
         return asset;
+    }
+
+    // 16 Dec: the Revolver's bullet in flight from a real model (the Bullets Pack), instead of the brass capsule. Select a
+    // bullet in the Project window first (a prefab or FBX), or it uses SM_Bullet_01. The model's own size and way round
+    // don't matter: this turns its long side to face forward, the pointed end first with the tip at the pivot (as
+    // HarpoonFlight expects), and sizes it to RevolverBulletLength. Safe to run again with another bullet.
+    private const string DefaultBulletPath = "Assets/DuNguyn/Bullets Pack/Prefabs/SM_Bullet_01.prefab";
+    private const string RevolverBulletPath = "Assets/Art/Items/Revolver_Bullet.prefab";
+    private const float RevolverBulletLength = 0.04f;   // a touch bigger than real, so it can be seen at all at 150 m/s
+
+    [MenuItem("Lanternwake/Combat/Use Selected Bullet For Revolver")]
+    private static void UseSelectedBulletForRevolver()
+    {
+        var revolver = AssetDatabase.LoadAssetAtPath<WeaponData>($"{WeaponFolder}/Revolver_Weapon.asset");
+        if (revolver == null) { Debug.LogWarning("[ItemTools] Run Lanternwake > Combat > Create Revolver first."); return; }
+        GameObject source = Selection.activeObject as GameObject;
+        if (source == null || !EditorUtility.IsPersistent(source)) source = AssetDatabase.LoadAssetAtPath<GameObject>(DefaultBulletPath);
+        if (source == null) { Debug.LogWarning($"[ItemTools] No bullet selected and {DefaultBulletPath} not found."); return; }
+
+        var root = new GameObject("Revolver_Bullet");
+        GameObject model = (GameObject)Object.Instantiate(source, root.transform);
+        model.name = source.name;
+        foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+
+        // Every vertex, in the new root's space.
+        var points = new List<Vector3>();
+        foreach (MeshFilter mf in model.GetComponentsInChildren<MeshFilter>(true))
+            if (mf.sharedMesh != null)
+                foreach (Vector3 v in mf.sharedMesh.vertices) points.Add(root.transform.InverseTransformPoint(mf.transform.TransformPoint(v)));
+        if (points.Count == 0) { Object.DestroyImmediate(root); Debug.LogWarning($"[ItemTools] {source.name} has no mesh."); return; }
+
+        // The long side, and which end of it is the tip (the narrower end).
+        Bounds b = new Bounds(points[0], Vector3.zero);
+        foreach (Vector3 p in points) b.Encapsulate(p);
+        int axis = b.size.x >= b.size.y && b.size.x >= b.size.z ? 0 : b.size.y >= b.size.z ? 1 : 2;
+        float lo = b.min[axis], hi = b.max[axis], length = hi - lo;
+        float Width(bool top)
+        {
+            float widest = 0f;
+            foreach (Vector3 p in points)
+            {
+                float along = (p[axis] - lo) / length;
+                if (top ? along < 0.9f : along > 0.1f) continue;
+                Vector3 side = p - b.center; side[axis] = 0f;
+                widest = Mathf.Max(widest, side.magnitude);
+            }
+            return widest;
+        }
+        Vector3 forward = Vector3.zero;
+        forward[axis] = Width(true) <= Width(false) ? 1f : -1f;
+
+        model.transform.localRotation = Quaternion.FromToRotation(forward, Vector3.forward) * model.transform.localRotation;
+        model.transform.localScale *= RevolverBulletLength / Mathf.Max(length, 0.0001f);
+        // Move it so the tip sits at the pivot, centred on the line of flight.
+        Vector3 tip = b.center; tip[axis] = forward[axis] > 0f ? hi : lo;
+        Vector3 tipNow = Quaternion.FromToRotation(forward, Vector3.forward) * tip * (RevolverBulletLength / Mathf.Max(length, 0.0001f));
+        model.transform.localPosition -= tipNow;
+
+        GameObject asset = PrefabUtility.SaveAsPrefabAsset(root, RevolverBulletPath);
+        Object.DestroyImmediate(root);
+        revolver.projectileModel = asset;
+        EditorUtility.SetDirty(revolver);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[ItemTools] Revolver now fires {source.name} ({RevolverBulletPath}).");
     }
 
     // The boat's ammo box, where the middle of the Scene view looks (point it at the deck), part of the boat.

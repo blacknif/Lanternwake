@@ -19,11 +19,24 @@ MonoBehaviour:
   magazineSize: 6
   reloadSeconds: 2.5
   maxAmmo: 36
+  reloadPerShell: 1
+  shellLoad: 2
+  leverAction: 0
+  openSeconds: 0.45
+  shellSeconds: 0.32
+  closeSeconds: 0.4
   projectileSpeed: 150
   projectileGravity: 0.5
   range: 60
   underwaterRange: 1.5
-  projectileModel: {fileID: 5396330264991605494, guid: 6c6cd6696075086439bb8bd9c11e56b9, type: 3}
+  hipSpreadDegrees: 0
+  aimDownSights: 0
+  aimHandPosition: {x: 0, y: -0.088, z: 0.24}
+  aimZoom: 1.4
+  aimWalk: 0.6
+  pellets: 1
+  spreadDegrees: 0
+  projectileModel: {fileID: 3309402522114556606, guid: 20d381b0dbfc65b47a58afe346f89fa9, type: 3}
   stickSeconds: 0.05
   tethered: 0
   ropeLength: 25
@@ -34,6 +47,23 @@ MonoBehaviour:
   comboLength: 0
   finisherMultiplier: 2
   comboResetSeconds: 0.8
+  secondHandAlong: 0
+  secondHandPoint: {x: 0, y: 0, z: 0}
+  secondHandTurn: {x: 0, y: 0, z: -35}
+  chargeSeconds: 0
+  tapShare: 0.5
+  chopSeconds: 0.5
+  shoveDistance: 1.5
+  canParry: 0
+  parryWindow: 0.3
+  parryStunSeconds: 2
+  blockShare: 0.5
+  riposteSeconds: 1
+  riposteMultiplier: 2
+  guardHandMove: {x: 0.25, y: 0.17, z: 0.1}
+  guardBladeAngle: {x: 15, y: 0, z: 40}
+  guardElbow: {x: 1, y: -0.15, z: 0}
+  drawFlourish: 0
   recoilDegrees: 2.5
   fireSound: {fileID: 0}
   hitSound: {fileID: 0}

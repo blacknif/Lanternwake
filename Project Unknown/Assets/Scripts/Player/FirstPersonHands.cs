@@ -128,7 +128,9 @@ public class FirstPersonHands : MonoBehaviour
         if (sway.gameObject.activeSelf != show) sway.gameObject.SetActive(show);   // arms + the item in your fist
         if (!show) return;
         bool twoHands = item.heavy && left != null;
-        if (leftSide.activeSelf != twoHands) leftSide.SetActive(twoHands);
+        if (weapons == null && item.weapon != null) weapons = GetComponent<PlayerWeapons>();
+        bool secondHand = !item.heavy && left != null && weapons != null && weapons.UsesSecondHand(item);   // a two-handed weapon (the axe), or the Revolver being loaded
+        if (leftSide.activeSelf != (twoHands || secondHand)) leftSide.SetActive(twoHands || secondHand);
 
         PlaceSway(raise);
         right.ResetPose();
@@ -161,10 +163,19 @@ public class FirstPersonHands : MonoBehaviour
         PlayerInteractor me = PlayerInteractor.Local;
         if (item.repair == RepairUse.Hammer && me != null && me.HoldTarget is HullLeak)   // hammering a leak shut
             gripRot *= Quaternion.Euler(0f, 0f, -HullLeak.HammerSwing(me.HeldTime));   // about the fingers' line: the head comes forward
-        Vector3 pole = right.Upper.position + sway.rotation * elbowDirection;
+        Vector3 elbow = weapons != null ? weapons.GuardElbow(item, elbowDirection) : elbowDirection;   // out to the side for a cutlass guard
+        Vector3 pole = right.Upper.position + sway.rotation * elbow;
         right.Solve(gripPos, gripRot, pole, 1f, forearmTwist);
         if (item.handleRadius > 0f) right.Wrap(item.handleRadius);   // round the handle, stopping on its surface
         else right.Curl(item.grip, item.thumbWrap);
+        if (secondHand)
+        {
+            // The left hand on the handle / fore-end, following the item through every swing (and a shotgun's reload).
+            left.ResetPose();
+            if (weapons == null) weapons = GetComponent<PlayerWeapons>();
+            weapons.SecondHand(item, item.viewScale, out Vector3 at, out Quaternion turn);
+            left.HoldSameHandle(right, at, turn, item.handleRadius, left.Upper.position + sway.rotation * weapons.SecondElbow(item, mirroredElbow), 1f, forearmTwist);
+        }
     }
 
     // ============ Motion ============
@@ -227,7 +238,7 @@ public class FirstPersonHands : MonoBehaviour
     // lift: 1 = hands up in view, 0 = lowered out of sight (raising for an item, or for the wheel).
     private void PlaceSway(float lift)
     {
-        float m = viewMotion;
+        float m = viewMotion * (weapons != null ? 1f - 0.85f * weapons.AimBlend : 1f);   // aiming down the sights: the gun holds still
         float up = 1f - Mathf.Pow(1f - lift, 3f);                         // eased: fast start, soft stop
         float charge = inventory != null ? inventory.ThrowCharge : 0f;  // holding G: wind up
 

@@ -149,14 +149,15 @@ public class Creature : NetworkBehaviour, IDamageable
     }
 
     // ============ Host ============
-    public void TakeHit(HitInfo hit)
+    public HitResult TakeHit(HitInfo hit)
     {
-        if (!IsServerInitialized || !alive.Value) return;
+        if (!IsServerInitialized || !alive.Value) return HitResult.None;
         health -= hit.damage;
         FlashObserversRpc(hit.direction);
-        if (health > 0f) return;
+        if (health > 0f) return HitResult.Hit;
         KillType kind = hit.kind == KillType.Melee && IsHooked ? KillType.Harpoon : hit.kind;   // finished off on the line
         Die(kind, stunned.Value);
+        return HitResult.Kill;
     }
 
     /// <summary>Host: stunned for this long (the lantern, step 2d).</summary>

@@ -71,6 +71,10 @@ public class PlayerInventory : NetworkBehaviour
 
     private GameObject handVisual;   // in the Keeper's hands: what crewmates see (on your own PC it only casts your shadow)
     private GameObject viewVisual;   // your own view (owner only)
+    /// <summary>The copy of what you hold in your own view (owner only; null otherwise). PlayerWeapons moves its parts.</summary>
+    public GameObject ViewVisual => viewVisual;
+    /// <summary>The copy in the Keeper's hand that everyone sees.</summary>
+    public GameObject HandVisual => handVisual;
     private string shownId = "";
     private float throwHeldSince = -1f, lastUseTime = -100f, lastRingServer = -100f;
     private AudioSource sound;

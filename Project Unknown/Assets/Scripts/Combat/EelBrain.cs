@@ -88,7 +88,7 @@ public class EelBrain : CreatureBrain
                 if (Time.time < biteLandsAt) return;
                 biteLandsAt = -1f;
                 nextBite = Time.time + biteCooldown;
-                if (distance < biteReach) swimmerHealth.Damage(biteDamage);
+                if (distance < biteReach) swimmerHealth.Damage(biteDamage, this);
                 return;
             }
             if (!Swim(swimmer.position, chargeSpeed * 0.7f, dt))

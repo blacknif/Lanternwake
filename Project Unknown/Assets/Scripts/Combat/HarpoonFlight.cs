@@ -127,8 +127,11 @@ public class HarpoonFlight : MonoBehaviour
         {
             IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
             if (target != null)
-                target.TakeHit(new HitInfo { damage = weapon.damage, kind = weapon.killType, point = hit.point,
-                                             direction = velocity.normalized, attacker = shooter });
+            {
+                HitResult result = target.TakeHit(new HitInfo { damage = weapon.HitDamage, kind = weapon.killType, point = hit.point,
+                                                                direction = velocity.normalized, attacker = shooter });
+                if (shooter != null && shooter.TryGetComponent(out PlayerWeapons pw)) pw.ServerHitLanded(result);   // the shooter's hit marker
+            }
             Debug.Log($"[Weapons] {weapon.name} hit {hit.collider.name}{(target != null ? " (damaged)" : "")}.");
         }
         SoundMix.PlayAt(weapon.hitSound, hit.point);

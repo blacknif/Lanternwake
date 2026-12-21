@@ -1,14 +1,66 @@
 // Lanternwake - WeaponSounds
-// The gunshot and a blade's swish. A file named "gunshot" / "swish" in Assets/Resources/Audio/Effects is used if there
+// The gunshot, a blade's swish and a parry's clang. A file named "gunshot" / "swish" / "parry" in Assets/Resources/Audio/Effects is used if there
 // is one; until then each is made here from noise (a crack, thump and rumble; a quick airy whoosh), so no weapon is silent.
 using UnityEngine;
 
 public static class WeaponSounds
 {
-    private static AudioClip made, madeSwish;
+    private static AudioClip made, madeSwish, madeClang, madeBlast;
+    private static readonly AudioClip[] madeClicks = new AudioClip[3];
 
     /// <summary>The gunshot to play (the file if there is one, else the made-up one).</summary>
     public static AudioClip Shot => Sfx.Has("gunshot") ? Sfx.Clip("gunshot") : Made();
+
+    /// <summary>A shotgun's blast (a "shotgun" file if there is one, else a made-up one: deeper and longer than the gunshot).</summary>
+    public static AudioClip Blast => Sfx.Has("shotgun") ? Sfx.Clip("shotgun") : MadeBlast();
+
+    private static AudioClip MadeBlast()
+    {
+        if (madeBlast != null) return madeBlast;
+        const int rate = 44100;
+        int n = (int)(rate * 0.9f);
+        var data = new float[n];
+        var rng = new System.Random(13);
+        float low = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)rate;
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+            low += (noise - low) * 0.05f;
+            float crack = noise * Mathf.Exp(-t * 35f);
+            float thump = Mathf.Sin(2f * Mathf.PI * 48f * t) * Mathf.Exp(-t * 10f);
+            float rumble = low * 4f * Mathf.Exp(-t * 4f);
+            data[i] = Mathf.Clamp(0.9f * crack + 0.9f * thump + 0.6f * rumble, -1f, 1f) * Mathf.Min(1f, t * 2000f);
+        }
+        madeBlast = AudioClip.Create("shotgun (made)", n, 1, rate, false);
+        madeBlast.SetData(data, 0);
+        return madeBlast;
+    }
+
+    /// <summary>The break-open gun's mechanics: 0 = breaking open, 1 = a shell pushed in, 2 = snapped shut. Files
+    /// "shotgun_open" / "shell_in" / "shotgun_close" if there are any.</summary>
+    public static AudioClip Click(int kind)
+    {
+        string file = kind == 0 ? "shotgun_open" : kind == 1 ? "shell_in" : "shotgun_close";
+        if (Sfx.Has(file)) return Sfx.Clip(file);
+        kind = Mathf.Clamp(kind, 0, 2);
+        if (madeClicks[kind] != null) return madeClicks[kind];
+        // A short knock of metal: a quick tone and a tick of noise. Lower and longer to open, sharp to shut.
+        float tone = kind == 0 ? 900f : kind == 1 ? 1400f : 2100f, length = kind == 0 ? 0.18f : 0.1f, decay = kind == 0 ? 30f : 55f;
+        const int rate = 44100;
+        int n = (int)(rate * length);
+        var data = new float[n];
+        var rng = new System.Random(31 + kind);
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)rate;
+            float tick = (float)(rng.NextDouble() * 2.0 - 1.0) * Mathf.Exp(-t * 250f);
+            data[i] = Mathf.Clamp(0.5f * Mathf.Sin(2f * Mathf.PI * tone * t) * Mathf.Exp(-t * decay) + 0.6f * tick, -1f, 1f);
+        }
+        madeClicks[kind] = AudioClip.Create($"click {kind} (made)", n, 1, rate, false);
+        madeClicks[kind].SetData(data, 0);
+        return madeClicks[kind];
+    }
 
     private static AudioClip Made()
     {
@@ -56,5 +108,33 @@ public static class WeaponSounds
         madeSwish = AudioClip.Create("swish (made)", n, 1, rate, false);
         madeSwish.SetData(data, 0);
         return madeSwish;
+    }
+
+    /// <summary>Steel knocking a hit aside (the file if there is one, else the made-up one).</summary>
+    public static AudioClip Clang => Sfx.Has("parry") ? Sfx.Clip("parry") : MadeClang();
+
+    // A ringing strike: a few out-of-tune tones (that's what makes metal sound like metal) dying away at different
+    // speeds, on top of a short burst of noise for the hit itself.
+    private static AudioClip MadeClang()
+    {
+        if (madeClang != null) return madeClang;
+        const int rate = 44100;
+        int n = (int)(rate * 0.7f);
+        var data = new float[n];
+        var rng = new System.Random(23);
+        float[] freq = { 1180f, 2730f, 4120f, 5390f };
+        float[] decay = { 6f, 9f, 14f, 20f };
+        float[] level = { 0.5f, 0.35f, 0.25f, 0.15f };
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)rate;
+            float ring = 0f;
+            for (int k = 0; k < freq.Length; k++) ring += level[k] * Mathf.Sin(2f * Mathf.PI * freq[k] * t) * Mathf.Exp(-t * decay[k]);
+            float hit = (float)(rng.NextDouble() * 2.0 - 1.0) * Mathf.Exp(-t * 90f);
+            data[i] = Mathf.Clamp(ring + 0.6f * hit, -1f, 1f) * Mathf.Min(1f, t * 3000f);
+        }
+        madeClang = AudioClip.Create("parry (made)", n, 1, rate, false);
+        madeClang.SetData(data, 0);
+        return madeClang;
     }
 }

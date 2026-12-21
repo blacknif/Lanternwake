@@ -212,6 +212,18 @@ public class ArmRig
     // ============ Wrapping round a handle (24 Nov) ============
     /// <summary>How far a handle of this radius (m) sits further into the palm than the grip point, so it rests on the
     /// palm's surface instead of sinking into it. 0 for thin handles (and for radius 0 = no handle).</summary>
+    /// <summary>Puts this hand on the same handle as other's fist (a two-handed weapon): at alongHandle (in other's Grip
+    /// space, usually a little up the handle from the item's hold point), turned the same way so the handle runs along
+    /// both grips' Y, on the far side of the handle from the other palm, fingers wrapped round it.</summary>
+    public void HoldSameHandle(ArmRig other, Vector3 alongHandle, Quaternion turn, float radius, Vector3 pole, float weight, float forearmTwist)
+    {
+        Transform g = other.Grip;
+        Vector3 centre = g.TransformPoint(alongHandle);
+        Quaternion rot = g.rotation * turn;
+        Solve(centre - rot * PalmLocal * (HandleOffset(radius) * g.lossyScale.x), rot, pole, weight, forearmTwist);
+        Wrap(radius, weight);
+    }
+
     public static float HandleOffset(float radius) => radius > 0f ? Mathf.Max(0f, radius + PalmSkin - GripDepth) : 0f;
 
     /// <summary>Which way the palm faces, in the Grip's own frame (the right palm faces its -X, the left its +X).</summary>

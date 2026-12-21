@@ -18,8 +18,12 @@ public struct HitInfo
     public NetworkObject attacker; // the player who hit it (null for the boat or the world)
 }
 
+/// <summary>What a hit did: nothing (missed its moment, bounced off a shell), hurt it, or finished it (for Old Snapjaw:
+/// won the round). The hitter's hit marker shows it (PlayerWeapons → GameHud).</summary>
+public enum HitResult { None, Hit, Kill }
+
 /// <summary>Anything weapons can hurt (creatures from step 2b). Only ever called on the host.</summary>
 public interface IDamageable
 {
-    void TakeHit(HitInfo hit);
+    HitResult TakeHit(HitInfo hit);
 }

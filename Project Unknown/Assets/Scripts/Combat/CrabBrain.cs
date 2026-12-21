@@ -74,7 +74,7 @@ public class CrabBrain : CreatureBrain
                 if (Time.time < nipLandsAt) return;
                 nipLandsAt = -1f;
                 backOffUntil = Time.time + backOffSeconds;
-                if (to.magnitude < nipReach && chasing.TryGetComponent(out PlayerHealth health)) health.Damage(nipDamage);
+                if (to.magnitude < nipReach && chasing.TryGetComponent(out PlayerHealth health)) health.Damage(nipDamage, this);
                 return;
             }
             // 3. Backing off after a nip.

@@ -4,12 +4,21 @@
 //    right mouse to let go. A miss (or letting go) reels the harpoon back by itself; past the rope's length it comes
 //    back too, and a hooked creature can't swim further than the rope.
 //  · other guns (pistols later) fire free shots that use ammo; R reloads early, an empty magazine reloads by itself.
+//    A shotgun fires a spread of pellets and reloads shell by shell (CoachGun shows it): it breaks open, each shell
+//    goes in by hand, it snaps shut; click while it's loading to stop after the shell in hand.
 //  · a melee weapon (the Repair Hammer) swings. A blade (knife, cutlass) chains a combo: swipe left, swipe right, stab;
 //    the hand sweeps out along each arc and the arm follows it, in your view and on your Keeper for everyone else.
+//  · a cutlass: hold right mouse to guard. A creature's hit just after you raise it is parried (no damage, the
+//    creature stunned, your next swing a riposte); later it's blocked (half damage). Old Snapjaw is only blocked/parried,
+//    never stunned by it (his shell opening stays the flare's job).
+//  · an axe: hold left mouse to raise it (the longer, up to its charge time, the harder), let go to chop; a full-power
+//    chop shoves the creature back.
 //  · a lit lantern: hold right mouse to raise it; after a moment it flares and stuns creatures in front of you.
 // Your PC shows it at once; the host checks it, flies the shot that counts, deals the damage and keeps the harpoon's
 // state (SyncVars), so everyone sees the same rope. Friendly fire is off: shots and swings pass through players.
 // On the Player prefab next to PlayerInventory (Lanternwake → Combat → Create Harpoon Gun adds it).
+using System.Collections.Generic;
+using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
@@ -51,6 +60,7 @@ public class PlayerWeapons : NetworkBehaviour
     private Vector3 swingReach;       // every PC: how far that swing bends toward a creature (view metres, looks only)
     private float nextShotLocal;      // owner
     private int localLoaded = -1, seenLoaded = -1;   // owner: shots left in the magazine, counted down before the host replies
+    private int seenSlot = -1;                        // owner: the slot those counts are for
     private float serverNextShot;     // host
     private float reloadDoneAt = -1f; // host
     private int reloadSlot = -1;
@@ -98,12 +108,234 @@ public class PlayerWeapons : NetworkBehaviour
     }
 
     /// <summary>How the held weapon moves in the hand right now (swing / recoil), on every PC.</summary>
-    public Quaternion HandMotion(ItemData held) =>
-        held != null && held.weapon != null && held.weapon == lastWeapon ? held.weapon.HandMotion(Time.time - lastFire, comboStep) : Quaternion.identity;
+    public Quaternion HandMotion(ItemData held)
+    {
+        Quaternion swing = held != null && held.weapon != null && held.weapon == lastWeapon ? held.weapon.HandMotion(Time.time - lastFire, comboStep) : Quaternion.identity;
+        BladeExtras(held, out _, out Quaternion turn);
+        return swing * turn;
+    }
 
     /// <summary>Where a blade's swing has moved the hand to right now (view metres), on every PC; zero otherwise.</summary>
-    public Vector3 HandOffset(ItemData held) =>
-        held != null && held.weapon != null && held.weapon == lastWeapon ? held.weapon.HandOffset(Time.time - lastFire, comboStep, swingReach) : Vector3.zero;
+    public Vector3 HandOffset(ItemData held)
+    {
+        Vector3 swing = held != null && held.weapon != null && held.weapon == lastWeapon ? held.weapon.HandOffset(Time.time - lastFire, comboStep, swingReach) : Vector3.zero;
+        BladeExtras(held, out Vector3 extra, out _);
+        return swing + extra;
+    }
+
+    // ---- the cutlass: guard, parry and its twirl when drawn ----
+    // ---- the axe: raised, then the chop ----
+    private readonly SyncVar<bool> raising = new SyncVar<bool>();   // host says: the axe is up (everyone shows it rising)
+    private bool localRaising;              // owner: holding it up right now
+    private float localRaiseStart;          // owner
+    private float raiseSeenAt = -100f;      // everyone else: when we heard it went up
+    private float serverRaiseStart;         // host: when it went up (caps how charged a chop can be)
+    private float chopAt = -100f, chopCharge;   // every PC: the last chop, and how hard
+    private Creature shoved;                // host: a creature being shoved back by a full chop
+    private Vector3 shoveDir;
+    private float shoveUntil, shoveSpeed;
+
+    private readonly SyncVar<bool> guard = new SyncVar<bool>();   // host says: guarding (everyone shows the pose)
+    private bool localGuard;                // owner: guarding right now (shown at once, before the host hears)
+    private float serverGuardSince;         // host: when the guard went up (a hit soon after is a perfect parry)
+    private float riposteUntil = -1f;       // host: a swing before this hits harder
+    private float guardBlend;               // every PC: 0 = blade in the normal hold, 1 = up across you
+    private float parriedAt = -100f;        // every PC: the blade knocked back by a parry / block
+    private bool parryWasPerfect;
+    private ItemData drawnItem;             // every PC: what's in hand, to spot a cutlass being drawn
+    private float drawnAt = -100f;
+    private bool Guarding => base.IsOwner ? localGuard : guard.Value;
+
+    // Guard: the blade raised and held across you, edge out. Parry: knocked up and back for a moment. Draw: a full
+    // twirl round the wrist. In the same view metres / hand frame as a swing, so your view and your Keeper match.
+    private void BladeExtras(ItemData held, out Vector3 offset, out Quaternion turn)
+    {
+        offset = Vector3.zero;
+        turn = Quaternion.identity;
+        WeaponData w = held != null ? held.weapon : null;
+        if (w == null) return;
+        if (w.IsGun)
+        {
+            // Aiming: the gun comes up to the middle of your view, its sights on what you're looking at.
+            if (w.aimDownSights && aimBlend > 0f)
+                offset += (w.aimHandPosition - held.handPosition) * (aimBlend * aimBlend * (3f - 2f * aimBlend));
+            // The Revolver being loaded: brought up and turned so you look into its open cylinder.
+            if (w.reloadPerShell && w.shellLoad == ShellLoad.TopBreak)
+            {
+                RevolverLooks.ReloadTilt(ShownStep(w, out float ra), ra, w, out Vector3 ro, out Quaternion rt);
+                offset += ro;
+                turn *= rt;
+            }
+            // A lever rifle being loaded: rolled over to show its gate.
+            if (w.reloadPerShell && w.shellLoad == ShellLoad.LoadingGate)
+            {
+                LeverRifle.ReloadTilt(ShownStep(w, out float age), age, w, out Vector3 o, out Quaternion t);
+                offset += o;
+                turn *= t;
+            }
+            return;
+        }
+        if (w.IsCharged)
+        {
+            bool up = base.IsOwner ? localRaising : raising.Value;
+            Quaternion rest = Quaternion.Euler(held.handRotation);   // the poses are whole turns; the hands add this on top
+            Quaternion whole;
+            if (up) w.RaisePose(Mathf.Clamp01((Time.time - (base.IsOwner ? localRaiseStart : raiseSeenAt)) / w.chargeSeconds), rest, out offset, out whole);
+            else w.ChopPose(Time.time - chopAt, chopCharge, rest, out offset, out whole);
+            turn = Quaternion.Inverse(rest) * whole;
+            return;
+        }
+        if (w.canParry)
+        {
+            float k = guardBlend * guardBlend * (3f - 2f * guardBlend);
+            // A natural parry: the hand up in front of your chest, the blade upright and leaning across, the elbow out
+            // to the right (GuardElbow) so the arm comes in from the side.
+            offset += w.guardHandMove * k;
+            turn = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(w.guardBladeAngle), k);
+            float r = 1f - (Time.time - parriedAt) / 0.3f;
+            if (r > 0f && r <= 1f)
+            {
+                float hit = r * r * (parryWasPerfect ? 1f : 0.6f);
+                offset += new Vector3(0.04f, 0.06f, -0.1f) * hit;
+                turn *= Quaternion.Euler(-30f * hit, 0f, 10f * hit);
+            }
+        }
+        if (w.drawFlourish)
+        {
+            float a = (Time.time - drawnAt) / 0.55f;
+            if (a >= 0f && a < 1f)
+            {
+                float e = a * a * (3f - 2f * a);
+                turn *= Quaternion.Euler(0f, 0f, 360f * e);   // round the wrist, so the blade stays out of your face
+                offset += new Vector3(0f, 0.05f, 0.05f) * Mathf.Sin(a * Mathf.PI);
+            }
+        }
+    }
+
+    /// <summary>Which way the right elbow points right now (the hands' own frame), given its normal way: swung out to the
+    /// side while guarding with a cutlass.</summary>
+    public Vector3 GuardElbow(ItemData held, Vector3 normal)
+    {
+        WeaponData w = held != null ? held.weapon : null;
+        if (w == null || !w.canParry || guardBlend <= 0f) return normal;
+        return Vector3.Lerp(normal, w.guardElbow, guardBlend * guardBlend * (3f - 2f * guardBlend));
+    }
+
+    // Every PC: ease the guard pose in and out, and spot a cutlass being taken out.
+    private void UpdateBladeLooks()
+    {
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        if (held != drawnItem)
+        {
+            drawnItem = held;
+            if (held != null && held.weapon != null && held.weapon.drawFlourish) drawnAt = Time.time;
+        }
+        bool up = Guarding && held != null && held.weapon != null && held.weapon.canParry;
+        guardBlend = Mathf.MoveTowards(guardBlend, up ? 1f : 0f, Time.deltaTime / 0.12f);
+    }
+
+    // Owner: hold right mouse with a cutlass to guard (no swinging while you do, and you walk at half speed).
+    private void GuardInput(WeaponData w, bool blocked)
+    {
+        bool want = !blocked && w.canParry && Keybinds.Held(Bind.Aim);
+        if (want != localGuard)
+        {
+            localGuard = want;
+            GuardServerRpc(want);
+        }
+        if (movement != null) movement.GuardSlow = localGuard ? 0.5f : 1f;
+    }
+
+    // ---- aiming down the sights (a rifle: hold right mouse) ----
+    private readonly SyncVar<bool> aiming = new SyncVar<bool>();   // host says: aiming (everyone sees the gun raised)
+    private bool localAim;          // owner
+    private float aimBlend;         // every PC: 0 = held normally, 1 = sights on the middle of the view
+    private float aimZoom = 1f;     // owner: the zoom of the gun last aimed (kept so the view eases back if it's put away)
+    private bool zoomed;            // owner: the view's field of view is ours right now
+
+    /// <summary>0 = held normally, 1 = aiming down the sights (FirstPersonHands calms the sway with it).</summary>
+    public float AimBlend => aimBlend;
+
+    // Owner: hold right mouse with a rifle to aim (not while it's being loaded). Slower walk; the view zooms in.
+    private void AimInput(WeaponData w, bool blocked)
+    {
+        bool want = !blocked && w.aimDownSights && Keybinds.Held(Bind.Aim) && !BreakOpenBusy(w);
+        if (want != localAim)
+        {
+            localAim = want;
+            AimServerRpc(want);
+        }
+        if (localAim && movement != null) movement.GuardSlow = Mathf.Min(movement.GuardSlow, w.aimWalk);
+    }
+
+    [ServerRpc]
+    private void AimServerRpc(bool on)
+    {
+        WeaponData w = HeldWeapon;
+        aiming.Value = on && w != null && w.aimDownSights && !HandsBlocked;
+    }
+
+    // Every PC: ease the aim pose; owner: zoom the view with it (from the Field Of View setting, and back to it).
+    private void UpdateAim()
+    {
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        WeaponData w = held != null ? held.weapon : null;
+        bool up = (base.IsOwner ? localAim : aiming.Value) && w != null && w.aimDownSights;
+        aimBlend = Mathf.MoveTowards(aimBlend, up ? 1f : 0f, Time.deltaTime / 0.15f);
+        if (IsServerInitialized && aiming.Value && (w == null || !w.aimDownSights || HandsBlocked)) aiming.Value = false;
+        if (!base.IsOwner || view == null) return;
+        if (!up && localAim) { localAim = false; AimServerRpc(false); }
+        if (w != null && w.aimDownSights) aimZoom = w.aimZoom;
+        if (aimBlend <= 0f)
+        {
+            // Not aiming: the view is the Field Of View setting's again (set once, then left alone).
+            if (zoomed) { zoomed = false; view.fieldOfView = GameSettings.FieldOfView; }
+            return;
+        }
+        zoomed = true;
+        view.fieldOfView = GameSettings.FieldOfView / Mathf.Lerp(1f, aimZoom, aimBlend * aimBlend * (3f - 2f * aimBlend));
+    }
+
+    [ServerRpc]
+    private void GuardServerRpc(bool on)
+    {
+        WeaponData w = HeldWeapon;
+        if (on && (w == null || !w.canParry || HandsBlocked)) on = false;
+        if (on && !guard.Value) serverGuardSince = Time.time;
+        guard.Value = on;
+    }
+
+    /// <summary>Host (PlayerHealth): what's left of a hit from this creature after your guard. Raised just before it
+    /// landed: a perfect parry (nothing; a creature is stunned; your next swing is a riposte). Raised earlier: a block
+    /// (blockShare of it). Not guarding, or hit from behind: all of it.</summary>
+    public float ServerGuard(Component from, float amount)
+    {
+        WeaponData w = HeldWeapon;
+        if (!guard.Value || w == null || !w.canParry || HandsBlocked || from == null) return amount;
+        Vector3 to = from.transform.position - transform.position;
+        to.y = 0f;
+        if (to.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, to) > 80f) return amount;   // the guard only covers your front
+        Vector3 at = transform.position + Vector3.up * 1.2f + (to.sqrMagnitude > 0.01f ? to.normalized : transform.forward) * 0.6f;
+
+        bool perfect = Time.time - serverGuardSince <= w.parryWindow + 0.1f;   // a little extra for lag
+        ParryObserversRpc(at, perfect);
+        if (!perfect) return amount * w.blockShare;
+        Creature creature = from.GetComponentInParent<Creature>();
+        if (creature != null) creature.Stun(w.parryStunSeconds);
+        riposteUntil = Time.time + w.riposteSeconds;
+        Debug.Log($"[Weapons] {name} parried {from.name}{(creature != null ? " (stunned)" : "")}.");
+        return 0f;
+    }
+
+    // Everyone: the clang, a spark and the blade knocked back.
+    [ObserversRpc]
+    private void ParryObserversRpc(Vector3 at, bool perfect)
+    {
+        parriedAt = Time.time;
+        parryWasPerfect = perfect;
+        PlaySound(WeaponSounds.Clang);
+        MuzzleFlash.Play(at, Vector3.up);
+    }
 
     // Furthest a swing bends toward a creature (view metres): sideways, and down / up.
     private const float ReachSide = 0.3f, ReachDown = 0.28f, ReachUp = 0.2f;
@@ -152,12 +384,74 @@ public class PlayerWeapons : NetworkBehaviour
         keeper = GetComponent<KeeperAnimator>();
         // Guests keep flying their own copy while the host's is in the air; once it lands (or comes back) the host's word counts.
         harpoon.OnChange += (_, next, _) => { if (next != (byte)Harpoon.Flying && next != (byte)Harpoon.Ready) localFlying = false; };
+        raising.OnChange += (_, next, _) => { if (next) raiseSeenAt = Time.time; };
     }
 
     public override void OnStartClient()
     {
         base.OnStartClient();
         if (base.IsOwner) view = GetComponentInChildren<Camera>(true);   // Player/OwnerObjects/Camera
+    }
+
+    public override void OnStopClient()
+    {
+        base.OnStopClient();
+        if (!base.IsOwner) return;
+        // Leaving: the HUD back to a plain dot and the view to its own field of view.
+        GameHud.SetRounds(0, 0, false);
+        GameHud.SetSight(GameHud.Sight.Dot);
+        if (zoomed && view != null) view.fieldOfView = GameSettings.FieldOfView;
+        zoomed = false;
+    }
+
+    // ---- the hit marker ----
+    private float nextMarker;   // host: a shotgun's pellets landing together send one marker, not eight
+
+    /// <summary>Host: one of this player's hits landed (bullets call it from HarpoonFlight). It hurt something: a small
+    /// amber × on their crosshair; it finished it off: a big one.</summary>
+    public void ServerHitLanded(HitResult result)
+    {
+        if (!IsServerInitialized || result == HitResult.None || Owner == null || !Owner.IsValid) return;
+        if (result != HitResult.Kill && Time.time < nextMarker) return;
+        nextMarker = Time.time + 0.06f;
+        HitMarkerTargetRpc(Owner, result == HitResult.Kill);
+    }
+
+    [TargetRpc]
+    private void HitMarkerTargetRpc(NetworkConnection conn, bool kill) => GameHud.ShowHitMarker(kill);
+
+    // Owner: shots in the selected gun's magazine: the host's count when it changes (or you pick another slot),
+    // otherwise your own count-down since your last shot.
+    private int LoadedNow()
+    {
+        ItemSlot slot = inventory.Slot(inventory.Selected);
+        if (slot.Loaded != seenLoaded || inventory.Selected != seenSlot)
+        {
+            seenLoaded = slot.Loaded;
+            seenSlot = inventory.Selected;
+            localLoaded = slot.Loaded;
+        }
+        return localLoaded;
+    }
+
+    // Owner: the held gun's rounds beside the hotbar, and how far the crosshair's ticks spread (none while aiming
+    // down the sights: the gun's own sights do it). Anything else: the plain dot.
+    private void UpdateGunHud()
+    {
+        WeaponData w = HeldWeapon;
+        bool gun = w != null && w.IsGun && !HandsBlocked;
+        int loaded = 0;
+        bool loading = false;
+        if (gun && w.UsesAmmo)
+        {
+            loaded = Mathf.Max(0, LoadedNow());
+            loading = BreakOpenBusy(w);
+        }
+        GameHud.SetRounds(loaded, gun && w.UsesAmmo ? w.magazineSize : 0, gun && w.pellets > 1, loading);
+        if (!gun) GameHud.SetSight(GameHud.Sight.Dot);
+        else if (w.aimDownSights && aimBlend > 0.5f) GameHud.SetSight(GameHud.Sight.None);
+        else GameHud.SetSight(GameHud.Sight.Gun, Mathf.Max(w.hipSpreadDegrees * (1f - aimBlend), w.pellets > 1 ? w.spreadDegrees : 0f),
+                              view != null ? view.fieldOfView : 60f);
     }
 
     private void OnDestroy()
@@ -168,12 +462,288 @@ public class PlayerWeapons : NetworkBehaviour
 
     private void Update()
     {
-        if (IsServerInitialized) { FinishReload(); ServerHarpoon(Time.deltaTime); ServerBladeLand(); }
+        if (IsServerInitialized) { FinishReload(); ServerHarpoon(Time.deltaTime); ServerBladeLand(); ServerShove(Time.deltaTime); }
+        // Host: the axe comes down if it's put away mid-raise (the owner says so too; this is just in case).
+        if (IsServerInitialized && raising.Value && (HeldWeapon == null || !HeldWeapon.IsCharged || HandsBlocked)) raising.Value = false;
         if (base.IsOwner) { ReadInput(); LocalBladeLand(); }
+        // Host: the guard drops if the cutlass is put away or swapped (the owner says so too, this is just in case).
+        if (IsServerInitialized && guard.Value && (HeldWeapon == null || !HeldWeapon.canParry || HandsBlocked)) guard.Value = false;
+        UpdateBladeLooks();
+        UpdateAim();
+        if (base.IsOwner) UpdateGunHud();
         UpdateReelSound();
     }
 
-    private void LateUpdate() => DrawHarpoon(Time.deltaTime);   // after the hands have moved
+    private void LateUpdate()
+    {
+        DrawHarpoon(Time.deltaTime);   // after the hands have moved
+        PoseBreakOpen();
+        ShowHarpoonTier();
+    }
+
+    // Every PC: brass bands on a held Harpoon Gun for the crew's Harpoon tier (2 at Tier 2; 3 and a muzzle ring at
+    // Tier 3), on your view's copy and your Keeper's. Placed for the stand-in's barrel; a real model brings its own.
+    private static readonly Dictionary<Transform, int> tierShown = new Dictionary<Transform, int>();
+    private static Material bandBrass;
+    private void ShowHarpoonTier()
+    {
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        if (held == null || held.weapon == null || !held.weapon.tethered) return;
+        int tier = BoatUpgrades.Tier(UpgradeLine.Harpoon);
+        Bands(inventory.ViewVisual, tier);
+        Bands(inventory.HandVisual, tier);
+    }
+
+    private static void Bands(GameObject visual, int tier)
+    {
+        if (visual == null) return;
+        Transform v = visual.transform;
+        if (tierShown.TryGetValue(v, out int shown) && shown == tier) return;
+        if (tierShown.Count > 16) { var dead = new List<Transform>(); foreach (var k in tierShown.Keys) if (k == null) dead.Add(k); foreach (var k in dead) tierShown.Remove(k); }
+        tierShown[v] = tier;
+        Transform old = v.Find("Tier Bands");
+        if (old != null) Destroy(old.gameObject);
+        if (tier <= 1) return;
+        if (bandBrass == null) bandBrass = CoachGun.Paint(new Color(0.76f, 0.56f, 0.22f));
+        var root = new GameObject("Tier Bands").transform;
+        root.gameObject.layer = visual.layer;
+        root.SetParent(v, false);
+        float[] zs = tier >= 3 ? new[] { 0.0f, 0.18f, 0.36f } : new[] { 0.08f, 0.3f };
+        foreach (float z in zs) Band(root, new Vector3(0f, 0.08f, z), 0.064f, 0.012f);
+        if (tier >= 3) Band(root, new Vector3(0f, 0.08f, 0.47f), 0.07f, 0.02f);   // muzzle ring
+        CoachGun.MatchShadows(root.gameObject, visual);   // your own Keeper's copy is shadow-only: so are its bands
+    }
+
+    private static void Band(Transform parent, Vector3 at, float width, float thick)
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Destroy(g.GetComponent<Collider>());
+        g.layer = parent.gameObject.layer;
+        g.transform.SetParent(parent, false);
+        g.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(90f, 0f, 0f));
+        g.transform.localScale = new Vector3(width, thick, width);
+        var r = g.GetComponent<Renderer>();
+        r.sharedMaterial = bandBrass;
+    }
+
+    /// <summary>Where the left hand holds a two-handed weapon right now, in the right fist's Grip space (scale = the
+    /// item's size there: its View Scale in your view, 1 on your Keeper), and how it's turned from the fist. A shotgun's
+    /// left hand also does the reload.</summary>
+    public void SecondHand(ItemData held, float scale, out Vector3 inGrip, out Quaternion turn)
+    {
+        WeaponData w = held.weapon;
+        Quaternion holdTurn = Quaternion.Euler(held.holdRotation);
+        turn = holdTurn * Quaternion.Euler(w.secondHandTurn);
+        Vector3 fist = Vector3.left * ArmRig.HandleOffset(held.handleRadius);   // the handle's middle, at the right fist
+        if (w.secondHandAlong != 0f)   // along the handle from the fist (the axe)
+        {
+            inGrip = fist + holdTurn * (Vector3.up * (w.secondHandAlong * scale));
+            return;
+        }
+        Vector3 point = w.secondHandPoint;   // a point on the item (the shotgun's fore-end)
+        if (w.reloadPerShell)
+        {
+            CoachGun.Step step = ShownStep(w, out float age);
+            point = w.shellLoad == ShellLoad.LoadingGate ? LeverRifle.LeftHand(step, age, w, insertFromForeEnd, out _, out _, out _)
+                  : w.shellLoad == ShellLoad.TopBreak ? RevolverLooks.LeftHand(step, age, w, insertChamber, insertFromForeEnd, cylinderShown * 360f / RevolverLooks.Chambers, out _, out _, out _)
+                  : CoachGun.LeftHand(step, age, w, insertChamber, insertFromForeEnd, out _, out _, out _);
+        }
+        inGrip = fist + held.holdPosition + holdTurn * (point * scale);
+    }
+
+    // ---- a break-open gun's shell-by-shell reload ----
+    private CoachGun.Step serverStep;         // host: where the reload is
+    private float serverStepEnds;
+    private bool stopAfterShell;              // host: you clicked while loading, so it shuts after this shell
+    private CoachGun.Step shownStep;          // every PC: what the host last said it's doing, and when
+    private float shownStepAt = -100f;
+    private int insertChamber;
+    private bool insertFromForeEnd, insertClicked;
+    private int ejectFrom, ejectCount;        // every PC: spent shells still to throw out as it opens
+    private bool reloadStartedEmpty;          // every PC: nothing was in it (a lever rifle works its lever at the end)
+    private float caseAt = -1f;               // every PC: a lever rifle's spent case flies out at this time
+    private float cylinderTurns, cylinderShown;   // every PC: chambers the Revolver's cylinder has clicked round (one a shot)
+
+    // What the reload looks like right now (a finished Closing counts as nothing).
+    private CoachGun.Step ShownStep(WeaponData w, out float age)
+    {
+        age = Time.time - shownStepAt;
+        if (shownStep == CoachGun.Step.Closing && age >= w.closeSeconds) return CoachGun.Step.None;
+        return shownStep;
+    }
+
+    // Owner: the gun's still open or loading (no shots till it's shut).
+    private bool BreakOpenBusy(WeaponData w) => w.reloadPerShell && ShownStep(w, out _) != CoachGun.Step.None;
+
+    // Host: run the reload one step at a time. Each shell goes in at the end of its step.
+    private void ServerShellReload(WeaponData w)
+    {
+        ItemSlot s = inventory.Slot(reloadSlot);
+        if (w == null || inventory.Selected != reloadSlot || HeldWeapon != w || HandsBlocked)
+        {
+            // Put away or swapped mid-reload: it's dropped, the shells already in stay in.
+            serverStep = CoachGun.Step.None;
+            reloadDoneAt = -1f;
+            ReloadStepObserversRpc((byte)CoachGun.Step.None, 0, 0);
+            return;
+        }
+        if (Time.time < serverStepEnds) return;
+        int full = Mathf.Min(w.magazineSize, s.Ammo);
+        switch (serverStep)
+        {
+            case CoachGun.Step.Opening:
+                if (s.Loaded < full && !(stopAfterShell && s.Loaded > 0)) BeginShell(w, s.Loaded, true);
+                else BeginClose(w);
+                break;
+            case CoachGun.Step.Inserting:
+                inventory.SetAmmo(reloadSlot, s.Ammo, s.Loaded + 1);
+                if (s.Loaded + 1 < full && !stopAfterShell) BeginShell(w, s.Loaded + 1, false);
+                else BeginClose(w);
+                break;
+            case CoachGun.Step.Closing:
+                serverStep = CoachGun.Step.None;
+                reloadDoneAt = -1f;
+                break;
+        }
+    }
+
+    private void BeginShell(WeaponData w, int chamber, bool first)
+    {
+        serverStep = CoachGun.Step.Inserting;
+        serverStepEnds = Time.time + w.shellSeconds;
+        ReloadStepObserversRpc((byte)CoachGun.Step.Inserting, (byte)chamber, (byte)(first ? 1 : 0));
+    }
+
+    private void BeginClose(WeaponData w)
+    {
+        serverStep = CoachGun.Step.Closing;
+        serverStepEnds = Time.time + w.closeSeconds;
+        ReloadStepObserversRpc((byte)CoachGun.Step.Closing, 0, 0);
+    }
+
+    [ServerRpc]
+    private void StopReloadServerRpc()
+    {
+        if (serverStep == CoachGun.Step.Inserting || serverStep == CoachGun.Step.Opening) stopAfterShell = true;
+    }
+
+    // Everyone (the owner too): the reload moved on. Opening: a = spent shells to throw out, b = shells still in.
+    // Inserting: a = the chamber, b = 1 if the hand comes from the fore-end (the first shell).
+    [ObserversRpc]
+    private void ReloadStepObserversRpc(byte step, byte a, byte b)
+    {
+        shownStep = (CoachGun.Step)step;
+        shownStepAt = Time.time;
+        WeaponData w = HeldWeapon;
+        switch (shownStep)
+        {
+            case CoachGun.Step.Opening:
+                ejectFrom = b; ejectCount = a;
+                reloadStartedEmpty = b == 0;
+                if (w == null || w.shellLoad != ShellLoad.LoadingGate) PlaySound(WeaponSounds.Click(0));   // a lever rifle just turns over
+                break;
+            case CoachGun.Step.Inserting:
+                insertChamber = a; insertFromForeEnd = b == 1; insertClicked = false;
+                break;
+            case CoachGun.Step.Closing:
+                if (w == null || w.shellLoad != ShellLoad.LoadingGate || reloadStartedEmpty) PlaySound(WeaponSounds.Click(2));   // shut, or a work of the lever
+                break;
+        }
+    }
+
+    // Every PC: the barrels, shells and the shell in hand on both held copies, the spent shells flying out, and the
+    // click as each shell goes home.
+    private void PoseBreakOpen()
+    {
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        WeaponData w = held != null ? held.weapon : null;
+        if (w == null || !(w.reloadPerShell || w.leverAction)) return;
+        float age = 0f;
+        CoachGun.Step step = w.reloadPerShell ? ShownStep(w, out age) : CoachGun.Step.None;
+        if (w.reloadPerShell && w.shellLoad == ShellLoad.TopBreak) { PoseRevolver(w, step, age); return; }
+        if (w.leverAction && caseAt >= 0f && Time.time >= caseAt)
+        {
+            caseAt = -1f;
+            PlaySound(WeaponSounds.Click(2));   // the lever's clack
+            if (base.IsOwner) LeverRifle.EjectCase(inventory.ViewVisual, inView: true);
+            else LeverRifle.EjectCase(inventory.HandVisual, inView: false);
+        }
+        if (w.shellLoad == ShellLoad.LoadingGate || !w.reloadPerShell)
+        {
+            float lever = LeverRifle.LeverAngle(lastWeapon == w ? Time.time - lastFire : 99f, step, age, reloadStartedEmpty);
+            LeverRifle.LeftHand(step, age, w, insertFromForeEnd, out bool hasRound, out Vector3 roundAt, out Quaternion roundTurn);
+            LeverRifle.Pose(inventory.ViewVisual, lever, hasRound, roundAt, roundTurn);
+            LeverRifle.Pose(inventory.HandVisual, lever, hasRound, roundAt, roundTurn);
+            if (step == CoachGun.Step.Inserting && !insertClicked && age >= w.shellSeconds * 0.9f) { insertClicked = true; PlaySound(WeaponSounds.Click(1)); }
+            return;
+        }
+        float angle = CoachGun.BarrelAngle(step, age, w);
+        CoachGun.LeftHand(step, age, w, insertChamber, insertFromForeEnd, out bool inHand, out Vector3 shellAt, out Quaternion shellTurn);
+        int loaded = inventory.Slot(inventory.Selected).Loaded;
+        CoachGun.Pose(inventory.ViewVisual, angle, loaded, inHand, shellAt, shellTurn);
+        CoachGun.Pose(inventory.HandVisual, angle, loaded, inHand, shellAt, shellTurn);
+        if (ejectCount > 0 && step == CoachGun.Step.Opening && age >= w.openSeconds * 0.6f)
+        {
+            if (base.IsOwner) CoachGun.Eject(inventory.ViewVisual, ejectFrom, ejectCount, inView: true);
+            else CoachGun.Eject(inventory.HandVisual, ejectFrom, ejectCount, inView: false);
+            ejectCount = 0;
+        }
+        if (step == CoachGun.Step.Inserting && !insertClicked && age >= w.shellSeconds * 0.9f)
+        {
+            insertClicked = true;
+            PlaySound(WeaponSounds.Click(1));
+        }
+    }
+
+    // Every PC: the top-break Revolver. Shut, its cylinder clicks round a chamber a shot. Reloading: tipped open, the
+    // spent cases thrown out, the left hand loading each chamber (a click as each goes home), snapped shut.
+    private void PoseRevolver(WeaponData w, CoachGun.Step step, float age)
+    {
+        if (step == CoachGun.Step.None)
+        {
+            if (cylinderShown >= RevolverLooks.Chambers && cylinderTurns >= RevolverLooks.Chambers)   // keep the counts small
+            {
+                cylinderShown -= RevolverLooks.Chambers;
+                cylinderTurns -= RevolverLooks.Chambers;
+            }
+            cylinderShown = Mathf.MoveTowards(cylinderShown, cylinderTurns, Time.deltaTime * 12f);   // a quick click round
+        }
+        float spin = cylinderShown * 360f / RevolverLooks.Chambers;   // held still while it's open
+        float angle = RevolverLooks.BreakAngle(step, age, w);
+        bool open = step != CoachGun.Step.None && !(step == CoachGun.Step.Opening && age < w.openSeconds * 0.85f);
+        if (ejectCount > 0 && step == CoachGun.Step.Opening && age >= w.openSeconds * 0.85f)
+        {
+            if (base.IsOwner) RevolverLooks.Eject(inventory.ViewVisual, ejectFrom, ejectCount, spin, inView: true);
+            else RevolverLooks.Eject(inventory.HandVisual, ejectFrom, ejectCount, spin, inView: false);
+            ejectCount = 0;
+        }
+        bool casesOut = open || step == CoachGun.Step.Inserting || step == CoachGun.Step.Closing;
+        bool home = step == CoachGun.Step.Inserting && age >= w.shellSeconds * 0.9f;
+        int live = inventory.Slot(inventory.Selected).Loaded;
+        RevolverLooks.LeftHand(step, age, w, insertChamber, insertFromForeEnd, spin, out bool inHand, out Vector3 roundAt, out Quaternion roundTurn);
+        RevolverLooks.Pose(inventory.ViewVisual, angle, spin, live, casesOut, home ? insertChamber : -1, inHand, roundAt, roundTurn);
+        RevolverLooks.Pose(inventory.HandVisual, angle, spin, live, casesOut, home ? insertChamber : -1, inHand, roundAt, roundTurn);
+        if (home && !insertClicked) { insertClicked = true; PlaySound(WeaponSounds.Click(1)); }
+    }
+
+    /// <summary>Which way the left elbow points (the hands' own frame), given its normal way: tucked down while it loads
+    /// the Revolver, so the forearm comes up from below instead of across your view.</summary>
+    public Vector3 SecondElbow(ItemData held, Vector3 normal)
+    {
+        WeaponData w = held != null ? held.weapon : null;
+        if (w == null || w.HasSecondHand || !UsesSecondHand(held)) return normal;
+        return new Vector3(-0.5f, -1f, -0.2f);
+    }
+
+    /// <summary>Whether the left hand is on this weapon right now: a two-handed one always, the Revolver while it's
+    /// being loaded (FirstPersonHands, KeeperHold).</summary>
+    public bool UsesSecondHand(ItemData held)
+    {
+        WeaponData w = held != null ? held.weapon : null;
+        if (w == null) return false;
+        if (w.HasSecondHand) return true;
+        return w.reloadPerShell && w.shellLoad == ShellLoad.TopBreak && w == HeldWeapon && ShownStep(w, out _) != CoachGun.Step.None;
+    }
 
     // Weapons are put away while steering, swimming, climbing, downed, in a menu or looking at the radar / map.
     private bool HandsBlocked =>
@@ -192,13 +762,24 @@ public class PlayerWeapons : NetworkBehaviour
         bool blocked = mouse == null || kb == null || w == null || view == null || HandsBlocked;
 
         LanternInput(mouse);
+        GuardInput(w, blocked);
+        AimInput(w, blocked);
+        if (localGuard) return;   // guarding: no swings
         if (w != null && w.tethered) { HarpoonInput(w, mouse, blocked); return; }
         if (reelSent) { reelSent = false; ReelServerRpc(false); }
+        if (localRaising && (blocked || !w.IsCharged)) { localRaising = false; RaiseServerRpc(false); }   // put away mid-raise
         if (blocked) return;
+        if (w.IsCharged) { AxeInput(w); return; }
 
         ItemSlot slot = inventory.Slot(inventory.Selected);
-        if (slot.Loaded != seenLoaded) { seenLoaded = slot.Loaded; localLoaded = slot.Loaded; }   // the host's count arrived
+        LoadedNow();   // the host's count, if it arrived
 
+        if (BreakOpenBusy(w))
+        {
+            // Open and loading: a click shuts it after the shell in your hand (if there'll be one to fire).
+            if (Keybinds.Pressed(Bind.Use) && (slot.Loaded > 0 || ShownStep(w, out _) == CoachGun.Step.Inserting)) StopReloadServerRpc();
+            return;
+        }
         if (w.UsesAmmo && Keybinds.Pressed(Bind.Reload)) ReloadServerRpc();
 
         bool pull = w.automatic ? Keybinds.Held(Bind.Use) : Keybinds.Pressed(Bind.Use);
@@ -219,6 +800,7 @@ public class PlayerWeapons : NetworkBehaviour
         }
         if (w.UsesAmmo && localLoaded <= 0)
         {
+            if (Keybinds.Pressed(Bind.Use)) GameHud.RoundsEmpty();                // the empty shells blink
             if (slot.Ammo > 0 && Keybinds.Pressed(Bind.Use)) ReloadServerRpc();   // empty: click = reload
             return;
         }
@@ -227,6 +809,11 @@ public class PlayerWeapons : NetworkBehaviour
         if (w.UsesAmmo) localLoaded--;
         Vector3 origin = view.transform.position + view.transform.forward * muzzleForward;
         Vector3 dir = view.transform.forward;
+        if (w.hipSpreadDegrees > 0f && aimBlend < 1f)   // from the hip it wanders a little; down the sights it's dead on
+        {
+            Vector2 r = Random.insideUnitCircle * (w.hipSpreadDegrees * (1f - aimBlend));
+            dir = Quaternion.AngleAxis(r.x, view.transform.up) * Quaternion.AngleAxis(r.y, view.transform.right) * dir;
+        }
         Show(w, origin, dir, visible: true, authoritative: false);   // your own shot, straight away
         if (w.recoilDegrees > 0f && movement != null) movement.Kick(w.recoilDegrees);
         FireServerRpc(origin, dir);
@@ -363,7 +950,7 @@ public class PlayerWeapons : NetworkBehaviour
     {
         reach = ClampReach(reach);
         WeaponData w = HeldWeapon;
-        if (w == null || !w.IsCombo || HandsBlocked) return;
+        if (w == null || !w.IsCombo || HandsBlocked || guard.Value) return;
         if (Time.time < serverNextShot - 0.1f) return;                                       // faster than the blade allows
         if (Vector3.Distance(eyes, transform.position + Vector3.up * 1.5f) > maxOriginDistance) return;
         if (dir.sqrMagnitude < 0.01f) return;
@@ -379,17 +966,20 @@ public class PlayerWeapons : NetworkBehaviour
         if (!base.IsOwner) { comboStep = s; lastFire = Time.time; lastWeapon = w; swingReach = reach; PlaySound(WeaponSounds.Swish); }
 
         // The hit lands as the blade cuts through, after the wind-up (ServerBladeLand), aimed where you looked as you swung.
-        serverLand = new PendingSwing { weapon = w, step = s, eyes = eyes, dir = dir, at = Time.time + w.HitDelay(s) };
+        bool riposte = Time.time <= riposteUntil;   // the first swing after a perfect parry
+        riposteUntil = -1f;
+        serverLand = new PendingSwing { weapon = w, step = s, eyes = eyes, dir = dir, at = Time.time + w.HitDelay(s), riposte = riposte };
         BladeObserversRpc((byte)s, reach);
     }
 
     // A blade swing waiting for its moment to land (see WeaponData.HitDelay).
-    private struct PendingSwing { public WeaponData weapon; public int step; public Vector3 eyes, dir; public float at; }
+    private struct PendingSwing { public WeaponData weapon; public int step; public Vector3 eyes, dir; public float at; public bool riposte; public float charge; }
     private PendingSwing serverLand, localLand;   // host: the one that counts; owner: the one you feel
 
     // Swipes are wide (as wide as the arm's sweep looks) and a little short; the stab is narrow and reaches further.
     private static void BladeShape(WeaponData w, int step, out float width, out float reach)
     {
+        if (w.IsCharged) { width = 0.9f; reach = 1f; return; }   // a chop: straight down in front, fairly narrow
         bool finisher = w.IsFinisher(step);
         width = finisher ? 0.6f : 1.7f;
         reach = finisher ? 1.15f : 1f;
@@ -403,8 +993,92 @@ public class PlayerWeapons : NetworkBehaviour
         serverLand = default;
         if (HeldWeapon != p.weapon || HandsBlocked) return;
         BladeShape(p.weapon, p.step, out float width, out float reach);
-        float damage = p.weapon.damage * (p.weapon.IsFinisher(p.step) ? p.weapon.finisherMultiplier : 1f);
-        if (Swing(p.weapon, p.eyes, p.dir, damage, width, reach, out Vector3 point)) BladeHitObserversRpc(point);
+        WeaponData w = p.weapon;
+        float damage = w.IsCharged ? w.damage * Mathf.Lerp(w.tapShare, 1f, p.charge)
+                     : w.damage * (w.IsFinisher(p.step) ? w.finisherMultiplier : 1f) * (p.riposte ? w.riposteMultiplier : 1f);
+        if (!FindSwingTarget(w, p.eyes, p.dir, width, reach, out IDamageable target, out Vector3 point)) return;
+        ServerHitLanded(target.TakeHit(new HitInfo { damage = damage, kind = w.killType, point = point, direction = p.dir, attacker = NetworkObject }));
+        PlayHitSound(w, point);
+        BladeHitObserversRpc(point);
+        Debug.Log($"[Weapons] {w.name} hit something at {point} for {damage:0.#}.");
+        // A full-power chop knocks the creature back (over a quarter of a second, so it slides rather than jumps).
+        if (w.IsCharged && p.charge >= 0.99f && w.shoveDistance > 0f && target is Creature c && c.IsAlive)
+        {
+            shoved = c;
+            shoveDir = Vector3.ProjectOnPlane(p.dir, Vector3.up).normalized;
+            shoveSpeed = w.shoveDistance / 0.25f;
+            shoveUntil = Time.time + 0.25f;
+        }
+    }
+
+    // Host: keep shoving the creature a full chop hit.
+    private void ServerShove(float dt)
+    {
+        if (shoved == null) return;
+        if (Time.time > shoveUntil || !shoved.IsAlive || shoveDir.sqrMagnitude < 0.01f) { shoved = null; return; }
+        shoved.Pull(shoved.transform.position + shoveDir * 5f, shoveSpeed, dt);
+    }
+
+    // Owner: hold left mouse to raise the axe; let go to chop. How long it was held (up to its charge time) sets how
+    // hard. Shown at once; the host checks the charge against its own clock and deals the hit.
+    private void AxeInput(WeaponData w)
+    {
+        if (!localRaising)
+        {
+            if (Keybinds.Pressed(Bind.Use) && Time.time >= nextShotLocal)
+            {
+                localRaising = true;
+                localRaiseStart = Time.time;
+                RaiseServerRpc(true);
+            }
+            return;
+        }
+        if (Keybinds.Held(Bind.Use)) return;   // still raising / holding it up
+
+        float charge = Mathf.Clamp01((Time.time - localRaiseStart) / w.chargeSeconds);
+        localRaising = false;
+        chopAt = Time.time;
+        chopCharge = charge;
+        nextShotLocal = Time.time + w.chopSeconds;
+        PlaySound(WeaponSounds.Swish);
+        localLand = new PendingSwing { weapon = w, eyes = view.transform.position, dir = view.transform.forward, at = Time.time + w.ChopHitDelay, charge = charge };
+        ChopServerRpc(view.transform.position, view.transform.forward, charge);
+    }
+
+    [ServerRpc]
+    private void RaiseServerRpc(bool on)
+    {
+        WeaponData w = HeldWeapon;
+        if (on && (w == null || !w.IsCharged || HandsBlocked || Time.time < serverNextShot - 0.1f)) on = false;
+        if (on && !raising.Value) serverRaiseStart = Time.time;
+        raising.Value = on;
+    }
+
+    [ServerRpc]
+    private void ChopServerRpc(Vector3 eyes, Vector3 dir, float charge)
+    {
+        WeaponData w = HeldWeapon;
+        bool wasUp = raising.Value;
+        raising.Value = false;
+        if (w == null || !w.IsCharged || HandsBlocked || !wasUp) return;
+        if (Vector3.Distance(eyes, transform.position + Vector3.up * 1.5f) > maxOriginDistance) return;
+        if (dir.sqrMagnitude < 0.01f) return;
+        dir.Normalize();
+        // No more charge than the host saw it held for (plus a little for lag).
+        charge = Mathf.Min(Mathf.Clamp01(charge), Mathf.Clamp01((Time.time - serverRaiseStart + 0.15f) / w.chargeSeconds));
+        serverNextShot = Time.time + w.chopSeconds;
+        if (!base.IsOwner) { chopAt = Time.time; chopCharge = charge; PlaySound(WeaponSounds.Swish); }
+        serverLand = new PendingSwing { weapon = w, eyes = eyes, dir = dir, at = Time.time + w.ChopHitDelay, charge = charge };
+        ChopObserversRpc(charge);
+    }
+
+    [ObserversRpc(ExcludeOwner = true)]
+    private void ChopObserversRpc(float charge)
+    {
+        if (IsServerInitialized) return;   // the host has shown it already
+        chopAt = Time.time;
+        chopCharge = charge;
+        PlaySound(WeaponSounds.Swish);
     }
 
     // Owner: the moment your swing lands, felt straight away (a guest doesn't wait for the host): if the blade meets a
@@ -419,7 +1093,8 @@ public class PlayerWeapons : NetworkBehaviour
         if (HeldWeapon != p.weapon || HandsBlocked) return;
         BladeShape(p.weapon, p.step, out float width, out float reach);
         if (!FindSwingTarget(p.weapon, p.eyes, p.dir, width, reach, out _, out Vector3 point)) return;
-        if (lastWeapon == p.weapon) lastFire += HitStopSeconds;   // the swing's clock stops: the blade sticks for a moment
+        if (p.weapon.IsCharged) chopAt += HitStopSeconds;          // the axe bites and sticks for a moment
+        else if (lastWeapon == p.weapon) lastFire += HitStopSeconds;   // the swing's clock stops: the blade sticks for a moment
         if (!IsServerInitialized) PlayHitSound(p.weapon, point);   // the host hears it from its own hit
     }
 
@@ -471,15 +1146,15 @@ public class PlayerWeapons : NetworkBehaviour
             case Harpoon.Flying:
                 if (HarpoonFlight.Step(w, ref sPos, ref sVel, ref sFlown, ref sUnder, dt, out RaycastHit hit, out bool ended))
                     Land(w, hit);
-                else if (ended || Vector3.Distance(sPos, me) > w.ropeLength) StartReturn();
+                else if (ended || Vector3.Distance(sPos, me) > w.Rope) StartReturn();
                 break;
 
             case Harpoon.Hooked:
                 if (hookedCreature == null || !hookedCreature.IsAlive) { StartReturn(); break; }
                 sPos = hookedCreature.transform.TransformPoint(anchor.Value);
                 float distance = Vector3.Distance(sPos, me);
-                if (reelHeld) hookedCreature.Pull(me, w.reelSpeed, dt);
-                if (distance > w.ropeLength) hookedCreature.Pull(me, (distance - w.ropeLength) / Mathf.Max(dt, 0.001f), dt);   // the rope holds
+                if (reelHeld) hookedCreature.Pull(me, w.Reel, dt);
+                if (distance > w.Rope) hookedCreature.Pull(me, (distance - w.Rope) / Mathf.Max(dt, 0.001f), dt);   // the rope holds
                 break;
 
             case Harpoon.Stuck:
@@ -496,7 +1171,7 @@ public class PlayerWeapons : NetworkBehaviour
     private void Land(WeaponData w, RaycastHit hit)
     {
         IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
-        target?.TakeHit(new HitInfo { damage = w.damage, kind = w.killType, point = hit.point, direction = sVel.normalized, attacker = NetworkObject });
+        if (target != null) ServerHitLanded(target.TakeHit(new HitInfo { damage = w.HitDamage, kind = w.killType, point = hit.point, direction = sVel.normalized, attacker = NetworkObject }));
         SoundMix.PlayAt(w.hitSound, hit.point);
         Creature creature = hit.collider.GetComponentInParent<Creature>();
         Debug.Log($"[Weapons] Harpoon hit {hit.collider.name}{(creature != null && creature.IsAlive ? " (hooked)" : "")}.");
@@ -544,12 +1219,26 @@ public class PlayerWeapons : NetworkBehaviour
     private void StartReload(int slot, WeaponData w)
     {
         reloadSlot = slot;
+        if (w.reloadPerShell)
+        {
+            // Shell by shell: break it open (the spent ones fly out), then ServerShellReload loads them one at a time.
+            ItemSlot s = inventory.Slot(slot);
+            reloadDoneAt = float.MaxValue;   // "loading" until it's shut
+            stopAfterShell = false;
+            serverStep = CoachGun.Step.Opening;
+            serverStepEnds = Time.time + w.openSeconds;
+            int spent = w.shellLoad != ShellLoad.LoadingGate ? Mathf.Max(0, w.magazineSize - s.Loaded) : 0;   // a lever rifle threw its cases out as it fired
+            ReloadStepObserversRpc((byte)CoachGun.Step.Opening, (byte)spent, (byte)s.Loaded);
+            return;
+        }
         reloadDoneAt = Time.time + w.reloadSeconds;
     }
 
     private void FinishReload()
     {
-        if (reloadDoneAt < 0f || Time.time < reloadDoneAt) return;
+        if (reloadDoneAt < 0f) return;
+        if (serverStep != CoachGun.Step.None) { ServerShellReload(ItemData.Find(inventory.Slot(reloadSlot).Id)?.weapon); return; }
+        if (Time.time < reloadDoneAt) return;
         reloadDoneAt = -1f;
         ItemSlot s = inventory.Slot(reloadSlot);
         ItemData item = ItemData.Find(s.Id);
@@ -602,7 +1291,11 @@ public class PlayerWeapons : NetworkBehaviour
         lastWeapon = w;
         if (visible) PlaySound(FireClip(w));
         if (visible && w.killType == KillType.Gun) MuzzleFlash.Play(Muzzle(), dir);
-        if (w.IsGun) HarpoonFlight.Launch(w, origin, dir, authoritative, visible, NetworkObject);
+        if (visible && w.leverAction) caseAt = Time.time + LeverRifle.CycleSeconds * 0.45f;   // out as the lever comes down
+        if (visible && w.shellLoad == ShellLoad.TopBreak && w.reloadPerShell) cylinderTurns += 1f;   // the hammer turns the cylinder on
+        if (w.IsGun)
+            for (int p = 0; p < Mathf.Max(1, w.pellets); p++)   // a shotgun: its pellets, in the same spread on every PC
+                HarpoonFlight.Launch(w, origin, w.PelletDirection(dir, p), authoritative, visible, NetworkObject);
         else if (authoritative) Swing(w, origin - dir * muzzleForward, dir, w.damage, 1f, 1f);
     }
 
@@ -705,7 +1398,7 @@ public class PlayerWeapons : NetworkBehaviour
     private bool Swing(WeaponData w, Vector3 eyes, Vector3 dir, float damage, float widthScale, float reachScale, out Vector3 point)
     {
         if (!FindSwingTarget(w, eyes, dir, widthScale, reachScale, out IDamageable target, out point)) return false;
-        target.TakeHit(new HitInfo { damage = damage, kind = w.killType, point = point, direction = dir, attacker = NetworkObject });
+        ServerHitLanded(target.TakeHit(new HitInfo { damage = damage, kind = w.killType, point = point, direction = dir, attacker = NetworkObject }));
         PlayHitSound(w, point);
         Debug.Log($"[Weapons] {w.name} hit something at {point} (damaged).");
         return true;
@@ -740,7 +1433,7 @@ public class PlayerWeapons : NetworkBehaviour
 
     // The weapon's own sound if it has one, else a shared one: a gunshot for guns (WeaponSounds), the harpoon's for the rest.
     private static AudioClip FireClip(WeaponData w) =>
-        w.fireSound != null ? w.fireSound : w.killType == KillType.Gun ? WeaponSounds.Shot
+        w.fireSound != null ? w.fireSound : w.killType == KillType.Gun ? (w.pellets > 1 ? WeaponSounds.Blast : WeaponSounds.Shot)
         : w.tethered || w.UsesAmmo ? Sfx.Clip("harpoon_fire") : null;
 
     // The rope winding in: while the harpoon comes back by itself (everyone), or while you hold to reel (you).

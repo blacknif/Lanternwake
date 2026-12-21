@@ -93,6 +93,10 @@ public class PlayerMovement : NetworkBehaviour
     /// <summary>Owner: kick the view up by this many degrees (a gunshot).</summary>
     public void Kick(float degrees) => kick = Mathf.Min(kick + degrees, 8f);
 
+    /// <summary>Owner (PlayerWeapons): share of walking speed while guarding with a cutlass (1 = not slowed). No
+    /// sprinting while it's below 1.</summary>
+    public float GuardSlow { get; set; } = 1f;
+
     private void Awake()
     {
         if (GetComponent<PlayerFootsteps>() == null) gameObject.AddComponent<PlayerFootsteps>();   // steps, strokes, splashes
@@ -513,7 +517,7 @@ public class PlayerMovement : NetworkBehaviour
 
         // --- Horizontal: accelerate toward the target, with less control in the air
         bool heavy = inventory != null && inventory.CarryingHeavy;
-        float targetSpeed = heavy ? walkSpeed * heavyCarrySpeed : sprint ? sprintSpeed : walkSpeed;
+        float targetSpeed = heavy ? walkSpeed * heavyCarrySpeed : sprint && GuardSlow >= 1f ? sprintSpeed : walkSpeed * GuardSlow;
         Vector3 target = (transform.right * input.x + transform.forward * input.y) * targetSpeed;
         float rate = input.sqrMagnitude > 0.01f ? acceleration : deceleration;
         if (!IsGrounded) rate *= airControl;

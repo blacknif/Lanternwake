@@ -607,7 +607,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
             if (p == null || !p.TryGetComponent(out PlayerHealth h) || h.IsDowned || hitThisAttack.Contains(h)) continue;
             if (!inside(p.transform)) continue;
             hitThisAttack.Add(h);
-            h.Hurt(damage, push(p.transform));
+            h.Hurt(damage, push(p.transform), this);
             Debug.Log($"[Snapjaw] {(Attack)attack.Value} hit {p.name} ({damage:0.##} heart).", this);
         }
     }
@@ -704,22 +704,22 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
         Debug.Log($"[Snapjaw] Shell open for {open:0.#} s (round {round.Value}, {damageThisRound:0.#}/{RoundHealth():0.#} damage).", this);
     }
 
-    public void TakeHit(HitInfo hit)
+    public HitResult TakeHit(HitInfo hit)
     {
-        if (!IsServerInitialized) return;
+        if (!IsServerInitialized) return HitResult.None;
         State s = Now;
         if (s == State.Fighting || s == State.Waking || s == State.Asleep || s == State.Attacking)
         {
             ClangObserversRpc(hit.point);   // bounces off the shell
             if (hit.attacker != null) lastAttacker = hit.attacker;
             if (hit.kind == KillType.Harpoon && (s == State.Fighting || s == State.Attacking) && InBigClaw(hit.point)) Pin();
-            return;
+            return HitResult.None;
         }
-        if (s != State.Open) return;
+        if (s != State.Open) return HitResult.None;
         if (hit.attacker != null) lastAttacker = hit.attacker;
         damageThisRound += hit.damage;
         FlashObserversRpc();
-        if (damageThisRound < RoundHealth()) return;
+        if (damageThisRound < RoundHealth()) return HitResult.Hit;
 
         if (round.Value < 3)
         {
@@ -727,6 +727,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
             Debug.Log($"[Snapjaw] Round {round.Value} won!", this);
         }
         else Beat(hit.kind);
+        return HitResult.Kill;   // a round won (or beaten): the big hit marker
     }
 
     private bool InBigClaw(Vector3 point)

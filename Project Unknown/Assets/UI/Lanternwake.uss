@@ -283,6 +283,18 @@
     width: 9px; height: 9px; margin-left: -4px; margin-top: -4px;
     border-radius: 5px; background-color: #F4EFE4; border-width: 2px; border-color: rgba(15, 27, 38, 0.85);
 }
+/* Guns (21 Dec): four spread ticks round the dot, as far out as the held gun's shots can stray (GameHud places them) */
+.hud-gun-sight { position: absolute; left: 50%; top: 50%; width: 0; height: 0; overflow: visible; display: none; }
+.hud-tick {
+    position: absolute; background-color: #F4EFE4; border-width: 1.5px; border-color: rgba(15, 27, 38, 0.85); border-radius: 2px;
+}
+.hud-tick.v { left: 0; width: 5px; height: 11px; margin-left: -2.5px; }
+.hud-tick.h { top: 0; width: 11px; height: 5px; margin-top: -2.5px; }
+/* Hit marker (21 Dec): an amber × on the crosshair when your hit lands (GameHud scales it up for a kill and fades it) */
+.hud-hit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; overflow: visible; rotate: 45deg; display: none; }
+.hud-hit-tick { position: absolute; background-color: #F5A623; border-width: 1.5px; border-color: #0F1B26; border-radius: 2px; }
+.hud-hit-tick.v { left: 0; width: 5px; height: 10px; margin-left: -2.5px; }
+.hud-hit-tick.h { top: 0; width: 10px; height: 5px; margin-top: -2.5px; }
 .hud-breath {
     position: absolute; left: 50%; top: 50%;
     width: 48px; height: 48px; margin-left: -24px; margin-top: -24px;
@@ -385,6 +397,27 @@
     font-size: 14px; color: #F4EFE4; -unity-text-align: middle-center; white-space: normal;
     -unity-font-definition: url("project://database/Assets/Fonts/TT%20Trailers%20Trial%20DemiBold.ttf?fileID=12800000&guid=bb0ade3f9440a9f4abdfe27154e7853e&type=3");
 }
+/* Guns (21 Dec): the held gun's rounds, a column in the bottom-right corner. Brass bullets (tip to the left) or fat
+   red shells with a brass head. Filled from the bottom, fired from the top; spent = hollow. Each one slides in from the
+   right as it's loaded; while loading the empty places are outlined; they blink on a click when empty. */
+.hud-rounds {
+    position: absolute; right: 30px; bottom: 30px;
+    flex-direction: column-reverse; align-items: flex-end; display: none;
+}
+.hud-round {
+    width: 34px; height: 14px; margin: 2px 0;
+    border-top-left-radius: 7px; border-bottom-left-radius: 7px; border-top-right-radius: 3px; border-bottom-right-radius: 3px;
+    background-color: #F5A623; border-width: 3px; border-bottom-width: 5px; border-color: #0F1B26;
+    transition-property: translate, opacity, background-color, border-color; transition-duration: 0.16s;
+    transition-timing-function: ease-out-back;
+}
+.hud-round.shell { width: 40px; height: 22px; border-radius: 5px; background-color: #E0503F; }
+.hud-round-head { position: absolute; top: 0; bottom: 0; right: 0; width: 9px; background-color: #F5A623; }
+.hud-round.spent { background-color: rgba(15, 27, 38, 0.55); }
+.hud-round.spent .hud-round-head { display: none; }
+.hud-round.in { translate: 30px 0; opacity: 0; }
+.hud-rounds.reloading .hud-round.spent { border-color: rgba(244, 239, 228, 0.7); }
+.hud-rounds.empty .hud-round.spent { background-color: #F4EFE4; }
 .hud-slot-count {
     position: absolute; right: 7px; bottom: 3px; margin: 0; padding: 0;
     font-size: 21px; color: #F4EFE4; -unity-text-outline-width: 2px; -unity-text-outline-color: #0F1B26;

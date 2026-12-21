@@ -233,7 +233,7 @@ public static class ShopBuilder
 
     // ==================================================================== restock (1 Dec)
     // Lanternwake → Economy → Restock Harbour Store: every tool the game has goes on the side shelves (middle shelf,
-    // 1.09 m), the chart stays on the counter. Prices from the balance pass (Jovan, 8 Dec); the Revolver (11 Dec) only
+    // 1.09 m), the chart stays on the counter. Prices from the balance pass (Jovan, 8 Dec); the Revolver (11 Dec) and Cutlass (18 Dec) only
 // shows once the Shallows are relit (story stage 2). Run it
     // again any time: offers it finds by name get the new item, price and spot; missing ones are made. Tools sell for 0,
     // so buying and selling back can't make Sea Glass.
@@ -260,6 +260,10 @@ public static class ShopBuilder
             new Stock("Offer HarpoonGun",    "HarpoonGun",   null, 120, new Vector3(shelfX, shelfY, 0.3f), -90f),
             new Stock("Offer Revolver",      "Revolver",     null, 350, new Vector3(shelfX, shelfY, 1.15f), -90f, fromStage: 2),
             new Stock("Offer Knife",         "Knife",        null, 60, new Vector3(0.45f, 1.03f, -0.8f), 0f),   // on the counter
+            new Stock("Offer Cutlass",       "Cutlass",      null, 250, new Vector3(-0.35f, 1.03f, -0.8f), 0f, fromStage: 2),   // on the counter
+            new Stock("Offer CoachShotgun",  "CoachShotgun", null, 600, new Vector3(0.05f, 1.03f, -0.8f), 0f, fromStage: 2),   // on the counter
+            new Stock("Offer BoardingAxe",   "BoardingAxe",  null, 700, new Vector3(-0.95f, 1.03f, -0.8f), 0f, fromStage: 3),   // on the counter, from Mistwood
+            new Stock("Offer LeverRifle",    "LeverRifle",   null, 900, new Vector3(-0.65f, 1.03f, -0.8f), 0f, fromStage: 3),   // on the counter (Deepwater's stage when there is one)
             new Stock("Offer Chart CoralSteps", null, "Coral Steps", 60, new Vector3(1f, 1.03f, -0.85f), 0f),
         };
         int made = 0, updated = 0;
@@ -361,6 +365,39 @@ public static class ShopBuilder
 
         if (boat != null) EditorSceneManager.MarkSceneDirty(boat.gameObject.scene);
         Debug.Log("[ShopBuilder] Boat upgrades: " + string.Join(", ", notes) + ". Press Ctrl+S.");
+    }
+
+    // The Harpoon Gun upgrade card (21 Dec): above the Engine card by the shop door, on sale once the Shallows are
+    // relit: Tier 2 for 400 (damage 4, rope 30 m), Tier 3 for 900 from the next story stage (damage 7, rope 35 m).
+    // Only touches its own card (Add Boat Upgrades would reset the boat cards' balanced prices). Safe to run again.
+    [MenuItem("Lanternwake/Economy/Add Harpoon Upgrade Card")]
+    private static void AddHarpoonCard()
+    {
+        Shop shop = Object.FindAnyObjectByType<Shop>(FindObjectsInactive.Include);
+        Transform root = shop != null ? shop.transform.parent : null;
+        if (root == null) { EditorUtility.DisplayDialog("Harpoon card", "No shop in the open scene.", "OK"); return; }
+        if (Object.FindAnyObjectByType<BoatUpgrades>(FindObjectsInactive.Include) == null)
+            Debug.LogWarning("[ShopBuilder] No BoatUpgrades in the scene: run Lanternwake → Economy → Add Boat Upgrades first.");
+        const string cardName = "Offer Upgrade Harpoon";
+        Vector3 pos = new Vector3(-2.25f, 1.6f, 2.33f);        // a row above the boat cards (front wall, left of the door)
+        Quaternion rot = Quaternion.Euler(0f, 180f, 0f);      // facing into the room
+        Transform t = root.Find(cardName);
+        if (t == null) { Offer(root, cardName, pos, rot, null, null, 400, ""); t = root.Find(cardName); }
+        Undo.RecordObject(t, "Add harpoon card");
+        t.localPosition = pos;
+        t.localRotation = rot;
+        var so = new SerializedObject(t.GetComponent<ShopOffer>());
+        so.FindProperty("item").objectReferenceValue = null;
+        so.FindProperty("location").stringValue = "";
+        so.FindProperty("upgrade").enumValueIndex = (int)UpgradeLine.Harpoon;
+        so.FindProperty("price").intValue = 400;
+        so.FindProperty("tier3Price").intValue = 900;
+        so.FindProperty("tier3FromStage").intValue = 3;
+        so.FindProperty("showFromStage").intValue = 2;
+        so.ApplyModifiedProperties();
+        t.GetComponent<ShopOffer>().RefreshDisplay();
+        EditorSceneManager.MarkSceneDirty(t.gameObject.scene);
+        Debug.Log("[ShopBuilder] Harpoon upgrade card ready (Tier 2: 400 once the Shallows are relit, Tier 3: 900 from stage 3). Press Ctrl+S.");
     }
 
     private static Transform FindDeep(Transform parent, string name)

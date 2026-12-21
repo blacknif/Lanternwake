@@ -126,10 +126,13 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
         if (heart.Value < 1f) lastHurt = Time.time;
     }
 
-    /// <summary>Host: hurt this player (share of a full heart). Creatures use it from week 7. Ignored while downed.</summary>
-    public void Damage(float amount)
+    /// <summary>Host: hurt this player (share of a full heart). Creatures use it from week 7. Ignored while downed.
+    /// from = the creature that did it, so a cutlass guard can block or parry it (PlayerWeapons.ServerGuard).</summary>
+    public void Damage(float amount, Component from = null)
     {
         if (!IsServerInitialized || downed.Value || amount <= 0f) return;
+        amount = Guarded(amount, from);
+        if (amount <= 0f) return;   // parried
         lastHurt = Time.time;
         float left = heart.Value - amount;
         if (left > 0f) { heart.Value = left; return; }
@@ -140,11 +143,22 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
 
     /// <summary>Host: hurt this player and throw them (a big hit, like Old Snapjaw's claws): `push` is the speed they
     /// fly off with (m/s). Not while downed (and a hit that downs you doesn't throw you).</summary>
-    public void Hurt(float amount, Vector3 push)
+    public void Hurt(float amount, Vector3 push, Component from = null)
     {
         if (!IsServerInitialized || downed.Value) return;
-        Damage(amount);
-        if (!downed.Value && push.sqrMagnitude > 0.01f) KnockTargetRpc(Owner, push);
+        float taken = Guarded(amount, from);
+        if (taken <= 0f) return;   // parried: no damage and no throw
+        Damage(taken);
+        if (!downed.Value && push.sqrMagnitude > 0.01f) KnockTargetRpc(Owner, taken < amount ? push * 0.5f : push);   // blocked: half the throw
+    }
+
+    private PlayerWeapons weapons;
+    // Host: what's left of a hit after this player's cutlass guard (all of it if they aren't guarding).
+    private float Guarded(float amount, Component from)
+    {
+        if (from == null) return amount;
+        if (weapons == null) weapons = GetComponent<PlayerWeapons>();
+        return weapons != null ? weapons.ServerGuard(from, amount) : amount;
     }
 
     // Your own PC moves you (client-authoritative), so the throw happens there.
