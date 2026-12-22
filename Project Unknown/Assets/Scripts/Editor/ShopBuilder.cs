@@ -239,9 +239,9 @@ public static class ShopBuilder
     // so buying and selling back can't make Sea Glass.
     private struct Stock
     {
-        public string name, item, location; public int price; public Vector3 pos; public float yaw; public int fromStage;
-        public Stock(string name, string item, string location, int price, Vector3 pos, float yaw, int fromStage = 0)
-        { this.name = name; this.item = item; this.location = location; this.price = price; this.pos = pos; this.yaw = yaw; this.fromStage = fromStage; }
+        public string name, item, location, ammoFor; public int price; public Vector3 pos; public float yaw; public int fromStage;
+        public Stock(string name, string item, string location, int price, Vector3 pos, float yaw, int fromStage = 0, string ammoFor = null)
+        { this.name = name; this.item = item; this.location = location; this.price = price; this.pos = pos; this.yaw = yaw; this.fromStage = fromStage; this.ammoFor = ammoFor; }
     }
 
     [MenuItem("Lanternwake/Economy/Restock Harbour Store")]
@@ -265,6 +265,10 @@ public static class ShopBuilder
             new Stock("Offer BoardingAxe",   "BoardingAxe",  null, 700, new Vector3(-0.95f, 1.03f, -0.8f), 0f, fromStage: 3),   // on the counter, from Mistwood
             new Stock("Offer LeverRifle",    "LeverRifle",   null, 900, new Vector3(-0.65f, 1.03f, -0.8f), 0f, fromStage: 3),   // on the counter (Deepwater's stage when there is one)
             new Stock("Offer Chart CoralSteps", null, "Coral Steps", 60, new Vector3(1f, 1.03f, -0.85f), 0f),
+            // Boxes of rounds (21 Dec, the Supply Chest is gone): on the right shelf between the tools, each from its gun's stage.
+            new Stock("Offer Rounds Revolver",     null, null, 20, new Vector3(shelfX, shelfY, 1.5f), -90f, fromStage: 2, ammoFor: "Revolver"),
+            new Stock("Offer Rounds CoachShotgun", null, null, 30, new Vector3(shelfX, shelfY, 0.72f), -90f, fromStage: 2, ammoFor: "CoachShotgun"),
+            new Stock("Offer Rounds LeverRifle",   null, null, 45, new Vector3(shelfX, shelfY, -0.12f), -90f, fromStage: 3, ammoFor: "LeverRifle"),
         };
         int made = 0, updated = 0;
         var missing = new System.Collections.Generic.List<string>();
@@ -272,6 +276,8 @@ public static class ShopBuilder
         {
             ItemData item = s.item != null ? Resources.Load<ItemData>("Items/" + s.item) : null;
             if (s.item != null && item == null) { missing.Add(s.item); continue; }
+            ItemData gun = s.ammoFor != null ? Resources.Load<ItemData>("Items/" + s.ammoFor) : null;
+            if (s.ammoFor != null && gun == null) { missing.Add(s.ammoFor); continue; }
             Transform t = root.Find(s.name);
             if (t == null)
             {
@@ -279,7 +285,9 @@ public static class ShopBuilder
                 t = root.Find(s.name);
                 var fresh = new SerializedObject(t.GetComponent<ShopOffer>());
                 fresh.FindProperty("showFromStage").intValue = s.fromStage;
+                fresh.FindProperty("ammoFor").objectReferenceValue = gun;
                 fresh.ApplyModifiedPropertiesWithoutUndo();
+                if (gun != null) t.GetComponent<ShopOffer>().RefreshDisplay();   // the box, not a chart card
                 made++;
                 continue;
             }
@@ -291,6 +299,7 @@ public static class ShopBuilder
             var so = new SerializedObject(offer);
             so.FindProperty("item").objectReferenceValue = item;
             so.FindProperty("location").stringValue = s.location ?? "";
+            so.FindProperty("ammoFor").objectReferenceValue = gun;
             so.FindProperty("price").intValue = s.price;
             so.FindProperty("showFromStage").intValue = s.fromStage;
             so.ApplyModifiedProperties();

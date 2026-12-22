@@ -774,7 +774,7 @@ public class SnapjawBoss : NetworkBehaviour, IDamageable
     {
         if (item == null || item.worldPrefab == null) return;
         Vector3 at = transform.position + transform.right * side + Vector3.up * 1.5f;
-        GameObject go = Instantiate(item.worldPrefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        GameObject go = WorldItem.FromPool(item.worldPrefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         ServerManager.Spawn(go);
         if (go.TryGetComponent(out WorldItem w))
         {

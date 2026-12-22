@@ -139,15 +139,24 @@ public static class CoachGun
         float scale = v.lossyScale.x;
         for (int i = from; i < from + count && i < Chambers.Length; i++)
         {
-            GameObject shell = MakeShell(null, withCollider: !inView);   // your own view's copy is drawn small and near: it just drops away
-            shell.transform.SetPositionAndRotation(v.TransformPoint(InItem(Chambers[i], OpenAngle)), v.rotation * Quaternion.Euler(OpenAngle, 0f, 0f));
+            // From the EffectPool. Your own view's copy is drawn small and near: it just drops away (no collider).
+            GameObject shell = EffectPool.Get(inView ? "Shell (view)" : "Shell", inView ? (System.Func<GameObject>)MakeViewShell : MakeWorldShell,
+                                              v.TransformPoint(InItem(Chambers[i], OpenAngle)), v.rotation * Quaternion.Euler(OpenAngle, 0f, 0f));
             shell.transform.localScale = Vector3.one * scale;
-            var body = shell.AddComponent<Rigidbody>();
-            body.mass = 0.02f;
+            var body = shell.GetComponent<Rigidbody>();
             body.linearVelocity = v.TransformDirection(new Vector3((i == 0 ? -0.4f : 0.4f), 1.6f, -1.2f)) * (inView ? 1f : 1f);
             body.angularVelocity = Random.insideUnitSphere * 12f;
-            Object.Destroy(shell, inView ? 0.8f : 4f);
+            EffectPool.ReleaseAfter(shell, inView ? 0.8f : 4f);
         }
+    }
+
+    // A thrown-out shell, made once for the pool: the shell plus the physics that throws it.
+    private static GameObject MakeViewShell() => Thrown(MakeShell(null, withCollider: false));
+    private static GameObject MakeWorldShell() => Thrown(MakeShell(null, withCollider: true));
+    private static GameObject Thrown(GameObject shell)
+    {
+        shell.AddComponent<Rigidbody>().mass = 0.02f;
+        return shell;
     }
 
     // A shotgun shell from Unity shapes: a red paper body along +Z and a brass base at its back (its pivot).

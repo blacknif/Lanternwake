@@ -19,6 +19,7 @@ public class GameHud : MonoBehaviour
     private static GameHud instance;
     private static readonly Color Cream = new Color32(0xF4, 0xEF, 0xE4, 0xFF), Navy = new Color32(0x0F, 0x1B, 0x26, 0xFF);
     private static readonly Color Teal = new Color32(0x4F, 0xC1, 0xB6, 0xFF), Coral = new Color32(0xE0, 0x50, 0x3F, 0xFF);
+    private static readonly Color Amber = new Color32(0xF5, 0xA6, 0x23, 0xFF);
 
     private PanelRenderer panelRenderer;
     private int uiVersion;
@@ -93,9 +94,11 @@ public class GameHud : MonoBehaviour
     // Breath ring, rising bubbles
     private const float RingSize = 48f, RingRadius = 19f, BubbleSize = 24f;   // as in Lanternwake.uss
     private VisualElement breathRing, breathBubble;
-    private VisualElement crosshair, gunSight, roundsRow, hitMarker;
+    private VisualElement crosshair, gunSight, roundsRow, hitMarker, actionRing;
+    private Ring ringKind = Ring.None;
+    private float ringValue;
     private float hitShownAt = -10f;
-    private bool hitKill, hitShowing;
+    private bool hitShowing;
     private readonly VisualElement[] ticks = new VisualElement[4];
     private readonly List<VisualElement> roundPips = new List<VisualElement>();
     private int roundsLoaded = -1, roundsCap;
@@ -386,27 +389,77 @@ public class GameHud : MonoBehaviour
 
     private const float MinTickGap = 8f, TickLength = 11f;
 
-    /// <summary>Your hit landed: a small amber × flashes on the crosshair (kill = a big one, a little longer).</summary>
-    public static void ShowHitMarker(bool kill)
+    public enum HitMark { Surface, Hit, Kill }
+
+    /// <summary>Your shot or swing landed: a small amber × flashes on the crosshair (Kill = a big one, a little longer;
+    /// Surface = a small, quick cream one for a wall or the ground).</summary>
+    public static void ShowHitMarker(HitMark mark)
     {
         if (instance == null) return;
-        if (!kill && instance.hitKill && Time.time - instance.hitShownAt < HitKillSeconds * 0.5f) return;   // don't cut a kill's short
+        float since = Time.time - instance.hitShownAt;
+        if (instance.hitShowing && instance.hitMark > mark && since < instance.HitLength * 0.5f) return;   // don't cut a bigger one short
         instance.hitShownAt = Time.time;
-        instance.hitKill = kill;
+        instance.hitMark = mark;
         instance.hitShowing = true;
-        if (instance.hitMarker != null) instance.hitMarker.style.display = DisplayStyle.Flex;
+        if (instance.hitMarker == null) return;
+        instance.hitMarker.style.display = DisplayStyle.Flex;
+        instance.hitMarker.EnableInClassList("surface", mark == HitMark.Surface);
     }
 
-    private const float HitSeconds = 0.22f, HitKillSeconds = 0.4f;
+    private HitMark hitMark;
+    private const float HitSeconds = 0.22f, HitKillSeconds = 0.4f, HitSurfaceSeconds = 0.15f;
+    private float HitLength => hitMark == HitMark.Kill ? HitKillSeconds : hitMark == HitMark.Surface ? HitSurfaceSeconds : HitSeconds;
+
+    public enum Ring { None, Charge, Rope }
+
+    /// <summary>The ring round the crosshair (0..1 of it drawn): an axe's Charge (amber, teal when full) or the harpoon's
+    /// Rope out (teal, coral near its end). None hides it.</summary>
+    public static void SetActionRing(Ring kind, float value)
+    {
+        if (instance == null) return;
+        value = Mathf.Clamp01(value);
+        if (kind == instance.ringKind && Mathf.Abs(value - instance.ringValue) < 0.004f) return;
+        instance.ringKind = kind;
+        instance.ringValue = value;
+        if (instance.actionRing == null) return;
+        instance.actionRing.style.display = kind == Ring.None ? DisplayStyle.None : DisplayStyle.Flex;
+        instance.actionRing.MarkDirtyRepaint();
+    }
+
+    private const float ActionRingRadius = 26f;
+
+    // Like the breath ring: a navy track, and the part that's done over it.
+    private void DrawActionRing(MeshGenerationContext ctx)
+    {
+        Rect r = actionRing.contentRect;
+        if (r.width <= 0f || ringKind == Ring.None) return;
+        Painter2D p = ctx.painter2D;
+        Vector2 c = r.center;
+        p.lineCap = LineCap.Round;
+        p.lineWidth = 7f;
+        p.strokeColor = new Color(Navy.r, Navy.g, Navy.b, 0.7f);
+        p.BeginPath();
+        p.Arc(c, ActionRingRadius, Angle.Degrees(0f), Angle.Degrees(360f));
+        p.Stroke();
+        if (ringValue <= 0.002f) return;
+        p.lineWidth = 3.5f;
+        p.strokeColor = ringKind switch
+        {
+            Ring.Charge => ringValue >= 0.999f ? Teal : Amber,
+            _ => ringValue > 0.85f ? Coral : Teal,   // the rope
+        };
+        p.BeginPath();
+        p.Arc(c, ActionRingRadius, Angle.Degrees(-90f), Angle.Degrees(-90f + 360f * ringValue));
+        p.Stroke();
+    }
 
     // The marker pops out a little bigger, then shrinks back and fades.
     private void UpdateHitMarker(float now)
     {
         if (hitMarker == null || !hitShowing) return;
-        float length = hitKill ? HitKillSeconds : HitSeconds;
-        float t = (now - hitShownAt) / length;
+        float t = (now - hitShownAt) / HitLength;
         if (t >= 1f) { hitShowing = false; hitMarker.style.display = DisplayStyle.None; return; }
-        float size = (hitKill ? 1.6f : 1f) * (1f + 0.35f * (1f - t) * (1f - t));
+        float size = (hitMark == HitMark.Kill ? 1.6f : hitMark == HitMark.Surface ? 0.75f : 1f) * (1f + 0.35f * (1f - t) * (1f - t));
         hitMarker.style.scale = new Scale(new Vector3(size, size, 1f));
         hitMarker.style.opacity = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f;
     }
@@ -911,6 +964,12 @@ public class GameHud : MonoBehaviour
             hitMarker.Add(tick);
         }
         gunSight.parent.Insert(gunSight.parent.IndexOf(gunSight) + 1, hitMarker);
+        // The action ring (axe charge, harpoon rope, reload), drawn in code like the breath ring.
+        actionRing = new VisualElement { name = "action-ring", pickingMode = PickingMode.Ignore };
+        actionRing.AddToClassList("hud-action-ring");
+        actionRing.generateVisualContent += DrawActionRing;
+        actionRing.style.display = ringKind == Ring.None ? DisplayStyle.None : DisplayStyle.Flex;
+        hitMarker.parent.Insert(hitMarker.parent.IndexOf(hitMarker), actionRing);   // under the hit marker
         roundsRow = new VisualElement { name = "rounds", pickingMode = PickingMode.Ignore };
         roundsRow.AddToClassList("hud-rounds");
         roundsRow.EnableInClassList("reloading", roundsLoading);

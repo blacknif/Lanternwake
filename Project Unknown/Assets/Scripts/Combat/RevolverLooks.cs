@@ -178,14 +178,12 @@ public static class RevolverLooks
         for (int i = from; i < from + count && i < Chambers; i++)
         {
             Vector3 mouth = Mouth(i, OpenAngle, spin, out Vector3 inward);
-            GameObject c = LeverRifle.Case(withCollider: !inView);   // your own view's copy is drawn small and near: it just drops away
-            c.transform.SetPositionAndRotation(v.TransformPoint(mouth), v.rotation * Quaternion.LookRotation(inward, Vector3.up));
+            GameObject c = LeverRifle.ThrownCase(inView, v.TransformPoint(mouth), v.rotation * Quaternion.LookRotation(inward, Vector3.up));
             c.transform.localScale = Vector3.one * v.lossyScale.x * (RoundLength / LeverRifle.RoundLength);
-            var body = c.AddComponent<Rigidbody>();
-            body.mass = 0.01f;
+            var body = c.GetComponent<Rigidbody>();
             body.linearVelocity = v.TransformDirection(-inward * 1.3f + Vector3.up * 0.4f) + Random.insideUnitSphere * 0.25f;
             body.angularVelocity = Random.insideUnitSphere * 12f;
-            Object.Destroy(c, inView ? 0.8f : 4f);
+            EffectPool.ReleaseAfter(c, inView ? 0.8f : 4f);
         }
     }
 }

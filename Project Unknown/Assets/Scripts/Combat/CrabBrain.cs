@@ -41,9 +41,13 @@ public class CrabBrain : CreatureBrain
     private Transform chasing, ignoring;
     private CrabAnimator looks;
 
-    protected override void Start()
+    protected override void OnEnable()
     {
-        base.Start();
+        base.OnEnable();
+        // A fresh plan each time it's switched on (it may be one reused from the pool).
+        chasing = ignoring = null;
+        nextWander = backOffUntil = ignoreUntil = 0f;
+        noticeEnds = nipLandsAt = -1f;
         wanderTarget = transform.position;
         looks = GetComponent<CrabAnimator>();
     }

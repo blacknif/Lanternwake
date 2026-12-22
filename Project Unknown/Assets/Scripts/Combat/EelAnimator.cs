@@ -194,6 +194,9 @@ public class EelAnimator : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (dt <= 0f || restPos == null) return;
+        // Far from this PC's camera (lost in the fog): no wiggle, it isn't worth the work (Jovan, 21 Dec).
+        if (!Creature.NearView(transform.position)) { lastPosition = transform.position; return; }
+        if ((transform.position - lastPosition).sqrMagnitude > 25f) lastPosition = transform.position;   // reused somewhere else: not a burst of speed
         speed = Mathf.Lerp(speed, Vector3.Distance(transform.position, lastPosition) / dt, 1f - Mathf.Exp(-dt * 6f));
         lastPosition = transform.position;
 

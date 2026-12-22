@@ -25,7 +25,7 @@ public class WeaponData : ScriptableObject
     [Min(0)] public int magazineSize = 1;
     [Tooltip("Seconds to load again. An empty magazine reloads by itself; R reloads early.")]
     [Min(0f)] public float reloadSeconds = 1.2f;
-    [Tooltip("Most shots you can carry, loaded ones included (the number on the hotbar). The boat's Supply Chest refills to this.")]
+    [Tooltip("Most shots you can carry, loaded ones included (the number on the hotbar). Boxes of rounds from the shop fill it to this.")]
     [Min(0)] public int maxAmmo = 6;
     [Tooltip("Load one shell at a time (a break-open shotgun): it opens, each shell goes in by hand, then it snaps shut. " +
              "Click while it's loading to stop after the shell in your hand. (Reload Seconds isn't used then.)")]
@@ -149,7 +149,7 @@ public class WeaponData : ScriptableObject
     /// <summary>The rope's length and reel speed, with the crew's Harpoon upgrade.</summary>
     public float Rope => tethered ? BoatUpgrades.HarpoonRope(ropeLength) : ropeLength;
     public float Reel => tethered ? BoatUpgrades.HarpoonReel(reelSpeed) : reelSpeed;
-    /// <summary>Uses up shots (the hotbar number, the Supply Chest). The harpoon on its rope doesn't.</summary>
+    /// <summary>Uses up shots (the hotbar number; refilled by boxes of rounds from the shop). The harpoon on its rope doesn't.</summary>
     public bool UsesAmmo => magazineSize > 0 && !tethered;
 
     /// <summary>A freshly bought, found or refilled weapon: all ammo, a full magazine.</summary>

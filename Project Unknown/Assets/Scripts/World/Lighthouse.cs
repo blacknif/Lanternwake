@@ -211,7 +211,7 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     {
         if (lensShard == null || lensShard.worldPrefab == null) { Debug.LogWarning("[Lighthouse] No Lens Shard item set (Create Lens Shard Item).", this); return; }
         Vector3 from = heart != null ? heart.transform.position + Vector3.up * 0.4f : transform.position + transform.forward * 3f + Vector3.up * 1.5f;
-        GameObject go = Instantiate(lensShard.worldPrefab, from, Quaternion.identity);
+        GameObject go = WorldItem.FromPool(lensShard.worldPrefab, from, Quaternion.identity);
         ServerManager.Spawn(go);
         if (go.TryGetComponent(out WorldItem w)) w.Launch(Vector3.up * 2.5f + transform.forward * 1.2f);
         Debug.Log($"[Lighthouse] A Lens Shard rises from the {region} lamp.", this);

@@ -5,6 +5,10 @@
 // rides along exactly through waves and turns and guests see it in the same spot. In the sea: it floats and bobs on
 // the waves (the same waves on every PC). A lantern remembers whether it's lit (synced), so a lit lantern put down
 // on the deck keeps lighting it.
+// Optimisation (Jovan, 22 Dec): item objects come from FishNet's object pool (FromPool) and go back into it when picked
+// up or sold, on every PC, so OnStartServer/OnStartClient put a reused one back to new. Loose ones sit under
+// Items/<kind> in the Hierarchy. Far from every player a loose item rests (no physics) until someone comes near.
+using FishNet;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
@@ -42,6 +46,21 @@ public class WorldItem : NetworkBehaviour, IInteractable
     private readonly SyncVar<bool> washedUp = new SyncVar<bool>();   // lying on a beach (LootBeach): it glints
     private bool note;   // host only: a washed-up bottle with a note inside (LootBeach); read when picked up
     private readonly SyncVar<byte> grade = new SyncVar<byte>();   // a creature part's grade (ItemData.Stars), 0 = none   // a lantern's light (only used by Use = Light items)
+    private bool parked;           // host only: resting, far from every player
+    private float nextParkCheck;
+
+    /// <summary>Host: which life this object is on (counts up each time it's spawned, as it's reused from the pool), so
+    /// a list that remembers an item can tell it's been picked up even once the same object is back somewhere else.</summary>
+    public int Life { get; private set; }
+
+    /// <summary>Host: an item's world object at this spot, out of FishNet's object pool when one is spare (else made
+    /// new). Not spawned yet: ServerManager.Spawn it as before.</summary>
+    public static GameObject FromPool(GameObject prefab, Vector3 position, Quaternion rotation)
+    {
+        if (prefab.TryGetComponent(out NetworkObject nob) && InstanceFinder.NetworkManager != null)
+            return InstanceFinder.NetworkManager.GetPooledInstantiated(nob, position, rotation, asServer: true).gameObject;
+        return Instantiate(prefab, position, rotation);
+    }
 
     public ItemData Data => data;
     public bool Lit => lit.Value;
@@ -88,13 +107,25 @@ public class WorldItem : NetworkBehaviour, IInteractable
         // then stays put in the world while the boat moves and bobs around it. FishNet's own Rigidbody setting does the same.
         body.isKinematic = true;
         body.interpolation = RigidbodyInterpolation.None;
+        // Despawned (picked up, sold) it goes back into the pool instead of being destroyed. Set as the default, not
+        // per despawn: FishNet falls back to the default for an item stuck on the boat. Scene items are switched off.
+        NetworkObject own = GetComponent<NetworkObject>();
+        if (own != null && !own.IsSceneObject) own.SetDefaultDespawnType(DespawnType.Pool);
         lit.OnChange += (_, on, _) => ItemGlow.Apply(gameObject, data, on, withLight: true, withFlame: true);
         washedUp.OnChange += (_, on, _) => { if (on) Glint(); };
     }
 
     private void Glint()
     {
-        if (!TryGetComponent(out LootGlint _)) gameObject.AddComponent<LootGlint>();
+        if (TryGetComponent(out LootGlint glint)) glint.enabled = true;   // reused: it had one from an earlier life
+        else gameObject.AddComponent<LootGlint>();
+    }
+
+    public override void OnStartNetwork()
+    {
+        base.OnStartNetwork();
+        // Loose ones sit under Items/<kind> in the Hierarchy. Ones placed in the scene, or on the boat, stay put.
+        if (!NetworkObject.IsSceneObject && transform.parent == null) HierarchyFolders.Put(transform, "Items", name);
     }
 
     public override void OnStartClient()
@@ -102,19 +133,28 @@ public class WorldItem : NetworkBehaviour, IInteractable
         base.OnStartClient();
         ItemGlow.Apply(gameObject, data, lit.Value, withLight: true, withFlame: true);
         if (washedUp.Value) Glint();
+        else if (TryGetComponent(out LootGlint glint)) glint.enabled = false;   // reused, no longer washed up
     }
 
     public override void OnStartServer()
     {
         base.OnStartServer();
-        if (stuckOn != null) return;
+        // A reused item (from the pool) starts fresh: not taken, loose, no note, a gun full. (FishNet resets the SyncVars.)
+        Life++;
+        taken = note = parked = false;
+        touchingDeck = stuckOn = null;
+        lastDeckTouch = stillSince = -1f;
+        nextParkCheck = Time.time + 3f;   // let it land first (a far beach's wash-up would rest in mid-air)
+        Ammo = Loaded = -1;
         body.isKinematic = false;   // the host simulates it
         body.interpolation = smoothing;
+        body.linearVelocity = body.angularVelocity = Vector3.zero;
     }
 
     /// <summary>Host: give a freshly dropped/thrown item its speed.</summary>
     public void Launch(Vector3 velocity)
     {
+        parked = false;
         body.isKinematic = false;
         body.interpolation = smoothing;
         body.linearVelocity = velocity;
@@ -144,8 +184,33 @@ public class WorldItem : NetworkBehaviour, IInteractable
 
     private void FixedUpdate()
     {
-        if (!IsServerInitialized || body.isKinematic || stuckOn != null) return;
+        if (!IsServerInitialized || stuckOn != null) return;
+        if (Time.time >= nextParkCheck)
+        {
+            nextParkCheck = Time.time + 0.5f + Random.value * 0.2f;   // spread out, so they don't all check on one frame
+            Park(!PlayerWithin(ParkRange));
+        }
+        if (parked || body.isKinematic) return;
         if (!Float()) TrySettle();   // never settles while floating
+    }
+
+    // Far from every player a loose item stops simulating (bobbing on the waves, sliding) and waits where it is until
+    // someone comes near: nobody can see it move, and a lot of floating drops add up (Jovan, 22 Dec).
+    private const float ParkRange = 150f;
+
+    private void Park(bool far)
+    {
+        if (far == parked || (far && body.isKinematic)) return;
+        parked = far;
+        body.isKinematic = far;
+        if (!far) body.interpolation = smoothing;
+    }
+
+    private bool PlayerWithin(float range)
+    {
+        foreach (PlayerIdentity p in PlayerIdentity.OnServer)
+            if (p != null && (p.transform.position - transform.position).sqrMagnitude < range * range) return true;
+        return false;
     }
 
     // Archimedes, simply: the deeper the item's box is under the wave, the harder the water pushes it up.

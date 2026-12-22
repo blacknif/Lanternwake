@@ -47,6 +47,7 @@ public class LootBeach : MonoBehaviour
     private static List<SpawnerSave> pendingLoad;
 
     private readonly List<WorldItem> lying = new List<WorldItem>();
+    private readonly List<int> lyingLife = new List<int>();   // each one's WorldItem.Life when it washed up (objects are reused)
     private int refillDay = int.MinValue, collected;
     private int nightBonusDay = int.MinValue;   // the day whose night bonus has washed up (not saved: a reload at night may bring one more)
     private bool started;
@@ -72,7 +73,7 @@ public class LootBeach : MonoBehaviour
     // ============ Host ============
     private void Update()
     {
-        if (!InstanceFinder.IsServerStarted) { started = false; serverSince = -1f; lying.Clear(); return; }
+        if (!InstanceFinder.IsServerStarted) { started = false; serverSince = -1f; lying.Clear(); lyingLife.Clear(); return; }
         if (serverSince < 0f) serverSince = Time.unscaledTime;
         if (!started)
         {
@@ -89,7 +90,12 @@ public class LootBeach : MonoBehaviour
         int today = Today();
         if (today != refillDay) { refillDay = today; collected = 0; }   // dawn: the tide brings more
         for (int i = lying.Count - 1; i >= 0; i--)
-            if (lying[i] == null || lying[i].Taken) { lying.RemoveAt(i); collected++; }   // picked up
+            if (lying[i] == null || lying[i].Taken || lying[i].Life != lyingLife[i])   // picked up (and perhaps already reused)
+            {
+                lying.RemoveAt(i);
+                lyingLife.RemoveAt(i);
+                collected++;
+            }
         int wanted = count - collected - lying.Count;
         for (int i = 0; i < wanted; i++) if (!WashUpOne()) break;
 
@@ -110,13 +116,17 @@ public class LootBeach : MonoBehaviour
     {
         if (item == null || item.worldPrefab == null) return false;
         if (!TryFindSpot(out Vector3 at)) return false;
-        GameObject go = Instantiate(item.worldPrefab, at + Vector3.up * 0.3f, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
+        GameObject go = WorldItem.FromPool(item.worldPrefab, at + Vector3.up * 0.3f, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
         InstanceFinder.ServerManager.Spawn(go);
         if (go.TryGetComponent(out WorldItem w))
         {
             w.SetWashedUp();
             if (item.Id == NoteItem && UnityEngine.Random.value < noteChance && PointOfInterest.NearestUnfound(at) != null) w.SetNote();
-            into?.Add(w);
+            if (into != null)
+            {
+                into.Add(w);
+                if (into == lying) lyingLife.Add(w.Life);
+            }
         }
         return true;
     }

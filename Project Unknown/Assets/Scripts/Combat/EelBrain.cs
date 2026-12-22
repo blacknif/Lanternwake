@@ -61,9 +61,16 @@ public class EelBrain : CreatureBrain
     private Transform ignoring;
     private float ignoreUntil;
 
-    protected override void Start()
+    protected override void OnEnable()
     {
-        base.Start();
+        base.OnEnable();
+        // A fresh plan each time it's switched on (it may be one reused from the pool).
+        charging = false;
+        biteLandsAt = coilEnds = -1f;
+        nextBite = nextWander = 0f;
+        huntingBoat = null;
+        ignoring = null;
+        ignoreUntil = 0f;
         angle = Random.Range(0f, 360f);
         radius = Random.Range(circleRadius.x, circleRadius.y);
         nextCharge = Time.time + Random.Range(chargeEvery.x, chargeEvery.y);

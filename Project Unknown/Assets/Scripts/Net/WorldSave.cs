@@ -331,7 +331,7 @@ public class WorldSave : MonoBehaviour
     {
         ItemData data = ItemData.Find(saved.id);
         if (data == null || data.worldPrefab == null) return null;
-        GameObject go = Instantiate(data.worldPrefab, position, rotation);
+        GameObject go = WorldItem.FromPool(data.worldPrefab, position, rotation);
         InstanceFinder.ServerManager.Spawn(go);
         if (!go.TryGetComponent(out WorldItem placed)) return null;
         placed.SetLit(saved.lit);

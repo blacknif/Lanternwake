@@ -23,10 +23,35 @@ public abstract class CreatureBrain : MonoBehaviour
 
     protected virtual void Awake() => creature = GetComponent<Creature>();
 
-    protected virtual void Start()
+    // Every time it's switched on: when first made, and when reused from the pool somewhere new (Start only runs once).
+    protected virtual void OnEnable()
     {
         homePoint = transform.position;
         lastPosition = transform.position;
+        Speed = 0f;
+        swayFrom = transform.rotation;
+        turnSide = 1f;
+        turnSideUntil = 0f;
+        progressBest = float.MaxValue;
+        progressSince = 0f;
+        playerNear = true;
+        nextNearCheck = 0f;
+    }
+
+    // Host: with no player within this far nobody can see it or meet it, so it stops thinking (the raycasts round
+    // rocks, the hunting) and waits where it is until someone comes (Jovan, 21 Dec). Eels notice a boat at 60 m.
+    private const float SleepRange = 150f;
+    private bool playerNear = true;
+    private float nextNearCheck;
+
+    private bool PlayerNear()
+    {
+        if (Time.time < nextNearCheck) return playerNear;
+        nextNearCheck = Time.time + 0.5f + Random.value * 0.2f;   // spread out, so they don't all check on one frame
+        playerNear = false;
+        foreach (PlayerIdentity p in PlayerIdentity.OnServer)
+            if (p != null && (p.transform.position - transform.position).sqrMagnitude < SleepRange * SleepRange) { playerNear = true; break; }
+        return playerNear;
     }
 
     /// <summary>Host: the spawn area it belongs to (it stays near it).</summary>
@@ -37,6 +62,7 @@ public abstract class CreatureBrain : MonoBehaviour
         float dt = Time.deltaTime;
         if (dt > 0f)
         {
+            if ((transform.position - lastPosition).sqrMagnitude > 25f) lastPosition = transform.position;   // jumped, not swum
             Speed = Mathf.Lerp(Speed, Vector3.Distance(transform.position, lastPosition) / dt, 1f - Mathf.Exp(-dt * 8f));
             lastPosition = transform.position;
         }
@@ -45,6 +71,7 @@ public abstract class CreatureBrain : MonoBehaviour
         if (creature.IsStunned) { Sway(); return; }                         // frozen, swaying, while stunned
         swayFrom = transform.rotation;
         if (creature.IsHooked) { FightReel(dt); return; }
+        if (!PlayerNear()) return;
         Think(dt);
     }
 

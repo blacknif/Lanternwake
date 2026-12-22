@@ -118,18 +118,27 @@ public static class LeverRifle
     {
         if (visual == null) return;
         Transform v = visual.transform;
-        GameObject c = MakeRound(null, withCollider: !inView, spent: true);
-        c.transform.SetPositionAndRotation(v.TransformPoint(Port), v.rotation * Quaternion.Euler(-60f, 30f, 0f));
+        GameObject c = ThrownCase(inView, v.TransformPoint(Port), v.rotation * Quaternion.Euler(-60f, 30f, 0f));
         c.transform.localScale = Vector3.one * v.lossyScale.x;
-        var body = c.AddComponent<Rigidbody>();
-        body.mass = 0.01f;
+        var body = c.GetComponent<Rigidbody>();
         body.linearVelocity = v.TransformDirection(new Vector3(1.1f, 1.8f, -0.3f));
         body.angularVelocity = Random.insideUnitSphere * 15f;
-        Object.Destroy(c, inView ? 0.8f : 4f);
+        EffectPool.ReleaseAfter(c, inView ? 0.8f : 4f);
     }
 
-    /// <summary>A spent brass case (the Revolver's are thrown out of its cylinder too).</summary>
-    public static GameObject Case(bool withCollider) => MakeRound(null, withCollider, spent: true);
+    /// <summary>A spent brass case from the EffectPool, with physics to throw it (the Revolver's are thrown out of its
+    /// cylinder too). Your own view's copy has no collider: it's drawn small and near, it just drops away.
+    /// Put it back with EffectPool.ReleaseAfter.</summary>
+    public static GameObject ThrownCase(bool inView, Vector3 at, Quaternion turn) =>
+        EffectPool.Get(inView ? "Case (view)" : "Case", inView ? (System.Func<GameObject>)MakeViewCase : MakeWorldCase, at, turn);
+
+    private static GameObject MakeViewCase() => Thrown(MakeRound(null, withCollider: false, spent: true));
+    private static GameObject MakeWorldCase() => Thrown(MakeRound(null, withCollider: true, spent: true));
+    private static GameObject Thrown(GameObject c)
+    {
+        c.AddComponent<Rigidbody>().mass = 0.01f;
+        return c;
+    }
     /// <summary>A live round, held in the fingers while loading (no collider).</summary>
     public static GameObject LiveRound(Transform parent) => MakeRound(parent, withCollider: false);
 

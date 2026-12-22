@@ -126,7 +126,7 @@ public class CrabAnimator : MonoBehaviour
     private byte lastMode = 255;
     private float alertT = -1f, nipT = -1f, hurtT = -1f, peckT = -1f, clackT = -1f, dyingT = -1f;
     private int nipClaw, peckClaw, clacks;
-    private bool snapped, pecked;
+    private bool snapped, pecked, resting;
     private Vector3 hurtFrom;
     private float nextPeck, nextClack;
 
@@ -276,13 +276,22 @@ public class CrabAnimator : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (dt <= 0f || legs == null) return;
+        // Far from this PC's camera (lost in the fog): legs rest, it isn't worth the work (Jovan, 21 Dec). Back in
+        // range, or reused from the pool somewhere else: the feet start again under the body, not where they were.
+        if (!Creature.NearView(transform.position)) { lastPosition = transform.position; resting = true; return; }
+        if (resting || (transform.position - lastPosition).sqrMagnitude > 25f)
+        {
+            resting = false;
+            lastPosition = transform.position;
+            foreach (Leg leg in legs) { leg.stepping = false; leg.footW = Ground(transform.TransformPoint(leg.home)); }
+        }
         Vector3 moved = (transform.position - lastPosition) / dt;
         lastPosition = transform.position;
         velocity = Vector3.Lerp(velocity, moved, 1f - Mathf.Exp(-dt * 10f));
         speed = new Vector3(velocity.x, 0f, velocity.z).magnitude;
         stillFor = speed < 0.12f ? stillFor + dt : 0f;
 
-        if (creature.IsAlive && dyingT >= 0f) dyingT = -1f;   // came back (the test dummy)
+        if (creature.IsAlive && dyingT >= 0f) { dyingT = -1f; curl = 0f; }   // came back (the test dummy, or reused from the pool)
         byte mode = creature.Mode;
         if (mode != lastMode)
         {

@@ -207,7 +207,7 @@ public class SnapjawSummoning : NetworkBehaviour
         if (keys[k].worldPrefab == null) return;
         Transform home = k < keyHomes.Length ? keyHomes[k] : null;
         if (home == null) { Debug.LogWarning($"[Summoning] {keys[k].displayName} has no home spot (run Set Up Snapjaw Summoning).", this); return; }
-        GameObject go = Instantiate(keys[k].worldPrefab, home.position + Vector3.up * 0.4f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        GameObject go = WorldItem.FromPool(keys[k].worldPrefab, home.position + Vector3.up * 0.4f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         ServerManager.Spawn(go);
         if (go.TryGetComponent(out WorldItem w)) w.SetWashedUp();   // it glints, so it's easy to spot
         Debug.Log($"[Summoning] {keys[k].displayName} is waiting at {home.parent?.name ?? home.name}.", this);

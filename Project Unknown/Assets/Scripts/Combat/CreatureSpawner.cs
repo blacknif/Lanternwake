@@ -3,6 +3,7 @@
 // Count creatures, refilled at dawn each in-game day: what the crew kills today stays dead until tomorrow, and the
 // world save remembers it. Not networked itself; the creatures it spawns are.
 // Lanternwake → Combat → Add Eel Spawner / Add Crab Spawner At Scene View makes one. Each needs a unique name (its save id).
+// Creatures come out of FishNet's object pool and go back into it (21 Dec): a dawn refill reuses the day's dead.
 using System.Collections.Generic;
 using FishNet;
 using FishNet.Object;
@@ -112,7 +113,7 @@ public class CreatureSpawner : MonoBehaviour
             if (far == null) return;
             living.Remove(far);
             far.Died -= OnDied;
-            if (far.TryGetComponent(out NetworkObject nob) && nob.IsSpawned) InstanceFinder.ServerManager.Despawn(nob);
+            if (far.TryGetComponent(out NetworkObject nob) && nob.IsSpawned) InstanceFinder.ServerManager.Despawn(nob, DespawnType.Pool);
         }
     }
 
@@ -123,7 +124,7 @@ public class CreatureSpawner : MonoBehaviour
     {
         if (prefab == null) return false;
         if (!TryFindSpot(out Vector3 at)) return false;
-        NetworkObject nob = Instantiate(prefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        NetworkObject nob = InstanceFinder.NetworkManager.GetPooledInstantiated(prefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), asServer: true);
         if (nob.TryGetComponent(out Creature creature))
         {
             creature.Died += OnDied;

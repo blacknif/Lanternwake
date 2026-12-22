@@ -3,7 +3,7 @@
 // through players (no friendly fire), items, triggers and our own boat (so you can shoot over the rail).
 // Step() is the maths, used by PlayerWeapons' harpoon on a rope. The component is a free-flying shot for guns without
 // a rope (pistols later): every PC flies its own copy from the same start, only the host's copy deals the damage,
-// and it sticks where it lands.
+// and it sticks where it lands. Shots are reused from the EffectPool (21 Dec), not made and destroyed each time.
 using UnityEngine;
 
 public class HarpoonFlight : MonoBehaviour
@@ -67,14 +67,24 @@ public class HarpoonFlight : MonoBehaviour
                               FishNet.Object.NetworkObject shooter)
     {
         if (weapon == null || (!authoritative && !visible)) return;
-        var go = new GameObject(authoritative ? "Shot (host)" : "Shot");
-        go.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction));
-        var flight = go.AddComponent<HarpoonFlight>();
+        // One pool per gun's look; the host's unseen damage copy has no look at all.
+        string kind = visible ? "Shot " + weapon.name : "Shot (unseen)";
+        GameObject go = EffectPool.Get(kind, () => MakeShot(weapon, visible), origin, Quaternion.LookRotation(direction));
+        var flight = go.GetComponent<HarpoonFlight>();
         flight.weapon = weapon;
         flight.velocity = direction.normalized * weapon.projectileSpeed;
         flight.authoritative = authoritative;
         flight.shooter = shooter;
+        flight.stuck = false;   // a reused shot starts fresh
+        flight.flown = flight.underwater = 0f;
+    }
+
+    private static GameObject MakeShot(WeaponData weapon, bool visible)
+    {
+        var go = new GameObject("Shot");
+        go.AddComponent<HarpoonFlight>();
         if (visible) MakeLook(weapon, go.transform);
+        return go;
     }
 
     /// <summary>The shot's look under `parent`: the weapon's Projectile Model, or a plain dark rod with its tip at the pivot.</summary>
@@ -113,7 +123,7 @@ public class HarpoonFlight : MonoBehaviour
             Stick(hit);
             return;
         }
-        if (ended) { Destroy(gameObject); return; }
+        if (ended) { EffectPool.Release(gameObject); return; }
         transform.position = pos;
         if (velocity.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(velocity);
     }
@@ -123,6 +133,9 @@ public class HarpoonFlight : MonoBehaviour
         stuck = true;
         transform.position = hit.point;
         transform.SetParent(hit.collider.transform, true);   // rides along with what it hit
+        // Your own shot hitting a wall, the ground or the water's edge: a small cream marker (a creature's comes from the host).
+        if (!authoritative && shooter != null && shooter.IsOwner && hit.collider.GetComponentInParent<IDamageable>() == null)
+            GameHud.ShowHitMarker(GameHud.HitMark.Surface);
         if (authoritative)
         {
             IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
@@ -135,6 +148,6 @@ public class HarpoonFlight : MonoBehaviour
             Debug.Log($"[Weapons] {weapon.name} hit {hit.collider.name}{(target != null ? " (damaged)" : "")}.");
         }
         SoundMix.PlayAt(weapon.hitSound, hit.point);
-        Destroy(gameObject, weapon.stickSeconds);
+        EffectPool.ReleaseAfter(gameObject, weapon.stickSeconds);
     }
 }

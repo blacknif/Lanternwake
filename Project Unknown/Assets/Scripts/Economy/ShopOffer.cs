@@ -5,6 +5,8 @@
 // goes coral when the crew can't afford it); a chart also shows the place's name, and turns slate once it's on the chart.
 // An upgrade card (Upgrade set): a card pinned on the wall that sells the next tier of a boat upgrade (BoatUpgrades) for
 // the whole crew: Price for Tier 2, Tier 3 Price for Tier 3 (on sale from a story stage); "Owned" once at Tier 3.
+// A box of rounds (Ammo For set, 21 Dec): fills the spare rounds of that gun in the buyer's hotbar (what's loaded stays);
+// they must carry the gun and it mustn't be full. The box shows a small copy of its gun on the lid (no words needed).
 // To sell something new: duplicate an offer under the shop building, set Item (or Location) and Price, then right-click
 // this component's header → Refresh Display (rebuilds the model on show, the look-at box and the price tag).
 using TMPro;
@@ -19,6 +21,8 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     [SerializeField] private string location;
     [Tooltip("Instead of an item: a boat upgrade line. The card sells its next tier (Price = Tier 2, Tier 3 Price = Tier 3).")]
     [SerializeField] private UpgradeLine upgrade;
+    [Tooltip("Instead of an item: rounds for this gun. Buying fills that gun's spare rounds in the buyer's hotbar (they must carry it, and it mustn't be full).")]
+    [SerializeField] private ItemData ammoFor;
     [Tooltip("Upgrade cards only: the price of Tier 3.")]
     [SerializeField, Min(0)] private int tier3Price = 60;
     [Tooltip("Upgrade cards only: Tier 3 is on sale from this story stage on (2 = Shallows relit).")]
@@ -47,12 +51,14 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     public string Location => location;
     public bool IsUpgrade => upgrade != UpgradeLine.None;
     public UpgradeLine Upgrade => upgrade;
+    public bool IsAmmo => ammoFor != null && item == null;
+    public ItemData AmmoFor => ammoFor;
     private int NextTier => BoatUpgrades.Tier(upgrade) + 1;   // 4 = all bought
     private bool UpgradeOwned => IsUpgrade && NextTier > BoatUpgrades.MaxTier;
     private bool UpgradeLocked => IsUpgrade && NextTier == 3 && StoryGoal.Stage < tier3FromStage;
     public int Price => IsUpgrade && NextTier >= 3 ? tier3Price : price;
     public string DisplayName => IsLocation ? $"Chart: {location}" : IsUpgrade ? BoatUpgrades.Label(upgrade, NextTier)
-                               : item != null ? item.displayName : name;
+                               : item != null ? item.displayName : IsAmmo ? ammoFor.displayName + " rounds" : name;
     public float HoldSeconds => holdSeconds;
 
     private void Awake()
@@ -73,10 +79,12 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     private static int Purse => CrewPurse.Instance != null ? CrewPurse.Instance.SeaGlass : 0;
     private bool OnChart => IsLocation && CrewChart.Instance != null && CrewChart.Instance.Knows(location);
 
-    /// <summary>Why it can't be bought with this much Sea Glass, or null if it can. The host asks the same.</summary>
-    public string BlockedReason(int seaGlass)
+    /// <summary>Why it can't be bought with this much Sea Glass, or null if it can. The host asks the same. buyer = the
+    /// buyer's hotbar (rounds need their gun in it).</summary>
+    public string BlockedReason(int seaGlass, PlayerInventory buyer = null)
     {
         if (!OnSale) return "Not yet";
+        if (IsAmmo && AmmoSlot(buyer, ammoFor, out bool carried) < 0) return carried ? "Full" : "No " + ammoFor.displayName;
         if (OnChart || UpgradeOwned) return "Owned";
         if (UpgradeLocked) return "Not yet";
         if (IsUpgrade && BoatUpgrades.Instance == null) return "No boat to upgrade";
@@ -87,11 +95,12 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
     // ============ IInteractable (runs on your own PC) ============
     // Few words (Chu, 24 Nov): "Buy [gem] 20"; with too little Sea Glass the same, without the key and the number in
     // coral; a place already on the chart just says "Owned".
-    public bool CanInteract(PlayerInteractor who) => shop != null && BlockedReason(Purse) == null;
+    public bool CanInteract(PlayerInteractor who) => shop != null && BlockedReason(Purse, Hotbar(who)) == null;
 
     public string GetPrompt(PlayerInteractor who)
     {
         if (shop == null) return null;
+        if (IsAmmo && AmmoSlot(Hotbar(who), ammoFor, out bool carried) < 0) return carried ? "Full" : "No " + ammoFor.displayName;
         if (OnChart || UpgradeOwned) return "Owned";
         if (UpgradeLocked) return "Not yet";
         return "Buy" + GameHud.Price(Price);
@@ -102,6 +111,23 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
         if (Time.time - lastAsked <= 0.6f) return;   // the host is still answering the last one
         lastAsked = Time.time;
         shop.RequestBuy(this);
+    }
+
+    private static PlayerInventory Hotbar(PlayerInteractor who) => who != null ? who.GetComponent<PlayerInventory>() : null;
+
+    /// <summary>The first slot holding this gun with room for more rounds, or -1 (carried = there's one, but it's full).</summary>
+    public static int AmmoSlot(PlayerInventory inventory, ItemData gun, out bool carried)
+    {
+        carried = false;
+        if (inventory == null || gun == null || gun.weapon == null || !gun.weapon.UsesAmmo) return -1;
+        for (int i = 0; i < PlayerInventory.AllSlots; i++)
+        {
+            ItemSlot s = inventory.Slot(i);
+            if (s.Id != gun.Id) continue;
+            carried = true;
+            if (s.Ammo < gun.weapon.FullAmmo) return i;
+        }
+        return -1;
     }
 
     /// <summary>On sale yet? (Some offers wait for the story.)</summary>
@@ -153,6 +179,27 @@ public class ShopOffer : MonoBehaviour, IInteractable, IHoldToUse
             // An upright card pinned on the wall (it faces this object's forward), cream with an amber border.
             Card(display, new Vector3(0f, 0.22f, 0f), new Vector3(0.3f, 0.4f, 0.016f), "Shop_UpgradeCard_Mat", new Color32(0xF4, 0xEF, 0xE4, 0xFF));
             Card(display, new Vector3(0f, 0.22f, -0.008f), new Vector3(0.34f, 0.44f, 0.008f), "Shop_UpgradeEdge_Mat", new Color32(0xF5, 0xA6, 0x23, 0xFF));
+        }
+        else if (IsAmmo)
+        {
+            // A box of rounds: tan with a band (coral for shotgun shells, amber for bullets), and a small copy of its gun
+            // lying on the lid, so you can tell which gun it's for without words.
+            bool shells = ammoFor.weapon != null && ammoFor.weapon.pellets > 1;
+            Card(display, new Vector3(0f, 0.035f, 0f), new Vector3(0.12f, 0.07f, 0.08f), "Shop_AmmoBox_Mat", new Color32(0xC9, 0xA4, 0x6A, 0xFF));
+            Card(display, new Vector3(0f, 0.035f, 0f), new Vector3(0.124f, 0.024f, 0.084f), shells ? "Shop_AmmoShells_Mat" : "Shop_AmmoBullets_Mat",
+                 shells ? new Color32(0xE0, 0x50, 0x3F, 0xFF) : new Color32(0xF5, 0xA6, 0x23, 0xFF));
+            if (ammoFor.heldModel != null)
+            {
+                var gun = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(ammoFor.heldModel, display);
+                foreach (Collider c in gun.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+                gun.transform.localRotation = Quaternion.Euler(0f, 90f, 90f);   // on its side, along the box
+                Bounds full = WorldBounds(gun.transform);
+                float length = Mathf.Max(0.01f, Mathf.Max(full.size.x, full.size.z));
+                gun.transform.localScale = Vector3.one * Mathf.Min(0.35f, 0.14f / length);   // about as long as the box
+                Bounds g = WorldBounds(gun.transform);
+                Vector3 lid = transform.TransformPoint(new Vector3(0f, 0.07f, 0f));
+                gun.transform.position += new Vector3(lid.x - g.center.x, lid.y - g.min.y, lid.z - g.center.z);
+            }
         }
         else if (IsLocation || item == null || item.heldModel == null)
         {

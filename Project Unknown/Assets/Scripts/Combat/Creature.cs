@@ -5,6 +5,9 @@
 // guests see it through the SyncVars, its NetworkTransform and two small RPCs (flash, dissolve).
 // Kill → value: stunned + harpoon ×2 · harpoon ×1.5 (a kill while hooked counts as the harpoon's) · hammer ×1 · ram ×0.5.
 // Put it on a creature's root with a collider, a kinematic Rigidbody, a NetworkObject and a NetworkTransform.
+// Optimisation (Jovan, 21 Dec): a dead one goes back into FishNet's object pool (on every PC) and is reused by the next
+// spawn, so OnStartNetwork puts it back to new. Live ones sit under Creatures/<kind> in the Hierarchy; far from your
+// camera their animators rest (NearView).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -125,13 +128,33 @@ public class Creature : NetworkBehaviour, IDamageable
     // A creature is moved by setting its position (kinematic), so touching the boat's hull would shove the boat out
     // of the way as if the creature weighed a mountain: enough eels at the hull could roll the boat over (Chu, 30 Nov).
     // Its body never touches the boat's own colliders; harpoons and hammers still hit it (they cast rays).
-    private void Start()
+    private void Start() => IgnoreHulls();
+
+    // Run again whenever its colliders come back on: Unity forgets an ignored pair once a collider is switched off.
+    private void IgnoreHulls()
     {
         foreach (BoatDeck deck in BoatDeck.All)
             if (deck != null)
                 foreach (Collider hull in deck.HullColliders)
                     foreach (Collider own in colliders)
                         if (hull != null && own != null) Physics.IgnoreCollision(own, hull, true);
+    }
+
+    // Every PC, each time it's spawned. A creature reused from the pool comes back as it was put away (shrunk, hidden,
+    // perhaps glowing), so put it back to new; FishNet has already reset its SyncVars.
+    public override void OnStartNetwork()
+    {
+        base.OnStartNetwork();
+        flashUntil = 0f;
+        stunEnds = 0f;
+        hooks = 0;
+        dissolving = null;   // stopped when it was switched off
+        if (alive.Value) ShowAlive(true);
+        UpdateGlow();        // clears any glow it was put away with
+        // Shots still stuck in it from its last life go back to the EffectPool (their timer would, but maybe too late).
+        // Done here, not as it's put away: Unity won't move children while their parent is being switched off.
+        foreach (HarpoonFlight shot in GetComponentsInChildren<HarpoonFlight>(true)) EffectPool.Release(shot.gameObject);
+        Group();
     }
 
     public override void OnStartServer()
@@ -212,7 +235,7 @@ public class Creature : NetworkBehaviour, IDamageable
             for (int i = 0; i < drop.count; i++)
             {
                 Vector3 at = transform.position + Vector3.up * 0.5f + UnityEngine.Random.insideUnitSphere * 0.3f;
-                GameObject go = Instantiate(drop.item.worldPrefab, at, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
+                GameObject go = WorldItem.FromPool(drop.item.worldPrefab, at, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
                 ServerManager.Spawn(go);
                 if (go.TryGetComponent(out WorldItem item))
                 {
@@ -228,7 +251,7 @@ public class Creature : NetworkBehaviour, IDamageable
         if (respawnSeconds <= 0f)
         {
             yield return new WaitForSeconds(1.5f);   // let the dissolve play on every PC
-            ServerManager.Despawn(gameObject);
+            ServerManager.Despawn(gameObject, DespawnType.Pool);   // kept for the next spawn, on every PC
             yield break;
         }
         yield return new WaitForSeconds(respawnSeconds);
@@ -284,6 +307,39 @@ public class Creature : NetworkBehaviour, IDamageable
         for (int i = 0; i < looks.Length; i++)
             if (looks[i] != null) { looks[i].enabled = true; looks[i].transform.localScale = lookScales[i]; }
         foreach (Collider c in colliders) if (c != null) c.enabled = true;
+        IgnoreHulls();
+    }
+
+    // ============ Far away, and the Hierarchy ============
+    /// <summary>How far from this PC's camera a creature is still animated (m). Further off it's lost in the fog.</summary>
+    public const float AnimateRange = 80f;
+    private static Vector3 viewPoint;
+    private static float viewReach;
+    private static int viewFrame = -1;
+
+    /// <summary>Every PC: close enough to this PC's camera to be worth animating? (Worked out once a frame; a zoomed
+    /// view, aiming down the sights, reaches further.)</summary>
+    public static bool NearView(Vector3 point)
+    {
+        if (viewFrame != Time.frameCount)
+        {
+            viewFrame = Time.frameCount;
+            Camera cam = Camera.main;
+            viewReach = cam != null ? AnimateRange * Mathf.Max(1f, GameSettings.FieldOfView / Mathf.Max(1f, cam.fieldOfView)) : -1f;
+            if (cam != null) viewPoint = cam.transform.position;
+        }
+        return viewReach < 0f || (point - viewPoint).sqrMagnitude <= viewReach * viewReach;
+    }
+
+    // Play Mode starts without a domain reload in this project, so forget the last session's camera.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => viewFrame = -1;
+
+    // Live creatures sit under Creatures/<kind> (Eel, Crab) in the Hierarchy. Ones placed in the scene, or under
+    // something else, stay put.
+    private void Group()
+    {
+        if (!NetworkObject.IsSceneObject && transform.parent == null) HierarchyFolders.Put(transform, "Creatures", name);
     }
 
     // Sinks a little and shrinks away while pale wisps rise out of it, then it's gone.

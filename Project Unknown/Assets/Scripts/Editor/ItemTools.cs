@@ -175,7 +175,7 @@ public static class ItemTools
         AddWeaponsToPlayer();
         AssetDatabase.SaveAssets();
         Debug.Log("[ItemTools] Harpoon Gun ready (Assets/Prefabs/Items/HarpoonGun, weapons in Assets/Data/Weapons). " +
-                  "Drag a HarpoonGun onto the boat's deck, then Lanternwake → Combat → Add Supply Chest At Scene View.");
+                  "Drag a HarpoonGun onto the boat's deck.");
     }
 
     // Made with these numbers the first time only, so your tuning stays.
@@ -242,7 +242,7 @@ public static class ItemTools
     // ==================================================================== Beta: 1800s guns (11 Dec)
 
     // The Revolver: 6 shots, damage 4 (12 Dec weapon list: 8 shots for a ~30 HP Mistwood creature), fast flat bullets to 60 m and
-    // next to nothing under water. A Gun kill grades parts 1 star at most. Refilled at the boat's Supply Chest; sold in
+    // next to nothing under water. A Gun kill grades parts 1 star at most. Rounds bought at the shop; sold in
     // the Harbour Store once the Shallows are relit (Restock Harbour Store). Safe to run again: tuned numbers are kept.
     [MenuItem("Lanternwake/Combat/Create Revolver")]
     internal static void CreateRevolver()
@@ -474,7 +474,7 @@ public static class ItemTools
     // The Coach Shotgun (12 Dec weapon list, Mistwood; reload agreed 21 Dec): two barrels, 8 pellets of 1.5 in a 6°
     // spread out to 20 m, a big kick. Reloads shell by shell like the real thing: breaks open (spent shells fly out),
     // the left hand pushes each shell in, it snaps shut. Held in both hands (left on the fore-end). Gun kill: parts
-    // 1 star. 24 shells, refilled at the Supply Chest. Sold for 600 once the Shallows are relit. Safe to run again.
+    // 1 star. 24 shells, more bought at the shop. Sold for 600 once the Shallows are relit. Safe to run again.
     [MenuItem("Lanternwake/Combat/Create Coach Shotgun")]
     internal static void CreateCoachShotgun()
     {
@@ -513,7 +513,7 @@ public static class ItemTools
     // up and the spent case flies out; hold right mouse to aim down the sights (dead on, the view zooms in, slower
     // walk); from the hip a shot wanders a little. Loaded a round at a time through the gate in its side (R; click
     // to stop early), with a work of the lever at the end if it was empty. Gun kill: parts 1 star. 40 rounds,
-    // refilled at the Supply Chest. Sold for 900 from story stage 3. Safe to run again.
+    // more bought at the shop. Sold for 900 from story stage 3. Safe to run again.
     [MenuItem("Lanternwake/Combat/Create Lever Rifle")]
     internal static void CreateLeverRifle()
     {
@@ -707,64 +707,6 @@ public static class ItemTools
         EditorUtility.SetDirty(revolver);
         AssetDatabase.SaveAssets();
         Debug.Log($"[ItemTools] Revolver now fires {source.name} ({RevolverBulletPath}).");
-    }
-
-    // The boat's ammo box, where the middle of the Scene view looks (point it at the deck), part of the boat.
-    [MenuItem("Lanternwake/Combat/Add Supply Chest At Scene View")]
-    private static void AddSupplyChest()
-    {
-        SceneView sceneView = SceneView.lastActiveSceneView;
-        if (sceneView == null) { EditorUtility.DisplayDialog("Supply Chest", "Open a Scene view first.", "OK"); return; }
-        // The nearest boat collider under the middle of the view. Triggers (the weather-area boxes cover the whole
-        // harbour) and anything that isn't the boat are looked through.
-        Physics.SyncTransforms();
-        Ray ray = sceneView.camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        BoatDeck deck = null;
-        Vector3 at = Vector3.zero;
-        float nearest = float.MaxValue;
-        foreach (RaycastHit h in Physics.RaycastAll(ray, 1000f, ~0, QueryTriggerInteraction.Ignore))
-        {
-            BoatDeck d = h.collider.GetComponentInParent<BoatDeck>();
-            if (d == null || h.distance >= nearest) continue;
-            nearest = h.distance;
-            deck = d;
-            at = h.point;
-        }
-        // Fallback: an object on the boat selected in the Hierarchy (e.g. one of the Items): the chest goes there.
-        if (deck == null && Selection.activeTransform != null && Selection.activeTransform.GetComponentInParent<BoatDeck>() != null)
-        {
-            deck = Selection.activeTransform.GetComponentInParent<BoatDeck>();
-            at = Selection.activeTransform.position;
-        }
-        if (deck == null)
-        {
-            EditorUtility.DisplayDialog("Supply Chest", "Point the middle of the Scene view at the boat's deck (or select something " +
-                                        "lying on the deck in the Hierarchy), then try again.", "OK");
-            return;
-        }
-        RaycastHit hit = default;
-        hit.point = at;
-
-        Material wood = PlaceholderMaterial("Crate_Wood_Mat", new Color32(0xA8, 0x78, 0x48, 0xFF));
-        Material teal = PlaceholderMaterial("Chest_Teal_Mat", new Color32(0x4F, 0xC1, 0xB6, 0xFF));
-        Material iron = PlaceholderMaterial("Hammer_Iron_Mat", new Color32(0x4A, 0x4F, 0x55, 0xFF));
-        var chest = new GameObject("SupplyChest");
-        Undo.RegisterCreatedObjectUndo(chest, "Add Supply Chest");
-        AddShape(chest, PrimitiveType.Cube, new Vector3(0f, 0.22f, 0f), new Vector3(0.8f, 0.44f, 0.5f), wood);     // box
-        AddShape(chest, PrimitiveType.Cube, new Vector3(0f, 0.47f, 0f), new Vector3(0.84f, 0.08f, 0.54f), teal);   // lid
-        AddShape(chest, PrimitiveType.Cube, new Vector3(0f, 0.3f, 0.26f), new Vector3(0.1f, 0.12f, 0.03f), iron);  // latch
-        var box = chest.AddComponent<BoxCollider>();
-        box.center = new Vector3(0f, 0.255f, 0f);
-        box.size = new Vector3(0.84f, 0.51f, 0.54f);
-        chest.AddComponent<SupplyChest>();
-
-        Vector3 facing = Vector3.ProjectOnPlane(-sceneView.camera.transform.forward, deck.transform.up);
-        chest.transform.SetParent(deck.transform, true);
-        chest.transform.SetPositionAndRotation(hit.point,
-            Quaternion.LookRotation(facing.sqrMagnitude > 0.001f ? facing : deck.transform.forward, deck.transform.up));   // latch towards you
-        Selection.activeGameObject = chest;
-        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(chest.scene);
-        Debug.Log($"[ItemTools] Supply Chest added on {deck.name}. Move or turn it as you like, then save the scene.", chest);
     }
 
     // A teal practice "eel" to hit (week 7 step 2b): 2 m long, lying flat where the middle of the Scene view looks
@@ -1294,6 +1236,43 @@ public static class ItemTools
     private static void AddCrabSpawner() => AddSpawner("Crab", CreatureSpawner.Ground.Beach, 4, new Vector3(140f, 30f, 140f));
 
     // A spawn area where the middle of the Scene view looks (open sea for eels, the middle of an island for crabs).
+    // Hierarchy tidy-up (Jovan, 21 Dec): the spawners loose at the top of the scene go under one "Creature Spawners"
+    // object (at the world's centre, so nothing moves). Ones inside a place (Eel Hollow, the night dangers) stay there:
+    // their setup tools find them by place. Safe to run again.
+    private const string SpawnerGroupName = "Creature Spawners";
+
+    [MenuItem("Lanternwake/Combat/Group Creature Spawners")]
+    private static void GroupSpawners()
+    {
+        int moved = 0;
+        Transform group = null;
+        foreach (CreatureSpawner s in Object.FindObjectsByType<CreatureSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (s.transform.parent != null) continue;
+            group = SpawnerGroup(s.gameObject.scene);
+            Undo.SetTransformParent(s.transform, group, "Group Creature Spawners");
+            moved++;
+        }
+        if (group != null)
+        {
+            Selection.activeGameObject = group.gameObject;
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(group.gameObject.scene);
+        }
+        Debug.Log(moved > 0 ? $"[ItemTools] {moved} spawner(s) moved under {SpawnerGroupName}. Press Ctrl+S."
+                            : "[ItemTools] No loose spawners at the top of the scene (ones inside a place stay there).");
+    }
+
+    // The scene's Creature Spawners object (made at the world's centre if missing).
+    private static Transform SpawnerGroup(UnityEngine.SceneManagement.Scene scene)
+    {
+        foreach (GameObject root in scene.GetRootGameObjects())
+            if (root.name == SpawnerGroupName) return root.transform;
+        var go = new GameObject(SpawnerGroupName);
+        Undo.RegisterCreatedObjectUndo(go, "Group Creature Spawners");
+        if (go.scene != scene) UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+        return go.transform;
+    }
+
     private static void AddSpawner(string kind, CreatureSpawner.Ground ground, int count, Vector3 size)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<NetworkObject>($"{CreatureFolder}/{kind}.prefab");
@@ -1316,6 +1295,7 @@ public static class ItemTools
         var go = new GameObject($"{kind}Spawner_{n}");   // the name is its save id: keep it unique
         Undo.RegisterCreatedObjectUndo(go, $"Add {kind} Spawner");
         go.transform.position = at;
+        go.transform.SetParent(SpawnerGroup(go.scene), true);   // with the others, under Creature Spawners
         var spawner = go.AddComponent<CreatureSpawner>();
         SetField(spawner, "prefab", prefab);
         SetField(spawner, "ground", (int)ground);

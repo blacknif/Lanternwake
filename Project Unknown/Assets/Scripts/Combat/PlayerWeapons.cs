@@ -418,7 +418,26 @@ public class PlayerWeapons : NetworkBehaviour
     }
 
     [TargetRpc]
-    private void HitMarkerTargetRpc(NetworkConnection conn, bool kill) => GameHud.ShowHitMarker(kill);
+    private void HitMarkerTargetRpc(NetworkConnection conn, bool kill) => GameHud.ShowHitMarker(kill ? GameHud.HitMark.Kill : GameHud.HitMark.Hit);
+
+    // Owner: the ring round the crosshair: an axe's charge filling as you raise it, or how much of the harpoon's rope is
+    // out while it's hooked (coral near the end). Nothing otherwise (a gun's reload shows in the rounds column: Jovan
+    // 21 Dec, a reload ring was one thing too many).
+    private void UpdateRingHud(WeaponData w)
+    {
+        if (w == null || HandsBlocked) { GameHud.SetActionRing(GameHud.Ring.None, 0f); return; }
+        if (w.IsCharged && localRaising)
+        {
+            GameHud.SetActionRing(GameHud.Ring.Charge, Mathf.Clamp01((Time.time - localRaiseStart) / w.chargeSeconds));
+            return;
+        }
+        if (w.tethered && State == Harpoon.Hooked)
+        {
+            GameHud.SetActionRing(GameHud.Ring.Rope, Mathf.Clamp01(Vector3.Distance(transform.position, head) / Mathf.Max(1f, w.Rope)));
+            return;
+        }
+        GameHud.SetActionRing(GameHud.Ring.None, 0f);
+    }
 
     // Owner: shots in the selected gun's magazine: the host's count when it changes (or you pick another slot),
     // otherwise your own count-down since your last shot.
@@ -448,6 +467,7 @@ public class PlayerWeapons : NetworkBehaviour
             loading = BreakOpenBusy(w);
         }
         GameHud.SetRounds(loaded, gun && w.UsesAmmo ? w.magazineSize : 0, gun && w.pellets > 1, loading);
+        UpdateRingHud(w);
         if (!gun) GameHud.SetSight(GameHud.Sight.Dot);
         else if (w.aimDownSights && aimBlend > 0.5f) GameHud.SetSight(GameHud.Sight.None);
         else GameHud.SetSight(GameHud.Sight.Gun, Mathf.Max(w.hipSpreadDegrees * (1f - aimBlend), w.pellets > 1 ? w.spreadDegrees : 0f),
@@ -1244,34 +1264,6 @@ public class PlayerWeapons : NetworkBehaviour
         ItemData item = ItemData.Find(s.Id);
         if (item == null || item.weapon == null || !item.weapon.UsesAmmo) return;   // swapped out meanwhile
         inventory.SetAmmo(reloadSlot, s.Ammo, Mathf.Min(item.weapon.magazineSize, s.Ammo));
-    }
-
-    /// <summary>Owner: refill every gun you carry at the Supply Chest (SupplyChest calls this).</summary>
-    public void RequestRefill() => RefillServerRpc();
-
-    [ServerRpc]
-    private void RefillServerRpc()
-    {
-        if (!SupplyChest.IsNear(transform.position)) return;
-        for (int i = 0; i < PlayerInventory.AllSlots; i++)   // the spare hand's gun too
-        {
-            ItemData item = ItemData.Find(inventory.Slot(i).Id);
-            if (item != null && item.weapon != null && item.weapon.UsesAmmo)
-                inventory.SetAmmo(i, item.weapon.FullAmmo, item.weapon.FullLoad);
-        }
-    }
-
-    /// <summary>True if some gun you carry isn't full (the Supply Chest only offers a refill then).</summary>
-    public bool NeedsAmmo()
-    {
-        if (inventory == null) return false;
-        for (int i = 0; i < PlayerInventory.AllSlots; i++)
-        {
-            ItemSlot s = inventory.Slot(i);
-            ItemData item = ItemData.Find(s.Id);
-            if (item != null && item.weapon != null && item.weapon.UsesAmmo && s.Ammo < item.weapon.maxAmmo) return true;
-        }
-        return false;
     }
 
     // ============ Everyone ============

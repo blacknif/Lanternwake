@@ -4,7 +4,7 @@
 // The host checks every purchase — close enough, enough Sea Glass in the crew purse, a place not already on the chart —
 // then takes the Sea Glass and hands it over: into your hotbar (onto a stack with room, else a free slot), or onto the
 // counter if your hands are full. Goods can be bought as often as you like; Locations only once for the whole crew;
-// boat upgrades (cards on the wall) one tier at a time, for the whole crew.
+// boat upgrades (cards on the wall) one tier at a time, for the whole crew; boxes of rounds straight into your gun.
 // This sits on the building's "ShopNet" child; the offers and the shopkeeper are found anywhere under the building.
 // Lanternwake → Economy → Build Shop At Scene View makes one (a placeholder building until the real model arrives).
 using FishNet.Connection;
@@ -61,8 +61,18 @@ public class Shop : NetworkBehaviour
 
         CrewPurse purse = CrewPurse.Instance;
         if (purse == null) { TellTargetRpc(caller, "The shop can't take Sea Glass (no CrewPurse in the scene)"); return; }
-        string blocked = offer.BlockedReason(purse.SeaGlass);
+        PlayerInventory buyer = player.GetComponent<PlayerInventory>();
+        string blocked = offer.BlockedReason(purse.SeaGlass, buyer);
         if (blocked != null) { TellTargetRpc(caller, blocked); return; }   // another crewmate spent it, or bought the place
+
+        if (offer.IsAmmo)
+        {
+            // Rounds: the buyer's gun gets its spare rounds filled (what's loaded stays; they reload as usual).
+            int slot = ShopOffer.AmmoSlot(buyer, offer.AmmoFor, out _);
+            if (slot < 0 || !purse.TrySpend(offer.Price)) return;
+            buyer.SetAmmo(slot, offer.AmmoFor.weapon.FullAmmo, buyer.Slot(slot).Loaded);
+            return;
+        }
 
         if (offer.IsUpgrade)
         {
@@ -90,7 +100,7 @@ public class Shop : NetworkBehaviour
         {
             // Hands and hotbar full: it waits on the counter for you.
             Vector3 at = counterDrop != null ? counterDrop.position : offer.transform.position + Vector3.up * 0.3f;
-            GameObject go = Instantiate(offer.Item.worldPrefab, at, counterDrop != null ? counterDrop.rotation : Quaternion.identity);
+            GameObject go = WorldItem.FromPool(offer.Item.worldPrefab, at, counterDrop != null ? counterDrop.rotation : Quaternion.identity);
             ServerManager.Spawn(go);
         }
         BoughtTargetRpc(caller, index, inHands);

@@ -319,7 +319,7 @@ public class PlayerInventory : NetworkBehaviour
             distance = Mathf.Max(0.05f, hit.distance - 0.25f);
         Vector3 at = from + dir * distance;
 
-        GameObject go = Instantiate(data.worldPrefab, at, Quaternion.LookRotation(flat));
+        GameObject go = WorldItem.FromPool(data.worldPrefab, at, Quaternion.LookRotation(flat));
         base.ServerManager.Spawn(go);
 
         // Keep the motion you (and the boat under you) had, plus the throw.
@@ -427,7 +427,7 @@ public class PlayerInventory : NetworkBehaviour
     }
 
     // ============ Host: weapons (PlayerWeapons calls these) ============
-    /// <summary>Host: set a gun's shots in slot i (firing, reloading, the Supply Chest).</summary>
+    /// <summary>Host: set a gun's shots in slot i (firing, reloading, a box of rounds from the shop).</summary>
     public void SetAmmo(int i, int ammo, int loaded)
     {
         if (!IsServerStarted || i < 0 || i >= slots.Count || string.IsNullOrEmpty(slots[i].Id)) return;

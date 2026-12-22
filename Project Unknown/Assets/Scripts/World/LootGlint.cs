@@ -44,6 +44,10 @@ public class LootGlint : MonoBehaviour
         nextAt = Time.time + Random.Range(0.5f, 3f);
     }
 
+    // Switched off when its item is reused for something that didn't wash up (WorldItem): the spark goes too.
+    private void OnDisable() { if (spark != null) spark.gameObject.SetActive(false); }
+    private void OnEnable() { if (spark != null) spark.gameObject.SetActive(true); }
+
     private void Update()
     {
         if (Time.time >= nextAt)
