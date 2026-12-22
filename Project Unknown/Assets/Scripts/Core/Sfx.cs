@@ -52,7 +52,12 @@ public static class Sfx
     /// <summary>A one-off sound in the world: heard fully within a few metres, gone at range.</summary>
     public static void Play(string name, Vector3 at, float volume = 1f, float range = 30f, float pitchJitter = 0.05f)
     {
-        AudioClip clip = Clip(name);
+        PlayClip(Clip(name), name, at, volume, range, pitchJitter);
+    }
+
+    /// <summary>The same for a clip made in code. name = what it counts as (only a few of one sound play at once).</summary>
+    public static void PlayClip(AudioClip clip, string name, Vector3 at, float volume = 1f, float range = 30f, float pitchJitter = 0.05f)
+    {
         if (clip == null) return;
         AudioSource s = Next(name);
         s.transform.position = at;

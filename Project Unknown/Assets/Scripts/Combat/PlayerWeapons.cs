@@ -1287,7 +1287,7 @@ public class PlayerWeapons : NetworkBehaviour
         if (visible && w.shellLoad == ShellLoad.TopBreak && w.reloadPerShell) cylinderTurns += 1f;   // the hammer turns the cylinder on
         if (w.IsGun)
             for (int p = 0; p < Mathf.Max(1, w.pellets); p++)   // a shotgun: its pellets, in the same spread on every PC
-                HarpoonFlight.Launch(w, origin, w.PelletDirection(dir, p), authoritative, visible, NetworkObject);
+                HarpoonFlight.Launch(w, origin, w.PelletDirection(dir, p), authoritative, visible, NetworkObject, p);
         else if (authoritative) Swing(w, origin - dir * muzzleForward, dir, w.damage, 1f, 1f);
     }
 

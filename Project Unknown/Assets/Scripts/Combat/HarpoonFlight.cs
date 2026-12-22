@@ -55,7 +55,8 @@ public class HarpoonFlight : MonoBehaviour
     // ============ The free-flying shot (guns without a rope) ============
     private WeaponData weapon;
     private Vector3 velocity;
-    private bool authoritative, stuck;
+    private bool authoritative, visible, stuck;
+    private int pellet;
     private float flown, underwater;
     private FishNet.Object.NetworkObject shooter;
 
@@ -64,7 +65,7 @@ public class HarpoonFlight : MonoBehaviour
 
     /// <summary>Starts a shot. visible = draw it on this PC; authoritative = this copy deals the damage (host only).</summary>
     public static void Launch(WeaponData weapon, Vector3 origin, Vector3 direction, bool authoritative, bool visible,
-                              FishNet.Object.NetworkObject shooter)
+                              FishNet.Object.NetworkObject shooter, int pellet = 0)
     {
         if (weapon == null || (!authoritative && !visible)) return;
         // One pool per gun's look; the host's unseen damage copy has no look at all.
@@ -75,6 +76,8 @@ public class HarpoonFlight : MonoBehaviour
         flight.velocity = direction.normalized * weapon.projectileSpeed;
         flight.authoritative = authoritative;
         flight.shooter = shooter;
+        flight.visible = visible;
+        flight.pellet = pellet;
         flight.stuck = false;   // a reused shot starts fresh
         flight.flown = flight.underwater = 0f;
     }
@@ -117,8 +120,10 @@ public class HarpoonFlight : MonoBehaviour
     private void Update()
     {
         if (stuck) return;
-        Vector3 pos = transform.position;
-        if (Step(weapon, ref pos, ref velocity, ref flown, ref underwater, Time.deltaTime, out RaycastHit hit, out bool ended))
+        Vector3 pos = transform.position, from = pos;
+        bool landed = Step(weapon, ref pos, ref velocity, ref flown, ref underwater, Time.deltaTime, out RaycastHit hit, out bool ended);
+        if (ShowsImpact) Splash(from, pos);
+        if (landed)
         {
             Stick(hit);
             return;
@@ -126,6 +131,24 @@ public class HarpoonFlight : MonoBehaviour
         if (ended) { EffectPool.Release(gameObject); return; }
         transform.position = pos;
         if (velocity.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(velocity);
+    }
+
+    // Bullets only, and only the copy you can see (the host also flies an unseen one that deals the damage). A shotgun's
+    // pellets each make a smaller one, every other with a sound: eight at full size would be a mess.
+    private bool ShowsImpact => visible && weapon.killType == KillType.Gun;
+    private float ImpactSize => weapon.pellets > 1 ? 0.6f : 1f;
+    private bool ImpactSound => pellet % 2 == 0;
+
+    // Went into the sea during this step: a splash about where it crossed the surface.
+    private void Splash(Vector3 from, Vector3 to)
+    {
+        Ocean ocean = Ocean.Instance;
+        if (ocean == null) return;
+        float above = from.y - ocean.GetHeight(from), below = ocean.GetHeight(to) - to.y;
+        if (above < 0f || below <= 0f) return;
+        Vector3 at = Vector3.Lerp(from, to, above / (above + below));
+        at.y = ocean.GetHeight(at);
+        BulletImpact.Play(SurfaceKind.Water, at, Vector3.up, ImpactSize, ImpactSound);
     }
 
     private void Stick(RaycastHit hit)
@@ -148,6 +171,9 @@ public class HarpoonFlight : MonoBehaviour
             Debug.Log($"[Weapons] {weapon.name} hit {hit.collider.name}{(target != null ? " (damaged)" : "")}.");
         }
         SoundMix.PlayAt(weapon.hitSound, hit.point);
+        bool underWater = Ocean.Instance != null && hit.point.y < Ocean.Instance.GetHeight(hit.point);   // the splash was enough
+        if (ShowsImpact && !underWater)
+            BulletImpact.Play(Surface.Of(hit), hit.point, hit.normal, ImpactSize, ImpactSound);
         EffectPool.ReleaseAfter(gameObject, weapon.stickSeconds);
     }
 }

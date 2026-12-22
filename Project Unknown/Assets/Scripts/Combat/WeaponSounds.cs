@@ -62,6 +62,39 @@ public static class WeaponSounds
         return madeClicks[kind];
     }
 
+    private static readonly AudioClip[] madeImpacts = new AudioClip[4];
+
+    /// <summary>A bullet landing: a file "impact_rock" / "impact_wood" / "impact_sand" / "impact_grass" / "impact_water"
+    /// if there is one, else a made-up crack, thunk or thud (water: the small splash).</summary>
+    public static AudioClip Impact(SurfaceKind kind)
+    {
+        string file = kind == SurfaceKind.Wood ? "impact_wood" : kind == SurfaceKind.Sand ? "impact_sand"
+                    : kind == SurfaceKind.Grass ? "impact_grass" : kind == SurfaceKind.Water ? "impact_water" : "impact_rock";
+        if (Sfx.Has(file)) return Sfx.Clip(file);
+        if (kind == SurfaceKind.Water) return Sfx.Clip("splash_small");
+        int i = kind == SurfaceKind.Wood ? 1 : kind == SurfaceKind.Sand ? 2 : kind == SurfaceKind.Grass ? 3 : 0;
+        if (madeImpacts[i] != null) return madeImpacts[i];
+        // A knock (a tone dying away) and a burst of noise: bright for rock, hollow for wood, muffled for the ground.
+        float tone = i == 0 ? 1900f : i == 1 ? 240f : 95f, ring = i == 0 ? 45f : i == 1 ? 28f : 35f;
+        float bright = i == 0 ? 0.9f : i == 1 ? 0.3f : i == 2 ? 0.12f : 0.07f, hiss = i == 0 ? 70f : i == 1 ? 60f : 25f;
+        float knock = i == 0 ? 0.25f : i == 1 ? 0.7f : 0.45f, gain = i < 2 ? 0.7f : 1.8f;
+        const int rate = 44100;
+        int n = (int)(rate * 0.2f);
+        var data = new float[n];
+        var rng = new System.Random(41 + i);
+        float soft = 0f;
+        for (int k = 0; k < n; k++)
+        {
+            float t = k / (float)rate;
+            soft += ((float)(rng.NextDouble() * 2.0 - 1.0) - soft) * bright;
+            float s = knock * Mathf.Sin(2f * Mathf.PI * tone * t) * Mathf.Exp(-t * ring) + gain * soft * Mathf.Exp(-t * hiss);
+            data[k] = Mathf.Clamp(s, -1f, 1f) * Mathf.Min(1f, t * 3000f) * Mathf.Min(1f, (n - k) / 400f);   // no click at either end
+        }
+        madeImpacts[i] = AudioClip.Create($"{file} (made)", n, 1, rate, false);
+        madeImpacts[i].SetData(data, 0);
+        return madeImpacts[i];
+    }
+
     private static AudioClip Made()
     {
         if (made != null) return made;

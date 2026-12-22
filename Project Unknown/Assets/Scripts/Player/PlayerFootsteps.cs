@@ -59,7 +59,7 @@ public class PlayerFootsteps : MonoBehaviour
         else if (walked >= Stride)
         {
             walked = 0f;
-            Sfx.Play("step_" + Surface(hit), hit.point, StepVolume, StepRange, 0.08f);
+            Sfx.Play("step_" + Underfoot(hit), hit.point, StepVolume, StepRange, 0.08f);
         }
     }
 
@@ -67,21 +67,11 @@ public class PlayerFootsteps : MonoBehaviour
 
     private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
-    // What's underfoot: the terrain's strongest layer at that spot (by its name), or wood for anything built.
-    private static string Surface(RaycastHit hit)
+    // What's underfoot: the terrain's strongest paint at that spot, or wood for anything built.
+    private static string Underfoot(RaycastHit hit)
     {
         if (!(hit.collider is TerrainCollider)) return "wood";
-        Terrain t = hit.collider.GetComponent<Terrain>();
-        TerrainData d = t != null ? t.terrainData : null;
-        if (d == null || d.alphamapLayers == 0) return "sand";
-        Vector3 local = hit.point - t.transform.position;
-        int x = Mathf.Clamp(Mathf.FloorToInt(local.x / d.size.x * d.alphamapWidth), 0, d.alphamapWidth - 1);
-        int z = Mathf.Clamp(Mathf.FloorToInt(local.z / d.size.z * d.alphamapHeight), 0, d.alphamapHeight - 1);
-        float[,,] mix = d.GetAlphamaps(x, z, 1, 1);
-        int best = 0;
-        for (int i = 1; i < d.alphamapLayers; i++) if (mix[0, 0, i] > mix[0, 0, best]) best = i;
-        string name = d.terrainLayers != null && best < d.terrainLayers.Length && d.terrainLayers[best] != null
-            ? d.terrainLayers[best].name.ToLowerInvariant() : "";
-        return name.Contains("grass") ? "grass" : name.Contains("rock") ? "rock" : "sand";   // sand, seabed, anything else
+        SurfaceKind kind = Surface.OfTerrain(hit);
+        return kind == SurfaceKind.Grass ? "grass" : kind == SurfaceKind.Rock ? "rock" : "sand";
     }
 }
