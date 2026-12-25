@@ -60,6 +60,7 @@ public class Ocean : MonoBehaviour
         }
         Instance = this;
         Refresh();
+        if (Application.isPlaying && !TryGetComponent(out SeaColours _)) gameObject.AddComponent<SeaColours>();   // the sea's colour per region
     }
 
     private void OnDisable()
@@ -147,7 +148,12 @@ public class Ocean : MonoBehaviour
         Shader.SetGlobalFloat(FadeEndId, waveFadeEnd);
     }
 
-    public float GetHeight(Vector3 worldPos) => WaveMath.GetHeight(waves, waveCount, SeaLevel, worldPos.x, worldPos.z);
+    /// <summary>How high the water stands here: the sea with its waves, or a river or lake on an island if that is higher.</summary>
+    public float GetHeight(Vector3 worldPos)
+    {
+        float sea = WaveMath.GetHeight(waves, waveCount, SeaLevel, worldPos.x, worldPos.z);
+        return MeshIsland.TryWater(worldPos.x, worldPos.z, out float inland) ? Mathf.Max(sea, inland) : sea;
+    }
 
     public Vector3 GetNormal(Vector3 worldPos) => WaveMath.GetNormal(waves, waveCount, worldPos.x, worldPos.z);
 

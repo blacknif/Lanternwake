@@ -152,7 +152,7 @@ public class RadarScreen : MonoBehaviour
         {
             nextCrewScan = Time.time + 1f;
             crew.Clear();
-            crew.AddRange(FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None));
+            crew.AddRange(FindObjectsByType<PlayerIdentity>());
         }
         PlayerInteractor me = PlayerInteractor.Local;
         foreach (PlayerIdentity p in crew)

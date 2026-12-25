@@ -29,6 +29,7 @@ public class UnderwaterView : MonoBehaviour
     private static readonly int ActiveId = Shader.PropertyToID("_LW_UnderwaterActive");
     private static readonly int TintId = Shader.PropertyToID("_LW_UnderwaterTint");
     private static readonly int MurkId = Shader.PropertyToID("_LW_UnderwaterMurk");
+    private static readonly int InlandId = Shader.PropertyToID("_LW_InlandWater");
     private static readonly int DensityId = Shader.PropertyToID("_LW_UnderwaterDensity");
 
     private Volume volume;
@@ -77,8 +78,12 @@ public class UnderwaterView : MonoBehaviour
 
         // Full-screen pass: on whenever the camera is near or under the surface (it decides per pixel).
         Shader.SetGlobalFloat(ActiveId, above < activeAbove ? 1f : 0f);
-        Shader.SetGlobalColor(TintId, tint);
-        Shader.SetGlobalColor(MurkId, murkColour);
+        // In a river or lake the surface is higher than the sea, so the pass needs to know that height.
+        float inland = 0f;
+        bool inLake = cam != null && ocean != null && MeshIsland.TryWater(cam.transform.position.x, cam.transform.position.z, out inland) && inland > ocean.SeaLevel + 0.5f;
+        Shader.SetGlobalVector(InlandId, new Vector4(inland, inLake ? 1f : 0f, 0f, 0f));
+        Shader.SetGlobalColor(TintId, SeaColours.UnderTint(tint));
+        Shader.SetGlobalColor(MurkId, SeaColours.UnderMurk(murkColour));
         Shader.SetGlobalFloat(DensityId, murkDensity);
 
         // Fully under: vignette + the surface from below.

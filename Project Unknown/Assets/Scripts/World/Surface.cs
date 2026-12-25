@@ -1,6 +1,6 @@
 // Lanternwake - Surface
 // What something is made of, for bullet impacts and footsteps. Worked out by itself: terrain by the paint at that spot,
-// living things as creatures, everything else by the words in its name or material. If it guesses wrong, put this
+// ground made in Blender by its own list (MeshIsland), living things as creatures, everything else by the words in its name or material. If it guesses wrong, put this
 // component on the object (or its parent) and pick the right Kind.
 using UnityEngine;
 
@@ -22,6 +22,7 @@ public class Surface : MonoBehaviour
         Surface set = hit.collider.GetComponentInParent<Surface>();
         if (set != null) return set.kind;
         if (hit.collider is TerrainCollider) return OfTerrain(hit);
+        if (IsIslandGround(hit, out MeshIsland isle)) return isle.KindAt(hit.point);
         if (hit.collider.GetComponentInParent<IDamageable>() != null) return SurfaceKind.Creature;
 
         // Its own name and material first, then the two objects above it (a collider is often a plain "Mesh" child).
@@ -30,6 +31,14 @@ public class Surface : MonoBehaviour
         for (int up = 0; up < 3 && t != null; up++, t = t.parent)
             if (Guess(t.name, out kind)) return kind;
         return SurfaceKind.Rock;
+    }
+
+    /// <summary>Is this the ground of an island made in Blender? (Its tiles sit under an object called Ground.)</summary>
+    public static bool IsIslandGround(RaycastHit hit, out MeshIsland isle)
+    {
+        isle = null;
+        Transform t = hit.collider.transform.parent;
+        return t != null && t.name == "Ground" && t.parent != null && t.parent.TryGetComponent(out isle);
     }
 
     /// <summary>The terrain's strongest paint at that spot, by the layer's name. Sand for seabed and anything else.</summary>

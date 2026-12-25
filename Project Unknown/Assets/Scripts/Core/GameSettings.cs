@@ -139,18 +139,21 @@ public static class GameSettings
     // never changes, even in the Editor) with shorter / longer shadows, a lower render scale or smoother edges.
     private static UniversalRenderPipelineAsset original, tuned;
     private static RenderPipelineAsset originalOverride;
+    private static float originalDetail;         // LOD bias: how far away things keep their detailed model
 
     private static void ApplyQuality()
     {
         if (original == null)
         {
             originalOverride = QualitySettings.renderPipeline;
+            originalDetail = QualitySettings.lodBias;
             original = (originalOverride ?? GraphicsSettings.defaultRenderPipeline) as UniversalRenderPipelineAsset;
             // In the Editor the quality level's pipeline is a project setting: put it back when Play stops, so the
             // runtime copy never ends up saved in ProjectSettings.
-            Application.quitting += () => { if (tuned != null) QualitySettings.renderPipeline = originalOverride; };
+            Application.quitting += () => { QualitySettings.lodBias = originalDetail; if (tuned != null) QualitySettings.renderPipeline = originalOverride; };
         }
         if (original == null) return;
+        QualitySettings.lodBias = originalDetail * (Quality == 0 ? 0.6f : Quality == 2 ? 1.4f : 1f);
         if (Quality == 1) { if (tuned != null) QualitySettings.renderPipeline = originalOverride; return; }
         if (tuned == null) { tuned = UnityEngine.Object.Instantiate(original); tuned.name = original.name + " (settings)"; }
         bool low = Quality == 0;

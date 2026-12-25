@@ -28,7 +28,7 @@ public static class LighthouseModelSetup
                                         ". Run ArtSource/Tools/build_lighthouse.py and build_cradle.py first.", "OK");
             return;
         }
-        Lighthouse[] all = Object.FindObjectsByType<Lighthouse>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Lighthouse[] all = Object.FindObjectsByType<Lighthouse>(FindObjectsInactive.Include);
         if (all.Length == 0)
         {
             EditorUtility.DisplayDialog("Lighthouse", "No lighthouse in this scene. Open Game, or add one with Lanternwake → World → Add Shallows Lighthouse At Scene View.", "OK");
@@ -37,7 +37,8 @@ public static class LighthouseModelSetup
         SetUpAssets();
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
         var cradle = AssetDatabase.LoadAssetAtPath<GameObject>(CradlePath);
-        foreach (Lighthouse l in all) Rebuild(l, model, cradle);
+        foreach (Lighthouse l in all)
+            if (l.Region == "Shallows") Rebuild(l, model, cradle);   // Lanternfall has its own tower, made in Blender
     }
 
     // ============ Assets: texture types, materials, the FBX material slots ============

@@ -1,0 +1,1699 @@
+{
+"village": "KeepersRing",
+"box": [
+-381.0,
+-281.0,
+123.0,
+223.0
+],
+"slices": [
+"Rock",
+"Footing",
+"Cobble",
+"Brick",
+"Plaster",
+"Wood",
+"Planks",
+"Bark",
+"Tiles",
+"TilesGrey",
+"Shingle",
+"Cloth",
+"Smooth",
+"Metal",
+"Grass",
+"Dirt",
+"Furniture",
+"Boards",
+"Weathered",
+"Hull",
+"Parquet",
+"FloorTile",
+"PaperA",
+"PaperB",
+"Doors",
+"Books",
+"Rugs",
+"Art",
+"Props",
+"Panes",
+"Panel",
+"Ashlar",
+"Granite",
+"Hearth",
+"Shades",
+"Sand",
+"Silver",
+"Tarred",
+"Varnish",
+"Chalk",
+"Pine",
+"Walnut",
+"Cuts",
+"Sawn",
+"Straw",
+"Limewash",
+"Fallen",
+"Roughcast",
+"Scored",
+"LimeBrick",
+"Patched",
+"Lapped",
+"Batten",
+"Scales",
+"OakRay",
+"Ash",
+"Curly",
+"Hewn",
+"PineBark",
+"Posts",
+"Field",
+"LogPeel",
+"LogBark",
+"Rope",
+"Moss"
+],
+"leaves": [
+{
+"name": "Leaf",
+"dark": "3b7a5c",
+"mid": "6ea655",
+"light": "bcd468"
+},
+{
+"name": "LeafB",
+"dark": "9c5470",
+"mid": "db8a9c",
+"light": "f8c6c6"
+},
+{
+"name": "Needle",
+"dark": "285c50",
+"mid": "44805a",
+"light": "84ac66"
+},
+{
+"name": "Bush",
+"dark": "33694c",
+"mid": "56904c",
+"light": "98b854"
+},
+{
+"name": "Heather",
+"dark": "6d4a78",
+"mid": "a56fa6",
+"light": "dba6cc"
+},
+{
+"name": "MossLeaf",
+"dark": "4f7a4a",
+"mid": "7fa054",
+"light": "b4c46a"
+},
+{
+"name": "LeafGold",
+"dark": "c98a35",
+"mid": "f0b64a",
+"light": "ffe08a"
+},
+{
+"name": "Hanging",
+"dark": "4a5f48",
+"mid": "6b8260",
+"light": "96a67c"
+},
+{
+"name": "Moss",
+"dark": "6f8a3c",
+"mid": "a3b24c",
+"light": "d3cf6e"
+},
+{
+"name": "PetalGold",
+"dark": "d9962f",
+"mid": "f6bd4a",
+"light": "ffe596"
+},
+{
+"name": "PadLeaf",
+"dark": "3f7050",
+"mid": "62965c",
+"light": "97bd74"
+},
+{
+"name": "BirchLeaf",
+"dark": "8c9c42",
+"mid": "c0c556",
+"light": "ecdc86"
+}
+],
+"kinds": [
+{
+"name": "Bush",
+"kind": "bush",
+"levels": [
+"Bush_L0",
+"Bush_L1"
+]
+},
+{
+"name": "Bush_002",
+"kind": "bush",
+"levels": [
+"Bush_002_L0",
+"Bush_002_L1"
+]
+},
+{
+"name": "Bush_003",
+"kind": "bush",
+"levels": [
+"Bush_003_L0",
+"Bush_003_L1"
+]
+},
+{
+"name": "Bush_001",
+"kind": "bush",
+"levels": [
+"Bush_001_L0",
+"Bush_001_L1"
+]
+},
+{
+"name": "Clump0",
+"kind": "grass",
+"levels": [
+"Clump0_L0",
+"Clump0_L1"
+]
+},
+{
+"name": "Clump1",
+"kind": "grass",
+"levels": [
+"Clump1_L0",
+"Clump1_L1"
+]
+},
+{
+"name": "Clump2",
+"kind": "grass",
+"levels": [
+"Clump2_L0",
+"Clump2_L1"
+]
+},
+{
+"name": "Clump9",
+"kind": "grass",
+"levels": [
+"Clump9_L0",
+"Clump9_L1"
+]
+},
+{
+"name": "Flower",
+"kind": "flower",
+"levels": [
+"Flower_L0"
+]
+},
+{
+"name": "Flower_002",
+"kind": "flower",
+"levels": [
+"Flower_002_L0"
+]
+},
+{
+"name": "Flower_001",
+"kind": "flower",
+"levels": [
+"Flower_001_L0"
+]
+},
+{
+"name": "FlowerBell",
+"kind": "flower",
+"levels": [
+"FlowerBell_L0"
+]
+},
+{
+"name": "FlowerClover",
+"kind": "flower",
+"levels": [
+"FlowerClover_L0"
+]
+},
+{
+"name": "FlowerClover_001",
+"kind": "flower",
+"levels": [
+"FlowerClover_001_L0"
+]
+},
+{
+"name": "FlowerPetals",
+"kind": "flower",
+"levels": [
+"FlowerPetals_L0"
+]
+},
+{
+"name": "FlowerPetals_001",
+"kind": "flower",
+"levels": [
+"FlowerPetals_001_L0"
+]
+},
+{
+"name": "FlowerPetals_002",
+"kind": "flower",
+"levels": [
+"FlowerPetals_002_L0"
+]
+},
+{
+"name": "FlowerSeed",
+"kind": "flower",
+"levels": [
+"FlowerSeed_L0"
+]
+},
+{
+"name": "FlowerSeed_001",
+"kind": "flower",
+"levels": [
+"FlowerSeed_001_L0"
+]
+},
+{
+"name": "Rock",
+"kind": "rock",
+"levels": [
+"Rock_L0"
+]
+},
+{
+"name": "Rock_001",
+"kind": "rock",
+"levels": [
+"Rock_001_L0"
+]
+},
+{
+"name": "Rock_002",
+"kind": "rock",
+"levels": [
+"Rock_002_L0"
+]
+},
+{
+"name": "Spruce_002",
+"kind": "tree",
+"levels": [
+"Spruce_002_L0",
+"Spruce_002_L1",
+"Spruce_002_L2",
+"Spruce_002_L3"
+]
+},
+{
+"name": "Spruce_001",
+"kind": "tree",
+"levels": [
+"Spruce_001_L0",
+"Spruce_001_L1",
+"Spruce_001_L2",
+"Spruce_001_L3"
+]
+},
+{
+"name": "Spruce",
+"kind": "tree",
+"levels": [
+"Spruce_L0",
+"Spruce_L1",
+"Spruce_L2",
+"Spruce_L3"
+]
+},
+{
+"name": "Tree",
+"kind": "tree",
+"levels": [
+"Tree_L0",
+"Tree_L1",
+"Tree_L2",
+"Tree_L3"
+]
+},
+{
+"name": "Tree_001",
+"kind": "tree",
+"levels": [
+"Tree_001_L0",
+"Tree_001_L1",
+"Tree_001_L2",
+"Tree_001_L3"
+]
+},
+{
+"name": "Tree_002",
+"kind": "tree",
+"levels": [
+"Tree_002_L0",
+"Tree_002_L1",
+"Tree_002_L2",
+"Tree_002_L3"
+]
+}
+],
+"types": [
+{
+"model": "FirstLantern",
+"levels": [
+"FirstLantern_L0",
+"FirstLantern_L1",
+"FirstLantern_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "FirstLantern_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "FirstLantern_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.7881393432617188e-07,
+"y": 3.5299999713897705,
+"z": 1.7881393432617188e-07,
+"power": 0.55
+},
+{
+"x": 0.1945861130952835,
+"y": 1.6314996480941772,
+"z": -0.6067187786102295,
+"power": 0.55
+},
+{
+"x": 0.6068654656410217,
+"y": 1.516823172569275,
+"z": 0.19423206895589828,
+"power": 0.55
+},
+{
+"x": -0.2657129690051079,
+"y": 1.6828646659851074,
+"z": 0.5772571265697479,
+"power": 0.55
+},
+{
+"x": -0.15094372630119324,
+"y": 2.6365652084350586,
+"z": 0.6247960925102234,
+"power": 0.55
+},
+{
+"x": -0.617803543806076,
+"y": 2.6180734634399414,
+"z": -0.16782524809241295,
+"power": 0.55
+}
+]
+},
+{
+"model": "MirrorRim",
+"levels": [
+"MirrorRim_L0",
+"MirrorRim_L1",
+"MirrorRim_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "MirrorRim_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "RuinArch",
+"levels": [
+"RuinArch_L0",
+"RuinArch_L1",
+"RuinArch_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "RuinArch_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "RuinArch_Glow",
+"basin": "",
+"posts": [
+{
+"x": 2.524580240249634,
+"y": 1.36286461353302,
+"z": -0.6050000190734863,
+"power": 0.2825338996728338
+},
+{
+"x": 2.436415195465088,
+"y": 1.855539321899414,
+"z": -0.6050000190734863,
+"power": 0.29561318764333044
+},
+{
+"x": 2.4003548622131348,
+"y": 2.3165652751922607,
+"z": -0.6050000190734863,
+"power": 0.13415145874023438
+},
+{
+"x": -2.5524070262908936,
+"y": 1.3114995956420898,
+"z": -0.6050000190734863,
+"power": 0.3401483072410514
+},
+{
+"x": -2.5059473514556885,
+"y": 1.8474799394607544,
+"z": -0.6050000190734863,
+"power": 0.316727633183594
+},
+{
+"x": 0.0,
+"y": 6.574999809265137,
+"z": -0.7400000095367432,
+"power": 0.25
+}
+]
+},
+{
+"model": "RuinArch_001",
+"levels": [
+"RuinArch_001_L0",
+"RuinArch_001_L1",
+"RuinArch_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "RuinArch_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "RuinArch_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": 2.4518017768859863,
+"y": 1.348167061805725,
+"z": -0.6050000190734863,
+"power": 0.2856342328322886
+},
+{
+"x": 2.4252593517303467,
+"y": 1.8078818321228027,
+"z": -0.6050000190734863,
+"power": 0.16875240932587113
+},
+{
+"x": 2.446805477142334,
+"y": 2.323542594909668,
+"z": -0.6050000190734863,
+"power": 0.17786580330287338
+},
+{
+"x": -2.50952410697937,
+"y": 1.3155407905578613,
+"z": -0.6050000190734863,
+"power": 0.3398111204763319
+},
+{
+"x": -2.4922614097595215,
+"y": 1.8614989519119263,
+"z": -0.6050000190734863,
+"power": 0.3143674785768109
+}
+]
+},
+{
+"model": "RuinArch_002",
+"levels": [
+"RuinArch_002_L0",
+"RuinArch_002_L1",
+"RuinArch_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "RuinArch_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "RuinArch_002_Glow",
+"basin": "",
+"posts": [
+{
+"x": 2.421365737915039,
+"y": 1.3526722192764282,
+"z": -0.6050000190734863,
+"power": 0.3309858694430825
+},
+{
+"x": 2.4674131870269775,
+"y": 2.1116340160369873,
+"z": -0.6050000190734863,
+"power": 0.19696366043215002
+},
+{
+"x": -2.5050859451293945,
+"y": 1.3409428596496582,
+"z": -0.6050000190734863,
+"power": 0.311152904807652
+},
+{
+"x": -2.5825300216674805,
+"y": 2.32891583442688,
+"z": -0.6050000190734863,
+"power": 0.2495577972180416
+}
+]
+},
+{
+"model": "SeaBench",
+"levels": [
+"SeaBench_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "SeaBench_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "StandingStone",
+"levels": [
+"StandingStone_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "StandingStone_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StandingStone_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.13112793862819672,
+"y": 0.848426103591919,
+"z": -0.5199999511241913,
+"power": 0.3240042246092836
+},
+{
+"x": 0.01382783055305481,
+"y": 1.3770101070404053,
+"z": -0.5199999660253525,
+"power": 0.29229948180083176
+},
+{
+"x": -0.003208063542842865,
+"y": 2.2687032222747803,
+"z": -0.5199999511241913,
+"power": 0.17930257835808525
+}
+]
+},
+{
+"model": "StandingStone_001",
+"levels": [
+"StandingStone_001_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "StandingStone_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StandingStone_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": -0.017010100185871124,
+"y": 0.8493394255638123,
+"z": -0.5199999511241913,
+"power": 0.31597295858169605
+},
+{
+"x": 0.07976323924958706,
+"y": 1.8338568210601807,
+"z": -0.5199999660253525,
+"power": 0.3201590607024783
+}
+]
+},
+{
+"model": "StandingStone_002",
+"levels": [
+"StandingStone_002_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "StandingStone_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StandingStone_002_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.14164187014102936,
+"y": 0.7064958214759827,
+"z": -0.5199999660253525,
+"power": 0.210454315887322
+},
+{
+"x": 0.0702284574508667,
+"y": 1.372342824935913,
+"z": -0.5199999660253525,
+"power": 0.28303691176300594
+},
+{
+"x": 0.10622191801667213,
+"y": 1.8382049798965454,
+"z": -0.5199999660253525,
+"power": 0.29586272396366053
+}
+]
+},
+{
+"model": "StandingStone_003",
+"levels": [
+"StandingStone_003_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "StandingStone_003_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StandingStone_003_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.13497304916381836,
+"y": 0.9166375398635864,
+"z": -0.5199999660253525,
+"power": 0.326458975203339
+},
+{
+"x": 0.07419829070568085,
+"y": 1.8423911333084106,
+"z": -0.5199999511241913,
+"power": 0.2998998252564342
+}
+]
+},
+{
+"model": "StandingStone_004",
+"levels": [
+"StandingStone_004_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "StandingStone_004_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StandingStone_004_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.09246859326958656,
+"y": 0.8883479237556458,
+"z": -0.5199999511241913,
+"power": 0.307941469109406
+},
+{
+"x": 0.04995177872478962,
+"y": 1.3887336254119873,
+"z": -0.5199999660253525,
+"power": 0.33185178948135685
+},
+{
+"x": -0.0008040368556976318,
+"y": 2.2050814628601074,
+"z": -0.5199999660253525,
+"power": 0.19108174853467524
+}
+]
+},
+{
+"model": "StandingStone_005",
+"levels": [
+"StandingStone_005_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "StandingStone_005_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StandingStone_005_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.02539246156811714,
+"y": 0.9109649956226349,
+"z": -0.5199999660253525,
+"power": 0.3136950396751118
+},
+{
+"x": 0.021259017288684845,
+"y": 1.6818358898162842,
+"z": -0.5199999660253525,
+"power": 0.18956511440714718
+},
+{
+"x": -0.03453759104013443,
+"y": 2.2012953758239746,
+"z": -0.5199999660253525,
+"power": 0.1584766128463657
+}
+]
+},
+{
+"model": "StreetLamp",
+"levels": [
+"StreetLamp_L0",
+"StreetLamp_L1",
+"StreetLamp_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "StreetLamp_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StreetLamp_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.0,
+"y": 3.555434823036194,
+"z": 0.0,
+"power": 0.24
+}
+]
+}
+],
+"things": [
+{
+"model": "FirstLantern",
+"x": -331.0,
+"y": 43.619998931884766,
+"z": 171.0,
+"turn": 250.68364878683548,
+"size": 1.0
+},
+{
+"model": "MirrorRim",
+"x": -331.0,
+"y": 43.619998931884766,
+"z": 171.0,
+"turn": 250.68364878683548,
+"size": 1.0
+},
+{
+"model": "RuinArch",
+"x": -324.7151184082031,
+"y": 43.61039352416992,
+"z": 153.069580078125,
+"turn": 340.6836478762191,
+"size": 1.0
+},
+{
+"model": "RuinArch_001",
+"x": -350.2703552246094,
+"y": 43.61227035522461,
+"z": 174.57957458496094,
+"turn": 280.5230787044637,
+"size": 1.0
+},
+{
+"model": "RuinArch_002",
+"x": -316.62005615234375,
+"y": 43.62119674682617,
+"z": 184.6109161376953,
+"turn": 46.573792950225915,
+"size": 1.0
+},
+{
+"model": "SeaBench",
+"x": -352.20001220703125,
+"y": 43.60792541503906,
+"z": 176.39999389648438,
+"turn": 264.27042500836495,
+"size": 1.0
+},
+{
+"model": "StandingStone",
+"x": -322.79974365234375,
+"y": 43.619422912597656,
+"z": 157.96482849121094,
+"turn": 147.8264981887253,
+"size": 1.075454831123352
+},
+{
+"model": "StandingStone_001",
+"x": -317.9560546875,
+"y": 43.619998931884766,
+"z": 162.8136749267578,
+"turn": 122.11221566183966,
+"size": 0.9720072746276855
+},
+{
+"model": "StandingStone_002",
+"x": -315.6959228515625,
+"y": 43.619998931884766,
+"z": 169.283935546875,
+"turn": 96.39791947457564,
+"size": 0.833526074886322
+},
+{
+"model": "StandingStone_003",
+"x": -316.4669189453125,
+"y": 43.619998931884766,
+"z": 176.0940704345703,
+"turn": 70.68365060806832,
+"size": 0.7842450141906738
+},
+{
+"model": "StandingStone_004",
+"x": -320.11639404296875,
+"y": 44.03999710083008,
+"z": 181.895263671875,
+"turn": 257.67356557305465,
+"size": 0.7451969385147095
+},
+{
+"model": "StandingStone_005",
+"x": -325.9214782714844,
+"y": 43.619998931884766,
+"z": 185.5385284423828,
+"turn": 19.25508555429701,
+"size": 0.9900610446929932
+},
+{
+"model": "StandingStone",
+"x": -344.0439453125,
+"y": 43.619625091552734,
+"z": 179.1863250732422,
+"turn": 302.11222431326166,
+"size": 0.9007290601730347
+},
+{
+"model": "StandingStone_001",
+"x": -346.3040771484375,
+"y": 43.61896514892578,
+"z": 172.716064453125,
+"turn": 276.3979281259977,
+"size": 0.8005689978599548
+},
+{
+"model": "StandingStone_002",
+"x": -345.5330810546875,
+"y": 44.03999710083008,
+"z": 165.9059295654297,
+"turn": 103.387843090984,
+"size": 0.705902099609375
+},
+{
+"model": "StandingStone_003",
+"x": -341.88360595703125,
+"y": 43.619998931884766,
+"z": 160.104736328125,
+"turn": 224.96936307222632,
+"size": 0.8189041614532471
+},
+{
+"model": "StandingStone_004",
+"x": -336.0785217285156,
+"y": 43.619998931884766,
+"z": 156.4614715576172,
+"turn": 199.25506688496228,
+"size": 0.9879186153411865
+},
+{
+"model": "StandingStone_005",
+"x": -329.267578125,
+"y": 43.61937713623047,
+"z": 155.69775390625,
+"turn": 173.54077069769835,
+"size": 1.0244853496551514
+},
+{
+"model": "StreetLamp",
+"x": -323.5466613769531,
+"y": 43.61909866333008,
+"z": 157.29388427734375,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "StreetLamp",
+"x": -328.26519775390625,
+"y": 43.61902618408203,
+"z": 155.63995361328125,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "StreetLamp",
+"x": -329.5153503417969,
+"y": 43.620033264160156,
+"z": 185.50778198242188,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "StreetLamp",
+"x": -341.2173156738281,
+"y": 43.620033264160156,
+"z": 181.40606689453125,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "StreetLamp",
+"x": -349.0,
+"y": 43.61534881591797,
+"z": 173.60000610351562,
+"turn": 0.0,
+"size": 1.0
+}
+],
+"tiles": [
+"Ground_00",
+"Ground_10",
+"Ground_20",
+"Ground_30",
+"Ground_01",
+"Ground_11",
+"Ground_21",
+"Ground_31",
+"Ground_02",
+"Ground_12",
+"Ground_22",
+"Ground_32",
+"Ground_03",
+"Ground_13",
+"Ground_23",
+"Ground_33"
+],
+"waters": [],
+"carpet": [],
+"stills": [],
+"golden": [],
+"slots": [
+{
+"mesh": "Bush_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_002_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_002_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_003_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_003_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_001_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_001_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Clump0_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump0_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump1_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump1_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump2_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump2_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump9_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump9_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "FirstLantern_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "FirstLantern_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FirstLantern_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FirstLantern_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FirstLantern_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Flower_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Flower_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Flower_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerBell_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerClover_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerClover_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerPetals_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "FlowerPetals_001_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "FlowerPetals_002_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "FlowerSeed_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "FlowerSeed_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "MirrorRim_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "MirrorRim_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "MirrorRim_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "MirrorRim_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "RuinArch_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "RuinArch_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "RuinArch_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "RuinArch_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "RuinArch_002_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "RuinArch_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_002_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_002_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "RuinArch_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SeaBench_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SeaBench_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Spruce_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "StandingStone_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StandingStone_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "StandingStone_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "StandingStone_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StandingStone_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "StandingStone_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "StandingStone_002_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StandingStone_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "StandingStone_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "StandingStone_003_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StandingStone_003_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "StandingStone_003_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "StandingStone_004_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StandingStone_004_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "StandingStone_004_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "StandingStone_005_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StandingStone_005_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "StandingStone_005_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "StreetLamp_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StreetLamp_L0",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StreetLamp_L1",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StreetLamp_L2",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StreetLamp_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Tree_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L3",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L3",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Tree_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_002_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_002_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_002_L3",
+"use": [
+"Leaves"
+]
+}
+]
+}

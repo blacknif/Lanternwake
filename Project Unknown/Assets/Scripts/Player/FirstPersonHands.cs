@@ -166,7 +166,7 @@ public class FirstPersonHands : MonoBehaviour
         Vector3 elbow = weapons != null ? weapons.GuardElbow(item, elbowDirection) : elbowDirection;   // out to the side for a cutlass guard
         Vector3 pole = right.Upper.position + sway.rotation * elbow;
         right.Solve(gripPos, gripRot, pole, 1f, forearmTwist);
-        if (item.handleRadius > 0f) right.Wrap(item.handleRadius);   // round the handle, stopping on its surface
+        if (item.handleRadius > 0f) right.Wrap(item.handleRadius, weapons != null ? weapons.GripClosed(item) : 1f);   // round the handle, stopping on its surface
         else right.Curl(item.grip, item.thumbWrap);
         if (secondHand)
         {
@@ -174,7 +174,7 @@ public class FirstPersonHands : MonoBehaviour
             left.ResetPose();
             if (weapons == null) weapons = GetComponent<PlayerWeapons>();
             weapons.SecondHand(item, item.viewScale, out Vector3 at, out Quaternion turn);
-            left.HoldSameHandle(right, at, turn, item.handleRadius, left.Upper.position + sway.rotation * weapons.SecondElbow(item, mirroredElbow), 1f, forearmTwist);
+            left.HoldSameHandle(right, at, turn, weapons.SecondRadius(item), left.Upper.position + sway.rotation * weapons.SecondElbow(item, mirroredElbow), 1f, forearmTwist);
         }
     }
 

@@ -535,7 +535,7 @@ public static class ShopBuilder
     // The island ground below a point, or `fallback` over open water.
     private static float GroundBelow(Vector3 at, float fallback)
     {
-        foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
+        foreach (Terrain t in Object.FindObjectsByType<Terrain>())
         {
             Vector3 p = t.transform.position, s = t.terrainData.size;
             if (at.x >= p.x && at.x <= p.x + s.x && at.z >= p.z && at.z <= p.z + s.z) return p.y + t.SampleHeight(at);

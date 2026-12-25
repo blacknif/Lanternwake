@@ -3,7 +3,8 @@
 // lever swung down and up after every shot (a spent case flies out of the top), the gun turned to show its loading
 // gate while you reload, the left hand pushing each round in through the gate, and a last work of the lever if it was
 // empty. PlayerWeapons runs the reload (the host loads each round) and calls this on every PC to show it.
-// A model for it needs a child named "Lever" whose pivot is the lever's hinge. Points here are in the item's own space
+// A model for it needs a child named "Lever" whose pivot is the lever's hinge; it can also have a "Bolt" (slides back as
+// the lever goes down), a "Hammer" and a "Trigger" (pivots at their pins). Points here are in the item's own space
 // (metres: right, up, forward; the wrist of the stock at the pivot, barrel along +Z).
 using System.Collections.Generic;
 using UnityEngine;
@@ -11,13 +12,14 @@ using UnityEngine;
 public static class LeverRifle
 {
     public const string LeverName = "Lever";
-    public static readonly Vector3 LeverHinge = new Vector3(0f, 0f, 0.1f);          // item space: under the receiver's front
+    public static readonly Vector3 LeverHinge = new Vector3(0f, 0.014f, 0.098f);    // item space: under the receiver's front
     public static readonly Vector3 ForeEndGrip = new Vector3(0f, 0.028f, 0.17f);    // item space: the left hand's hold, under the fore-end
     public static readonly Vector3 Gate = new Vector3(0.016f, 0.035f, 0.08f);       // item space: the loading gate, right side of the receiver
-    public static readonly Vector3 Port = new Vector3(0f, 0.07f, 0.05f);            // item space: the top of the receiver, where cases fly out
+    public static readonly Vector3 Port = new Vector3(0f, 0.066f, 0.074f);          // item space: the top of the receiver, where cases fly out
     public static readonly Vector3 Pocket = new Vector3(-0.07f, -0.2f, 0f);         // item space: where the left hand fetches a round
     public const float SightHeight = 0.072f;                                        // item space: the sights' line above the pivot
     public const float LeverOpen = -55f;                                          // degrees (down)
+    public const float HammerCocked = -32f, BoltTravel = 0.03f;                   // degrees back; metres back at full lever
     public const float CycleSeconds = 0.42f;                                      // one work of the lever
     public const float RoundLength = 0.04f;
 
@@ -79,19 +81,39 @@ public static class LeverRifle
     }
 
     // ---- the parts on a held copy (your view's, and your Keeper's for everyone else) ----
-    private class Parts { public Transform lever; public Quaternion rest; public GameObject round; }
+    private class Parts
+    {
+        public Transform lever, bolt, hammer, trigger;
+        public Quaternion rest, hammerRest, triggerRest;
+        public Vector3 boltRest;
+        public GameObject round;
+    }
     private static readonly Dictionary<Transform, Parts> parts = new Dictionary<Transform, Parts>();
 
-    /// <summary>Poses a held copy: the lever swung by angle, and a round in the left hand's fingers if it has one.</summary>
-    public static void Pose(GameObject visual, float angle, bool roundInHand, Vector3 roundAt, Quaternion roundTurn)
+    /// <summary>The hammer (degrees back = minus) and the trigger this long after a shot: it falls, then the bolt cocks it
+    /// again as the lever goes down.</summary>
+    public static float Hammer(float sinceShot, bool drawn, out float trigger)
+    {
+        trigger = 14f * (1f - Mathf.Clamp01((sinceShot - 0.06f) / 0.1f));
+        return drawn && sinceShot > 0.08f ? HammerCocked : 0f;
+    }
+
+    /// <summary>Poses a held copy: the lever swung by angle (the bolt goes with it), the hammer and trigger, and a round
+    /// in the left hand's fingers if it has one.</summary>
+    public static void Pose(GameObject visual, float angle, bool roundInHand, Vector3 roundAt, Quaternion roundTurn,
+                            float hammer, float trigger, GameObject roundModel)
     {
         if (visual == null) return;
         Parts p = Find(visual.transform);
         if (p == null) return;
         if (p.lever != null) p.lever.localRotation = p.rest * Quaternion.Euler(angle, 0f, 0f);
+        if (p.bolt != null) p.bolt.localPosition = p.boltRest + Vector3.back * (BoltTravel * Mathf.Clamp01(angle / LeverOpen));
+        if (p.hammer != null) p.hammer.localRotation = p.hammerRest * Quaternion.Euler(hammer, 0f, 0f);
+        if (p.trigger != null) p.trigger.localRotation = p.triggerRest * Quaternion.Euler(trigger, 0f, 0f);
         if (roundInHand && p.round == null)
         {
-            p.round = MakeRound(visual.transform, withCollider: false);
+            p.round = roundModel != null ? RevolverLooks.MakeRound(roundModel, visual.transform, spent: false, withCollider: false)
+                                         : MakeRound(visual.transform, withCollider: false);
             p.round.name = "Round (in hand)";
             CoachGun.MatchShadows(p.round, visual);
         }
@@ -106,19 +128,27 @@ public static class LeverRifle
     {
         if (parts.TryGetValue(root, out Parts p)) return p;
         if (parts.Count > 16) { var dead = new List<Transform>(); foreach (var k in parts.Keys) if (k == null) dead.Add(k); foreach (var k in dead) parts.Remove(k); }
-        Transform lever = null;
-        foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) if (t.name == LeverName) { lever = t; break; }
-        p = new Parts { lever = lever, rest = lever != null ? lever.localRotation : Quaternion.identity };
+        p = new Parts();
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == LeverName && p.lever == null) { p.lever = t; p.rest = t.localRotation; }
+            else if (t.name == "Bolt" && p.bolt == null) { p.bolt = t; p.boltRest = t.localPosition; }
+            else if (t.name == "Hammer" && p.hammer == null) { p.hammer = t; p.hammerRest = t.localRotation; }
+            else if (t.name == "Trigger" && p.trigger == null) { p.trigger = t; p.triggerRest = t.localRotation; }
+        }
         parts[root] = p;
         return p;
     }
 
     /// <summary>A spent case thrown up and to the right out of the top of a held copy (as the lever comes down).</summary>
-    public static void EjectCase(GameObject visual, bool inView)
+    public static void EjectCase(GameObject visual, bool inView, GameObject roundModel)
     {
         if (visual == null) return;
         Transform v = visual.transform;
-        GameObject c = ThrownCase(inView, v.TransformPoint(Port), v.rotation * Quaternion.Euler(-60f, 30f, 0f));
+        Vector3 at = v.TransformPoint(Port);
+        Quaternion turn = v.rotation * Quaternion.Euler(-60f, 30f, 0f);
+        GameObject c = roundModel != null ? EffectPool.Get(roundModel.name + (inView ? " case (view)" : " case"), () => RevolverLooks.ThrownCase(roundModel, inView), at, turn)
+                                          : ThrownCase(inView, at, turn);
         c.transform.localScale = Vector3.one * v.lossyScale.x;
         var body = c.GetComponent<Rigidbody>();
         body.linearVelocity = v.TransformDirection(new Vector3(1.1f, 1.8f, -0.3f));

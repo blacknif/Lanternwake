@@ -180,7 +180,7 @@ public class MusicDirector : MonoBehaviour
     {
         if (Time.unscaledTime < lighthouseCheckAt) return;
         lighthouseCheckAt = Time.unscaledTime + 0.5f;
-        foreach (Lighthouse l in FindObjectsByType<Lighthouse>(FindObjectsSortMode.None))
+        foreach (Lighthouse l in FindObjectsByType<Lighthouse>())
         {
             Lighthouse.Stage now = l.Now;
             if (seen.TryGetValue(l, out Lighthouse.Stage before) && before == Lighthouse.Stage.HeartIn && now == Lighthouse.Stage.Lit)

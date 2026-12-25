@@ -119,7 +119,7 @@ public class SeaAmbience : MonoBehaviour
     private static float NearestLand(Vector3 at)
     {
         Terrain[] terrains = Terrain.activeTerrains;
-        if (terrains == null || terrains.Length == 0) return float.MaxValue;
+        if ((terrains == null || terrains.Length == 0) && MeshIsland.All.Count == 0) return float.MaxValue;
         float sea = Ocean.Instance != null ? Ocean.Instance.SeaLevel : 0f;
         foreach (float r in Radii)
         {
@@ -136,6 +136,7 @@ public class SeaAmbience : MonoBehaviour
 
     private static bool IsLand(Terrain[] terrains, Vector3 p, float sea)
     {
+        foreach (MeshIsland isle in MeshIsland.All) if (isle.TryHeight(p.x, p.z, out float ground) && ground > sea + 0.5f) return true;
         foreach (Terrain t in terrains)
         {
             if (t == null || t.terrainData == null) continue;

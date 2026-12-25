@@ -1,2 +1,13 @@
 /graphify-out/
 /Builds/
+
+# Blender and Python leftovers
+*.blend1
+__pycache__/
+/ArtSource/Mistwood/Preview/*.blend
+
+# Mistwood: remade by Lanternwake > World > Mistwood > 1. Build Mistwood (too big for GitHub)
+/Project Unknown/Assets/Art/World/Mistwood/Look/Stack/
+/Project Unknown/Assets/Art/World/Mistwood/Look/Stack.meta
+# The same pictures are in Assets/Art/World/Mistwood/Look/Textures
+/ArtSource/Mistwood/Unity/Kit/Textures/

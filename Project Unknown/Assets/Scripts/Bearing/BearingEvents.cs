@@ -59,7 +59,7 @@ public class BearingEvents : MonoBehaviour
         SnapjawBoss boss = Boss();
         lastBoss = boss != null ? boss.Now : SnapjawBoss.State.Asleep;
         lastRound = boss != null ? boss.Round : 1;
-        Lighthouse lamp = FindAnyObjectByType<Lighthouse>();
+        Lighthouse lamp = Lighthouse.Of("Shallows");
         lastLamp = lamp != null ? lamp.Now : Lighthouse.Stage.Dark;
         lastShards = LensStand.Instance != null ? LensStand.Instance.Placed : 0;
         wasDusk = WeatherSync.Instance != null && WeatherSync.Instance.Night > 0f;
@@ -115,7 +115,7 @@ public class BearingEvents : MonoBehaviour
                 inv.HeldItem.Id == "EmberHeart" && Once("heart_pickup")) Raise("heart_pickup", false);
 
         // The lighthouse wakes.
-        Lighthouse lamp = FindAnyObjectByType<Lighthouse>();
+        Lighthouse lamp = Lighthouse.Of("Shallows");
         if (lamp != null)
         {
             if (lamp.Now == Lighthouse.Stage.Lit && lastLamp != Lighthouse.Stage.Lit)

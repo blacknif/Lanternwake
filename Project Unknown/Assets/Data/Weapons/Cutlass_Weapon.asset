@@ -19,11 +19,26 @@ MonoBehaviour:
   magazineSize: 0
   reloadSeconds: 1.2
   maxAmmo: 0
+  reloadPerShell: 0
+  shellLoad: 0
+  leverAction: 0
+  openSeconds: 0.35
+  shellSeconds: 0.55
+  closeSeconds: 0.25
   projectileSpeed: 40
   projectileGravity: 3
   range: 80
   underwaterRange: 6
+  hipSpreadDegrees: 0
+  aimDownSights: 0
+  aimHandPosition: {x: 0, y: -0.088, z: 0.24}
+  aimPitch: 0
+  aimZoom: 1.4
+  aimWalk: 0.6
+  pellets: 1
+  spreadDegrees: 0
   projectileModel: {fileID: 0}
+  roundModel: {fileID: 0}
   stickSeconds: 10
   tethered: 0
   ropeLength: 25
@@ -34,6 +49,9 @@ MonoBehaviour:
   comboLength: 3
   finisherMultiplier: 2
   comboResetSeconds: 0.9
+  secondHandAlong: 0
+  secondHandPoint: {x: 0, y: 0, z: 0}
+  secondHandTurn: {x: 0, y: 0, z: 0}
   chargeSeconds: 0
   tapShare: 0.5
   chopSeconds: 0.5

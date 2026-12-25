@@ -1,0 +1,798 @@
+{
+"village": "Land",
+"box": [
+234.0,
+402.0,
+-12.0,
+156.0
+],
+"slices": [
+"Rock",
+"Footing",
+"Cobble",
+"Brick",
+"Plaster",
+"Wood",
+"Planks",
+"Bark",
+"Tiles",
+"TilesGrey",
+"Shingle",
+"Cloth",
+"Smooth",
+"Metal",
+"Grass",
+"Dirt",
+"Furniture",
+"Boards",
+"Weathered",
+"Hull",
+"Parquet",
+"FloorTile",
+"PaperA",
+"PaperB",
+"Doors",
+"Books",
+"Rugs",
+"Art",
+"Props",
+"Panes",
+"Panel",
+"Ashlar",
+"Granite",
+"Hearth",
+"Shades",
+"Sand",
+"Silver",
+"Tarred",
+"Varnish",
+"Chalk",
+"Pine",
+"Walnut",
+"Cuts",
+"Sawn",
+"Straw",
+"Limewash",
+"Fallen",
+"Roughcast",
+"Scored",
+"LimeBrick",
+"Patched",
+"Lapped",
+"Batten",
+"Scales",
+"OakRay",
+"Ash",
+"Curly",
+"Hewn",
+"PineBark",
+"Posts",
+"Field",
+"LogPeel",
+"LogBark",
+"Rope",
+"Moss"
+],
+"leaves": [
+{
+"name": "Leaf",
+"dark": "3b7a5c",
+"mid": "6ea655",
+"light": "bcd468"
+},
+{
+"name": "LeafB",
+"dark": "9c5470",
+"mid": "db8a9c",
+"light": "f8c6c6"
+},
+{
+"name": "Needle",
+"dark": "285c50",
+"mid": "44805a",
+"light": "84ac66"
+},
+{
+"name": "Bush",
+"dark": "33694c",
+"mid": "56904c",
+"light": "98b854"
+},
+{
+"name": "Heather",
+"dark": "6d4a78",
+"mid": "a56fa6",
+"light": "dba6cc"
+},
+{
+"name": "MossLeaf",
+"dark": "4f7a4a",
+"mid": "7fa054",
+"light": "b4c46a"
+},
+{
+"name": "LeafGold",
+"dark": "c98a35",
+"mid": "f0b64a",
+"light": "ffe08a"
+},
+{
+"name": "Hanging",
+"dark": "4a5f48",
+"mid": "6b8260",
+"light": "96a67c"
+},
+{
+"name": "Moss",
+"dark": "6f8a3c",
+"mid": "a3b24c",
+"light": "d3cf6e"
+},
+{
+"name": "PetalGold",
+"dark": "d9962f",
+"mid": "f6bd4a",
+"light": "ffe596"
+},
+{
+"name": "PadLeaf",
+"dark": "3f7050",
+"mid": "62965c",
+"light": "97bd74"
+},
+{
+"name": "BirchLeaf",
+"dark": "8c9c42",
+"mid": "c0c556",
+"light": "ecdc86"
+}
+],
+"kinds": [
+{
+"name": "Bush",
+"kind": "bush",
+"levels": [
+"Bush_L0",
+"Bush_L1"
+]
+},
+{
+"name": "Bush_001",
+"kind": "bush",
+"levels": [
+"Bush_001_L0",
+"Bush_001_L1"
+]
+},
+{
+"name": "Bush_002",
+"kind": "bush",
+"levels": [
+"Bush_002_L0",
+"Bush_002_L1"
+]
+},
+{
+"name": "Bush_003",
+"kind": "bush",
+"levels": [
+"Bush_003_L0",
+"Bush_003_L1"
+]
+},
+{
+"name": "Clump0",
+"kind": "grass",
+"levels": [
+"Clump0_L0",
+"Clump0_L1"
+]
+},
+{
+"name": "Clump1",
+"kind": "grass",
+"levels": [
+"Clump1_L0",
+"Clump1_L1"
+]
+},
+{
+"name": "Clump2",
+"kind": "grass",
+"levels": [
+"Clump2_L0",
+"Clump2_L1"
+]
+},
+{
+"name": "Clump9",
+"kind": "grass",
+"levels": [
+"Clump9_L0",
+"Clump9_L1"
+]
+},
+{
+"name": "Flower",
+"kind": "flower",
+"levels": [
+"Flower_L0"
+]
+},
+{
+"name": "Flower_001",
+"kind": "flower",
+"levels": [
+"Flower_001_L0"
+]
+},
+{
+"name": "Flower_002",
+"kind": "flower",
+"levels": [
+"Flower_002_L0"
+]
+},
+{
+"name": "FlowerBell",
+"kind": "flower",
+"levels": [
+"FlowerBell_L0"
+]
+},
+{
+"name": "FlowerClover",
+"kind": "flower",
+"levels": [
+"FlowerClover_L0"
+]
+},
+{
+"name": "FlowerClover_001",
+"kind": "flower",
+"levels": [
+"FlowerClover_001_L0"
+]
+},
+{
+"name": "FlowerSeed",
+"kind": "flower",
+"levels": [
+"FlowerSeed_L0"
+]
+},
+{
+"name": "FlowerSeed_001",
+"kind": "flower",
+"levels": [
+"FlowerSeed_001_L0"
+]
+},
+{
+"name": "Rock",
+"kind": "rock",
+"levels": [
+"Rock_L0"
+]
+},
+{
+"name": "Rock_001",
+"kind": "rock",
+"levels": [
+"Rock_001_L0"
+]
+},
+{
+"name": "Rock_002",
+"kind": "rock",
+"levels": [
+"Rock_002_L0"
+]
+},
+{
+"name": "Spruce_002",
+"kind": "tree",
+"levels": [
+"Spruce_002_L0",
+"Spruce_002_L1",
+"Spruce_002_L2",
+"Spruce_002_L3"
+]
+},
+{
+"name": "Spruce",
+"kind": "tree",
+"levels": [
+"Spruce_L0",
+"Spruce_L1",
+"Spruce_L2",
+"Spruce_L3"
+]
+},
+{
+"name": "Spruce_001",
+"kind": "tree",
+"levels": [
+"Spruce_001_L0",
+"Spruce_001_L1",
+"Spruce_001_L2",
+"Spruce_001_L3"
+]
+},
+{
+"name": "Tree",
+"kind": "tree",
+"levels": [
+"Tree_L0",
+"Tree_L1",
+"Tree_L2",
+"Tree_L3"
+]
+},
+{
+"name": "Tree_001",
+"kind": "tree",
+"levels": [
+"Tree_001_L0",
+"Tree_001_L1",
+"Tree_001_L2",
+"Tree_001_L3"
+]
+}
+],
+"types": [],
+"things": [],
+"tiles": [
+"Island_50",
+"Island_60",
+"Island_11",
+"Island_21",
+"Island_31",
+"Island_41",
+"Island_51",
+"Island_61",
+"Island_71",
+"Island_12",
+"Island_22",
+"Island_32",
+"Island_52",
+"Island_62",
+"Island_72",
+"Island_82",
+"Island_03",
+"Island_13",
+"Island_23",
+"Island_33",
+"Island_43",
+"Island_53",
+"Island_63",
+"Island_83",
+"Island_93",
+"Island_04",
+"Island_14",
+"Island_24",
+"Island_34",
+"Island_44",
+"Island_54",
+"Island_64",
+"Island_74",
+"Island_84",
+"Island_94",
+"Island_05",
+"Island_15",
+"Island_25",
+"Island_35",
+"Island_45",
+"Island_65",
+"Island_75",
+"Island_85",
+"Island_95",
+"Island_06",
+"Island_16",
+"Island_26",
+"Island_36",
+"Island_46",
+"Island_56",
+"Island_66",
+"Island_76",
+"Island_86",
+"Island_07",
+"Island_17",
+"Island_27",
+"Island_37",
+"Island_47",
+"Island_57",
+"Island_67",
+"Island_77",
+"Island_87",
+"Island_18",
+"Island_28",
+"Island_38",
+"Island_48",
+"Island_58",
+"Island_68",
+"Island_78",
+"Island_88",
+"Island_59",
+"Island_69",
+"Island_79"
+],
+"waters": [
+"Water_41",
+"Water_51",
+"Water_42",
+"Water_52",
+"Bog_62",
+"Bog_72",
+"Water_53",
+"Bog_63",
+"Bog_73",
+"Bog_83",
+"Water_54",
+"Water_64",
+"Water_45",
+"Water_55",
+"Water_65",
+"Bog_16",
+"Water_56"
+],
+"carpet": [
+4,
+5,
+6,
+7,
+8,
+11,
+12,
+13,
+14,
+15,
+9,
+10
+],
+"stills": [
+{
+"x0": 162.0,
+"x1": 310.0,
+"z0": -250.0,
+"z1": -108.0,
+"y": 0.7200000286102295
+},
+{
+"x0": -339.0,
+"x1": -323.0,
+"z0": 163.0,
+"z1": 179.0,
+"y": 43.47999954223633
+},
+{
+"x0": -15.0,
+"x1": 127.0,
+"z0": -7.0,
+"z1": 101.0,
+"y": 17.6
+}
+],
+"golden": [
+{
+"x": -339.43498562472706,
+"y": 43.741737365722656,
+"z": 195.06451781172123,
+"size": 7.0
+},
+{
+"x": 142.5,
+"y": 29.436237335205078,
+"z": 389.0,
+"size": 6.0
+}
+],
+"slots": [
+{
+"mesh": "Bush_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_001_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_001_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_002_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_002_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_003_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_003_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Clump0_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump0_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump1_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump1_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump2_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump2_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump9_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump9_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Flower_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Flower_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Flower_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerBell_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerClover_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerClover_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerSeed_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "FlowerSeed_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Spruce_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L3",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L3",
+"use": [
+"Leaves"
+]
+}
+]
+}

@@ -24,6 +24,7 @@ Shader "Lanternwake/Underwater Fullscreen"
             #include "LanternwakeWaves.hlsl"
 
             float  _LW_UnderwaterActive;   // 0 = camera well above the sea: skip all the work
+            float4 _LW_InlandWater;        // x = height of the river or lake the camera is in, y = 1 when it is in one
             float4 _LW_UnderwaterTint;     // multiplies everything you see underwater
             float4 _LW_UnderwaterMurk;     // what far-away water fades into
             float  _LW_UnderwaterDensity;  // 0.07 = you see about 25-30 m
@@ -44,7 +45,7 @@ Shader "Lanternwake/Underwater Fullscreen"
                 float3 startWS = ComputeWorldSpacePosition(uv, nearDepth, UNITY_MATRIX_I_VP);
                 float3 hitWS = ComputeWorldSpacePosition(uv, SampleSceneDepth(uv), UNITY_MATRIX_I_VP);
 
-                float underBy = LanternwakeWaveHeight(startWS.xz) - startWS.y;   // > 0: this pixel starts underwater
+                float underBy = (_LW_InlandWater.y > 0.5 ? _LW_InlandWater.x : LanternwakeWaveHeight(startWS.xz)) - startWS.y;   // > 0: this pixel starts underwater
                 if (underBy <= 0.0) return colour;
 
                 // Murk by distance through the water (the sky is "infinitely" far, so it becomes pure murk).

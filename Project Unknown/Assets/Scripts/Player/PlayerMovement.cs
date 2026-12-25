@@ -3,7 +3,8 @@
 // only the owner reads input and moves; NetworkTransform (Client Authoritative) syncs it to everyone.
 // Physics: gravity, jumping with coyote time and jump buffering, ground snapping, smooth acceleration, reduced air control.
 // Boats: standing on a BoatDeck makes you its child so it carries you (and everyone sees you on its deck).
-// Water: deeper than chest height you swim. You ride the waves at the surface; Ctrl/C dives, Space swims up, W follows
+// Water: deeper than chest height you swim. You ride the waves at the surface; Ctrl/C dives, Space swims up (and leaps out
+// of the water once you are at the top), W follows
 // your view underwater, and letting go floats you back up (breath and drowning: PlayerHealth). Climb a boat's ladder
 // with E to get back aboard (no shortcut back: Chu, 30 Nov). Downed: you can only look around.
 using FishNet.Connection;
@@ -51,6 +52,8 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private float swimAcceleration = 6f;
     [Tooltip("Underwater with nothing pressed, you float back up this fast (m/s).")]
     [SerializeField] private float floatUpSpeed = 1.2f;
+    [Tooltip("Jump at the surface to leap out of the water: this high (m) above where you float. 1.3 lifts your feet about 0.25 m clear: enough for a low rock or dock, not for a boat's side.")]
+    [SerializeField] private float waterLeapHeight = 1.3f;
     [Tooltip("Deepest you can dive, metres below the surface.")]
     [SerializeField] private float maxDiveDepth = 9f;
 
@@ -69,6 +72,7 @@ public class PlayerMovement : NetworkBehaviour
     private Vector3 lastSafePosition;
     private float offDeckTime, underwaterTime;
     private bool surfacing;
+    private bool leaping;       // on the way up out of the water: don't start swimming again until you fall back
     private BoatDeck lastDeck;
     private Vector3 lastDeckPosition, deckVelocity;
     private Vector3[] climbPath;   // boat-local waypoints while climbing a ladder
@@ -112,6 +116,13 @@ public class PlayerMovement : NetworkBehaviour
     {
         base.OnStartClient();
         if (base.IsOwner) lastSafePosition = transform.position;   // the spawner already placed us on the ground
+        InstancedField.Walkers.Add(transform);                     // Mistwood's grass parts round every player, on every PC
+    }
+
+    public override void OnStopClient()
+    {
+        base.OnStopClient();
+        InstancedField.Walkers.Remove(transform);
     }
 
     // Moving a CharacterController directly needs it switched off for a moment, or it snaps back.
@@ -347,6 +358,7 @@ public class PlayerMovement : NetworkBehaviour
         transform.rotation = Quaternion.Euler(0f, boat != null ? boat.eulerAngles.y + yaw : yaw, 0f);
         if (deck != null) Board(deck);
         else lastSafePosition = at;
+        LoadingScreen.PlayerReady();   // still loading? Then keep the screen up a little longer, until this place is in too
     }
 
     /// <summary>Your own PC, test tool only (DebugTeleport, F6): jump to a spot, stepping off any boat first.</summary>
@@ -504,7 +516,8 @@ public class PlayerMovement : NetworkBehaviour
         Ocean ocean = Ocean.Instance;
         float water = ocean != null ? ocean.GetHeight(transform.position) : float.NegativeInfinity;
         float feetDepth = water - transform.position.y;
-        if (!IsSwimming && transform.parent == null && feetDepth > swimDepth) StartSwimming();
+        if (verticalVelocity <= 0f) leaping = false;
+        if (!IsSwimming && !leaping && transform.parent == null && feetDepth > swimDepth) StartSwimming();
         else if (IsSwimming && (transform.parent != null || feetDepth < swimDepth - 0.35f)) IsSwimming = false;
         if (IsSwimming)
         {
@@ -585,6 +598,19 @@ public class PlayerMovement : NetworkBehaviour
 
         // Floating on top (or just under it) and not diving: ride the waves.
         bool onSurface = !down && transform.position.y >= restY - 0.35f;
+
+        // At the top, a fresh press of Jump leaps out of the water. (Holding it to swim up doesn't, so you never bounce by accident.)
+        bool heavy = inventory != null && inventory.CarryingHeavy;
+        if (onSurface && controls && !heavy && !surfacing && Time.time - lastJumpPressedTime <= jumpBufferTime)
+        {
+            IsSwimming = false;
+            leaping = true;
+            underwaterTime = 0f;
+            verticalVelocity = Mathf.Sqrt(waterLeapHeight * -2f * gravity);
+            lastJumpPressedTime = lastGroundedTime = -1f;      // use up the jump
+            Jumped?.Invoke();
+            return;     // Move() takes it from here, as for any jump
+        }
 
         // WASD: always level on the surface (looking around never dives you by accident); underwater, W follows your view.
         Vector3 forward = onSurface ? transform.forward : cameraPivot.forward;

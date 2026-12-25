@@ -53,10 +53,12 @@ public class WeaponData : ScriptableObject
     [Tooltip("Shots from the hip wander this far from where you aim (degrees). Aiming down the sights: dead on.")]
     [Min(0f)] public float hipSpreadDegrees;
 
-    [Header("Aim down the sights (hold right mouse: a rifle)")]
+    [Header("Aim down the sights (hold right mouse: a gun)")]
     public bool aimDownSights;
     [Tooltip("Where the gun is held while aiming (view metres: right, up, forward): its sights on the middle of your view.")]
     public Vector3 aimHandPosition = new Vector3(0f, -0.088f, 0.24f);
+    [Tooltip("How far the muzzle is tipped up while aiming (degrees), so the front sight sits in the rear one.")]
+    public float aimPitch;
     [Tooltip("How much the view zooms in while aiming (1 = not at all).")]
     [Min(1f)] public float aimZoom = 1.4f;
     [Tooltip("Share of walking speed while aiming.")]
@@ -69,6 +71,8 @@ public class WeaponData : ScriptableObject
     [Min(0f)] public float spreadDegrees;
     [Tooltip("What flies (pointing along its Z). Empty = a plain thin rod.")]
     public GameObject projectileModel;
+    [Tooltip("The round your left hand loads: children \"Case\" and \"Bullet\", its base at the pivot, pointing along Z. A spent one is just the Case. Empty = plain shapes.")]
+    public GameObject roundModel;
     [Tooltip("Seconds a shot stays stuck in what it hit.")]
     [Min(0f)] public float stickSeconds = 10f;
 
@@ -158,6 +162,8 @@ public class WeaponData : ScriptableObject
 
     /// <summary>A blade with a combo (knife, cutlass), rather than one plain swing.</summary>
     public bool IsCombo => !IsGun && comboLength > 1;
+    /// <summary>Has a pull-out and an inspect (F): see WeaponShow.</summary>
+    public bool CanInspect => WeaponShow.For(this) != null;
     /// <summary>Held in both hands (the axe, the shotgun).</summary>
     public bool HasSecondHand => secondHandAlong != 0f || secondHandPoint != Vector3.zero;
 

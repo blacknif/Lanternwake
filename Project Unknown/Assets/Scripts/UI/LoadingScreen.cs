@@ -5,6 +5,8 @@
 // in turn. (The message is still accepted from callers and kept on a hidden label.)
 // Arriving in the game it stays up until your own player's camera is on (HoldForPlayer → PlayerReady), so you never
 // see the scene camera's view in between; it gives up by itself after HoldSeconds in case the player never comes.
+// Then it waits SettleSeconds more, starting again when the save puts you back where you were, so the jump, the sky and the
+// houses loading in stay hidden. Only smooth time counts: one long hitch can't use the wait up.
 // Must be a ROOT GameObject in the MainMenu scene (DontDestroyOnLoad only works on root objects).
 using FishNet;
 using UnityEngine;
@@ -23,8 +25,8 @@ public class LoadingScreen : MonoBehaviour
     private VisualElement lantern, flame;
     private readonly VisualElement[] dots = new VisualElement[3];
     private string message = "";
-    private const float HoldSeconds = 15f;
-    private float hideAt = -1f;   // > 0: hide at this (unscaled) time
+    private const float HoldSeconds = 60f, SettleSeconds = 2f, LongestFrame = 0.1f;
+    private float hideIn = -1f;   // > 0: hide after this many seconds
 
     private void Start()
     {
@@ -65,10 +67,10 @@ public class LoadingScreen : MonoBehaviour
     private void Update()
     {
         float t = Time.unscaledTime;   // keeps moving while a scene loads, whatever the time scale
-        if (hideAt > 0f && t >= hideAt)
+        if (hideIn > 0f && (hideIn -= Mathf.Min(Time.unscaledDeltaTime, LongestFrame)) <= 0f)
         {
             if (!PlayerSetup.LocalReady) Debug.LogWarning("[Loading] Your player didn't arrive in time: showing the scene anyway.");
-            hideAt = -1f;
+            hideIn = -1f;
             gameObject.SetActive(false);
             return;
         }
@@ -103,13 +105,14 @@ public class LoadingScreen : MonoBehaviour
     {
         if (InstanceFinder.NetworkManager == null || !InstanceFinder.NetworkManager.TryGetInstance(out LoadingScreen screen)) return;
         if (text != null || !screen.gameObject.activeSelf) screen.SetMessage(text);
+        screen.hideIn = -1f;   // a wait left over from last time must not close it early
         screen.gameObject.SetActive(true);
     }
 
     public static void HideLoadingScreen()
     {
         if (InstanceFinder.NetworkManager == null || !InstanceFinder.NetworkManager.TryGetInstance(out LoadingScreen screen)) return;
-        screen.hideAt = -1f;
+        screen.hideIn = -1f;
         screen.gameObject.SetActive(false);
     }
 
@@ -117,15 +120,14 @@ public class LoadingScreen : MonoBehaviour
     public static void HoldForPlayer()
     {
         if (InstanceFinder.NetworkManager == null || !InstanceFinder.NetworkManager.TryGetInstance(out LoadingScreen screen)) return;
-        if (PlayerSetup.LocalReady) { HideLoadingScreen(); return; }
         ShowLoadingScreen();
-        screen.hideAt = Time.unscaledTime + HoldSeconds;
+        screen.hideIn = PlayerSetup.LocalReady ? SettleSeconds : HoldSeconds;
     }
 
-    /// <summary>Your own player's camera is on: hide a moment later (COZY's sky catches up to the new camera first).</summary>
+    /// <summary>Your own player's camera is on, or the save just moved you: hide once things have settled.</summary>
     public static void PlayerReady()
     {
         if (InstanceFinder.NetworkManager == null || !InstanceFinder.NetworkManager.TryGetInstance(out LoadingScreen screen)) return;
-        if (screen.gameObject.activeSelf) screen.hideAt = Time.unscaledTime + 0.3f;
+        if (screen.gameObject.activeSelf) screen.hideIn = SettleSeconds;
     }
 }

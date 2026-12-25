@@ -1,5 +1,5 @@
 // Lanternwake - GameHud (UI Toolkit, Panel Renderer). Lives in the Game scene. The "sticker" HUD (24 Nov): the crew's
-// Sea Glass (top-left, "+60"/"-20" pops when it changes), the crosshair with the breath ring (and a gun's spread ticks), the "E  Steer" prompt
+// Sea Glass (top-left, "+60"/"-20" pops when it changes), the breath ring in the middle (no crosshair: Jovan, 22 Dec), the "E  Steer" prompt
 // (with a gem price and a hold-E bar), the 3-slot hotbar (dims when idle), the health bar (only when hurt; How to Fish
 // feel, 7 Dec: four notches, a white trail when hurt, dips and tilts on a spring, slides in and out; healing is teal:
 // a glow where it fills to, a shine sweep, rising "+", the heart glows; beats when low), the downed countdown, rare short notes, the fade, and the Esc pause menu (join code + Copy,
@@ -94,17 +94,14 @@ public class GameHud : MonoBehaviour
     // Breath ring, rising bubbles
     private const float RingSize = 48f, RingRadius = 19f, BubbleSize = 24f;   // as in Lanternwake.uss
     private VisualElement breathRing, breathBubble;
-    private VisualElement crosshair, gunSight, roundsRow, hitMarker, actionRing;
+    private VisualElement roundsRow, hitMarker, actionRing;
     private Ring ringKind = Ring.None;
     private float ringValue;
     private float hitShownAt = -10f;
     private bool hitShowing;
-    private readonly VisualElement[] ticks = new VisualElement[4];
     private readonly List<VisualElement> roundPips = new List<VisualElement>();
     private int roundsLoaded = -1, roundsCap;
     private bool roundsShells, roundsLoading;
-    private Sight sight = Sight.Dot;
-    private float sightSpread, sightFov = 60f, sightGapShown = -1f;
     private float breath = 1f, nextBubble;
     private bool breathShown;
     private readonly List<(VisualElement el, float born, float x)> rising = new List<(VisualElement, float, float)>();
@@ -279,7 +276,7 @@ public class GameHud : MonoBehaviour
         instance.ShowPurse();
     }
 
-    /// <summary>Breath left (0..1) as a ring round the crosshair; show = false hides it.</summary>
+    /// <summary>Breath left (0..1) as a ring in the middle of the screen; show = false hides it.</summary>
     public static void SetBreath(float value, bool show)
     {
         if (instance == null) return;
@@ -290,9 +287,7 @@ public class GameHud : MonoBehaviour
         instance.ShowBreath();
     }
 
-    // ============ Guns (21 Dec): the rounds loaded beside the hotbar, and the crosshair's spread ticks ============
-    public enum Sight { Dot, Gun, None }
-
+    // ============ Guns (21 Dec): the rounds loaded beside the hotbar ============
     /// <summary>The held gun's magazine as a column of rounds, bottom right (filled = loaded, hollow = spent; each one
     /// slides in as it's loaded). capacity 0 hides them. shells = a shotgun's fat shells instead of bullets. loading =
     /// it's being reloaded (the empty places are outlined, waiting).</summary>
@@ -315,17 +310,6 @@ public class GameHud : MonoBehaviour
         VisualElement row = instance.roundsRow;
         row.AddToClassList("empty");
         row.schedule.Execute(() => row.RemoveFromClassList("empty")).ExecuteLater(220);
-    }
-
-    /// <summary>The crosshair: the dot (tools, blades), the dot with four ticks as far out as a gun's shots can stray
-    /// (spreadDegrees from where you aim, in a view fovDegrees tall), or nothing (aiming down the sights).</summary>
-    public static void SetSight(Sight mode, float spreadDegrees = 0f, float fovDegrees = 60f)
-    {
-        if (instance == null) return;
-        instance.sight = mode;
-        instance.sightSpread = spreadDegrees;
-        instance.sightFov = fovDegrees;
-        instance.ShowSight();
     }
 
     private void ShowRounds(int loaded, int capacity, bool shells)
@@ -369,29 +353,9 @@ public class GameHud : MonoBehaviour
         }
     }
 
-    private void ShowSight()
-    {
-        if (crosshair != null) crosshair.style.display = sight == Sight.None ? DisplayStyle.None : DisplayStyle.Flex;
-        if (gunSight == null) return;
-        gunSight.style.display = sight == Sight.Gun ? DisplayStyle.Flex : DisplayStyle.None;
-        if (sight != Sight.Gun) return;
-        // How far out the ticks sit: the spread's angle on screen, never closer than just outside the dot.
-        float height = gunSight.parent != null && gunSight.parent.layout.height > 1f ? gunSight.parent.layout.height : 1080f;
-        float half = Mathf.Tan(Mathf.Clamp(sightFov, 10f, 170f) * 0.5f * Mathf.Deg2Rad);
-        float gap = Mathf.Max(MinTickGap, Mathf.Tan(sightSpread * Mathf.Deg2Rad) / half * height * 0.5f);
-        if (Mathf.Abs(gap - sightGapShown) < 0.5f) return;
-        sightGapShown = gap;
-        if (ticks[0] != null) ticks[0].style.top = -gap - TickLength;   // up
-        if (ticks[1] != null) ticks[1].style.top = gap;                 // down
-        if (ticks[2] != null) ticks[2].style.left = -gap - TickLength;  // left
-        if (ticks[3] != null) ticks[3].style.left = gap;                // right
-    }
-
-    private const float MinTickGap = 8f, TickLength = 11f;
-
     public enum HitMark { Surface, Hit, Kill }
 
-    /// <summary>Your shot or swing landed: a small amber × flashes on the crosshair (Kill = a big one, a little longer;
+    /// <summary>Your shot or swing landed: a small amber × flashes in the middle of the screen (Kill = a big one, a little longer;
     /// Surface = a small, quick cream one for a wall or the ground).</summary>
     public static void ShowHitMarker(HitMark mark)
     {
@@ -412,7 +376,7 @@ public class GameHud : MonoBehaviour
 
     public enum Ring { None, Charge, Rope }
 
-    /// <summary>The ring round the crosshair (0..1 of it drawn): an axe's Charge (amber, teal when full) or the harpoon's
+    /// <summary>The ring in the middle of the screen (0..1 of it drawn): an axe's Charge (amber, teal when full) or the harpoon's
     /// Rope out (teal, coral near its end). None hides it.</summary>
     public static void SetActionRing(Ring kind, float value)
     {
@@ -934,21 +898,8 @@ public class GameHud : MonoBehaviour
         noteRow.Add(note);
         root.Add(noteRow);
 
-        // Guns: four spread ticks round the crosshair, and the rounds row beside the hotbar (made here, and put just
-        // after the crosshair and the hotbar so the pause menu still draws over them).
-        crosshair = root.Q<VisualElement>("crosshair");
-        gunSight = new VisualElement { name = "gun-sight", pickingMode = PickingMode.Ignore };
-        gunSight.AddToClassList("hud-gun-sight");
-        for (int i = 0; i < 4; i++)
-        {
-            ticks[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-            ticks[i].AddToClassList("hud-tick");
-            ticks[i].AddToClassList(i < 2 ? "v" : "h");
-            gunSight.Add(ticks[i]);
-        }
-        if (crosshair != null) crosshair.parent.Insert(crosshair.parent.IndexOf(crosshair) + 1, gunSight);
-        else root.Add(gunSight);
-        // The hit marker: the same four ticks, turned 45° into an ×, in amber.
+        // The hit marker: four ticks turned 45° into an ×, in amber. Made here, and put just before the breath ring (and the
+        // rounds row just after the hotbar) so the pause menu still draws over them.
         hitMarker = new VisualElement { name = "hit-marker", pickingMode = PickingMode.Ignore };
         hitMarker.AddToClassList("hud-hit");
         for (int i = 0; i < 4; i++)
@@ -963,7 +914,9 @@ public class GameHud : MonoBehaviour
             else tick.style.left = gap;
             hitMarker.Add(tick);
         }
-        gunSight.parent.Insert(gunSight.parent.IndexOf(gunSight) + 1, hitMarker);
+        VisualElement breathSpot = root.Q<VisualElement>("breath-ring");
+        if (breathSpot != null) breathSpot.parent.Insert(breathSpot.parent.IndexOf(breathSpot), hitMarker);
+        else root.Add(hitMarker);
         // The action ring (axe charge, harpoon rope, reload), drawn in code like the breath ring.
         actionRing = new VisualElement { name = "action-ring", pickingMode = PickingMode.Ignore };
         actionRing.AddToClassList("hud-action-ring");
@@ -977,11 +930,9 @@ public class GameHud : MonoBehaviour
         if (bar != null) bar.parent.Insert(bar.parent.IndexOf(bar) + 1, roundsRow);
         else root.Add(roundsRow);
         roundPips.Clear();
-        sightGapShown = -1f;
         int cap = roundsCap;
         roundsCap = -1;   // build the row again for this UI
         ShowRounds(roundsLoaded, cap, roundsShells);
-        ShowSight();
         if (noteUntil > Time.time) { note.text = noteText; note.AddToClassList("show"); }
         orders = new VisualElement { name = "orders", pickingMode = PickingMode.Ignore };
         orders.AddToClassList("hud-orders");

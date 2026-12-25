@@ -22,8 +22,7 @@
             <ui:Label name="subtitle" class="hud-subtitle" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="crosshair" class="hud-crosshair" picking-mode="Ignore" />
-        <!-- Breath: a ring round the crosshair, only while under water (GameHud draws it); the bubble rides its end -->
+        <!-- Breath: a ring in the middle, only while under water (GameHud draws it); the bubble rides its end -->
         <ui:VisualElement name="breath-ring" class="hud-breath" picking-mode="Ignore">
             <ui:VisualElement name="breath-bubble" class="hud-breath-bubble" picking-mode="Ignore" />
         </ui:VisualElement>

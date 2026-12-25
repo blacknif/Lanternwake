@@ -19,6 +19,11 @@ public class PlayerSetup : NetworkBehaviour
     /// <summary>Your own player is in and looking through its camera (the loading screen waits for this).</summary>
     public static bool LocalReady { get; private set; }
 
+    // The Editor keeps statics between two Plays (domain reload is off). Stopping Play while in the game left this true, and
+    // the next loading screen closed at once, showing the scene camera.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Forget() => LocalReady = false;
+
     public override void OnStartClient()
     {
         base.OnStartClient();

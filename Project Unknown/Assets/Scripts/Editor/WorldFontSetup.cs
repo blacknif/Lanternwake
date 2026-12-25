@@ -23,7 +23,7 @@ public static class WorldFontSetup
         if (bold == null || demi == null) return;
 
         int texts = 0;
-        foreach (TextMeshPro t in Object.FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (TextMeshPro t in Object.FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include))
         {
             if (t.font == bold || t.font == demi) continue;
             Undo.RecordObject(t, "Use world font");
@@ -32,7 +32,7 @@ public static class WorldFontSetup
             texts++;
         }
         int offers = 0;
-        foreach (ShopOffer offer in Object.FindObjectsByType<ShopOffer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (ShopOffer offer in Object.FindObjectsByType<ShopOffer>(FindObjectsInactive.Include))
         {
             offer.RefreshDisplay();   // bigger price tag on a dark backing
             offers++;

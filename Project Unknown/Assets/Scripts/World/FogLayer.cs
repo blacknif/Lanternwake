@@ -8,6 +8,9 @@
 // each frame, so its sky, distance fog, this fog and the wisps all take the area's colour, blended as you sail between
 // areas (WeatherSync.AreaMix). The tint keeps COZY's brightness, so nights stay dark. An area's Haze is a light fog it
 // always has, whatever the weather (Driftwood Harbour's warm lantern haze).
+// On Mistwood's land there is always some mist, thicker and lower in the Mire, and it lies on the ground there, not on the sea.
+// Indoors there is no fog at all: it starts where your line of sight leaves the room, so through a window it is still
+// foggy outside. Between houses (RoomLoader.Town) it is thinner. Lamps light up the fog round them (FogLights).
 // Lanternwake → World → Set Up Fog Layer adds this (to the WeatherSync object) and makes its materials.
 using System.Collections.Generic;
 using DistantLands.Cozy;
@@ -51,6 +54,7 @@ public class FogLayer : MonoBehaviour
     {
         new AreaLook("Open Sea", new Color(0.62f, 0.70f, 0.80f), 0.5f, 0f),            // the Fog: cool blue-grey
         new AreaLook("Shallows", new Color(0.52f, 0.82f, 0.72f), 0.5f, 0f),            // sea-green
+        new AreaLook("Mistwood", new Color(0.62f, 0.82f, 0.68f), 0.55f, 0.08f),        // pale green, a breath of mist even when relit
         new AreaLook("Driftwood Harbour", new Color(1f, 0.74f, 0.52f), 0.55f, 0.3f),   // warm peach-amber, always a little hazy
     };
 
@@ -66,6 +70,20 @@ public class FogLayer : MonoBehaviour
     [Tooltip("Seconds to settle when the fog changes (sailing in or out of it, a weather fading).")]
     [SerializeField, Min(0.1f)] private float settleSeconds = 2f;
 
+    [Header("Mist on Mistwood's land")]
+    [Tooltip("Mist that always lies on a Blender-made island, whatever the weather (0-1 of the full Fog).")]
+    [SerializeField, Range(0f, 1f)] private float landMist = 0.1f;
+    [Tooltip("The same in the Mire.")]
+    [SerializeField, Range(0f, 1f)] private float bogMist = 0.2f;
+    [Tooltip("How much thicker the mist is round your knees than at your eyes, on land and in the Mire.")]
+    [SerializeField] private Vector2 lowMist = new Vector2(0.6f, 1.6f);
+
+    [Header("Towns and lamps")]
+    [Tooltip("How much of the fog is left between the houses of a town (0 = none, 1 = all of it).")]
+    [SerializeField, Range(0f, 1f)] private float townFog = 0.35f;
+    [Tooltip("How brightly lamps and lanterns light up the fog around them.")]
+    [SerializeField, Range(0f, 3f)] private float lampGlow = 1f;
+
     [Header("Wisps (soft patches drifting by near the water)")]
     [Tooltip("Made by Set Up Fog Layer: soft blob texture, URP particle shader. Empty = no wisps.")]
     [SerializeField] private Material wispMaterial;
@@ -78,12 +96,23 @@ public class FogLayer : MonoBehaviour
 
     private static readonly int AmountId = Shader.PropertyToID("_LW_FogAmount");
     private static readonly int DensityId = Shader.PropertyToID("_LW_FogDensity");
+    private static readonly int MistNightId = Shader.PropertyToID("_MistNight");
     private static readonly int FalloffId = Shader.PropertyToID("_LW_FogHeightFalloff");
     private static readonly int SeaLevelId = Shader.PropertyToID("_LW_FogSeaLevel");
+    private static readonly int BaseId = Shader.PropertyToID("_LW_FogBase");
+    private static readonly int LowId = Shader.PropertyToID("_LW_FogLow");
+    private static readonly int BogId = Shader.PropertyToID("_MistBog");
+    private static readonly int IslandId = Shader.PropertyToID("_MistOrigin");
     private static readonly int NearClearId = Shader.PropertyToID("_LW_FogNearClear");
+    private static readonly int IndoorsId = Shader.PropertyToID("_LW_FogIndoors");
+    private static readonly int WallsId = Shader.PropertyToID("_LW_FogWalls");
+    private static readonly int OutsideId = Shader.PropertyToID("_LW_FogOutside");
+    private static readonly int LampGlowId = Shader.PropertyToID("_LW_FogLampGlow");
     private static readonly int CozyFogColourId = Shader.PropertyToID("CZY_FogColor4");
 
     private float amount, haze;
+    private float fogBase, landShare, bogShare;     // the height the fog lies on; how much you are on Mistwood's land, and in the Mire (0-1)
+    private bool baseKnown;
     private Ocean ocean;
     private readonly Dictionary<string, float> mix = new Dictionary<string, float>();
     private static readonly int[] CozyFogIds =
@@ -98,6 +127,10 @@ public class FogLayer : MonoBehaviour
     /// counted: it doesn't shrink the radar or make Bearing talk about fog).</summary>
     public float Amount => amount;
     private float lanternShown;
+
+    private readonly Color[] fromCozy = new Color[5];
+    private float indoors;                          // 0 outside, 1 in a house (RoomLoader)
+    private float town;                             // 0 in the wild, 1 between houses
 
     private void OnDisable() => Shader.SetGlobalFloat(AmountId, 0f);
 
@@ -135,17 +168,58 @@ public class FogLayer : MonoBehaviour
 
         if (WeatherSync.Instance != null) WeatherSync.Instance.AreaMix(mix); else mix.Clear();
         haze = Mathf.MoveTowards(haze, AreaHaze(), Time.deltaTime / settleSeconds);
+        indoors = RoomLoader.Indoors;
+        town = Mathf.MoveTowards(town, RoomLoader.Town, Time.deltaTime / settleSeconds);
         TintCozyFog();
 
         if (ocean == null) ocean = FindAnyObjectByType<Ocean>();
-        Shader.SetGlobalFloat(AmountId, Mathf.Max(amount, haze));
+        Land(ocean != null ? ocean.SeaLevel : 0f);
+        float fog = Mathf.Max(amount, Mathf.Max(haze, Mist));
+        Shader.SetGlobalFloat(AmountId, fog * Mathf.Lerp(1f, townFog, town));
+        Shader.SetGlobalFloat(LampGlowId, lampGlow * Mathf.Clamp01(fog * 20f) * Mathf.Clamp01(0.35f + fog * 2f));    // more fog = more air to light up
         float night = WeatherSync.Instance != null ? WeatherSync.Instance.Night : 0f;
+        Shader.SetGlobalFloat(MistNightId, night);     // Mistwood's windows and lamps come on with it (MistwoodNight.hlsl)
         Shader.SetGlobalFloat(DensityId, density * NightMath.FogMultiplier(night));   // thicker at night (only where there's fog)
         Shader.SetGlobalFloat(FalloffId, heightFalloff);
         Shader.SetGlobalFloat(SeaLevelId, ocean != null ? ocean.SeaLevel : 0f);
+        Shader.SetGlobalFloat(BaseId, fogBase);
+        Shader.SetGlobalFloat(LowId, Mathf.Lerp(lowMist.x * landShare, lowMist.y, bogShare) * (1f - town));
         Shader.SetGlobalFloat(NearClearId, Mathf.Max(nearClear, LanternClear()));
+        Shader.SetGlobalFloat(IndoorsId, indoors);
+        Shader.SetGlobalMatrix(WallsId, RoomLoader.Walls);
+        FogLights.Send(night);
 
         UpdateWisps(cozy);
+    }
+
+    // ============ Mistwood's land ============
+    // The fog used to lie on the sea only, so the lake (17 m up), Turfell and Keeper's Ring (43 m) stood above it, and the lasting haze
+    // was too thin to see (Jovan, 25 Dec: "there is no fog in Mistwood?"). Inland it now lies on the ground you walk on.
+    private float Mist => Mathf.Lerp(landMist * landShare, bogMist, bogShare);
+
+    private void Land(float sea)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 eye = cam.transform.position;
+        float ground = sea, dry = 0f, bog = 0f;
+        foreach (MeshIsland isle in MeshIsland.All)
+        {
+            if (!isle.TryHeight(eye.x, eye.z, out float here)) continue;
+            ground = Mathf.Max(ground, here);
+            if (MeshIsland.TryWater(eye.x, eye.z, out float water)) ground = Mathf.Max(ground, water);
+            // How much of what is close by is land: on the quay you already stand in the mist, out at sea you see the island clearly.
+            for (int i = 0; i < 6; i++)
+                if (isle.TryHeight(eye.x + Mathf.Cos(i * 1.0472f) * 30f, eye.z + Mathf.Sin(i * 1.0472f) * 30f, out float near) && near > sea + 0.3f) dry += 1f / 6f;
+            Vector4 mire = Shader.GetGlobalVector(BogId), at = Shader.GetGlobalVector(IslandId);     // set by StillWaters
+            if (mire.z > 1f) bog = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(mire.z - 25f, mire.z + 25f, Vector2.Distance(new Vector2(eye.x - at.x, eye.z - at.z), new Vector2(mire.x, mire.y))));
+            break;      // every village carries the same map of the whole island
+        }
+        landShare = Mathf.MoveTowards(landShare, Mathf.Clamp01(dry), Time.deltaTime / settleSeconds);
+        bogShare = Mathf.MoveTowards(bogShare, bog, Time.deltaTime / settleSeconds);
+        // It follows hills and valleys softly, and jumps along when you are put somewhere else.
+        if (!baseKnown || Mathf.Abs(ground - fogBase) > 40f) { fogBase = ground; baseKnown = true; }
+        fogBase = Mathf.MoveTowards(fogBase, ground, Mathf.Max(0.4f, Mathf.Abs(ground - fogBase) * 0.7f) * Time.deltaTime);
     }
 
     // ============ Area colours and haze ============
@@ -179,15 +253,20 @@ public class FogLayer : MonoBehaviour
     // brightness, so the time of day still shows.
     private void TintCozyFog()
     {
-        if (!AreaTint(out Color tint, out float strength) || strength <= 0f) return;
+        if (!AreaTint(out Color tint, out float strength)) strength = 0f;
         float tintLum = Mathf.Max(Luminance(tint), 0.0001f);
         for (int i = 0; i < CozyFogIds.Length; i++)
         {
             Color c = Shader.GetGlobalColor(CozyFogIds[i]);
-            if (c == written[i]) continue;   // COZY didn't set it again: it's still our tinted one
+            if (c == written[i]) c = fromCozy[i];   // COZY didn't set it again: this is still ours, so start from the one it gave us
+            else fromCozy[i] = c;
             Color tinted = tint * (Luminance(c) / tintLum);
             Color result = Color.Lerp(c, tinted, strength);
-            result.a = c.a;
+            // COZY's fog begins right at your eyes, so even a small room looked misty: none of it indoors. The Sea Fog pass
+            // puts it back behind the walls (OutsideId), for what you see through the windows.
+            float there = c.a * Mathf.Lerp(1f, Mathf.Lerp(townFog, 1f, 0.4f), town);
+            result.a = there * (1f - indoors);
+            if (i == CozyFogIds.Length - 1) Shader.SetGlobalFloat(OutsideId, there * indoors);
             Shader.SetGlobalColor(CozyFogIds[i], result);
             written[i] = result;
         }
@@ -212,13 +291,14 @@ public class FogLayer : MonoBehaviour
 
         float sea = ocean != null ? ocean.SeaLevel : 0f;
         Vector3 eye = cam.transform.position;
-        wisps.transform.position = new Vector3(eye.x, sea + 1.5f, eye.z);
+        wisps.transform.position = new Vector3(eye.x, Mathf.Max(sea, fogBase) + 1.5f, eye.z);
 
         ParticleSystem.EmissionModule emission = wisps.emission;
-        emission.rateOverTime = wispsPerSecond * amount;
+        emission.rateOverTime = wispsPerSecond * Mathf.Max(amount, Mist) * (1f - indoors) * Mathf.Lerp(1f, townFog, town);
         ParticleSystem.MainModule main = wisps.main;
         Color c = Shader.GetGlobalColor(CozyFogColourId);   // COZY's fog colour, so wisps match the fog
         c.a = wispOpacity;
+        wisps.GetComponent<ParticleSystemRenderer>().enabled = indoors < 0.5f;   // none drifting through the living room
         main.startColor = c;
     }
 

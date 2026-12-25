@@ -246,7 +246,7 @@ public class MapTable : MonoBehaviour, IInteractable
         {
             nextCrewScan = Time.time + 1f;
             crew.Clear();
-            crew.AddRange(FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None));
+            crew.AddRange(FindObjectsByType<PlayerIdentity>());
         }
         foreach (PlayerIdentity p in crew)
         {

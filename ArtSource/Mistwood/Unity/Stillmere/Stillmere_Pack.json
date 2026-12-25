@@ -1,0 +1,4681 @@
+{
+"village": "Stillmere",
+"box": [
+-66.0,
+106.0,
+-54.0,
+118.0
+],
+"slices": [
+"Rock",
+"Footing",
+"Cobble",
+"Brick",
+"Plaster",
+"Wood",
+"Planks",
+"Bark",
+"Tiles",
+"TilesGrey",
+"Shingle",
+"Cloth",
+"Smooth",
+"Metal",
+"Grass",
+"Dirt",
+"Furniture",
+"Boards",
+"Weathered",
+"Hull",
+"Parquet",
+"FloorTile",
+"PaperA",
+"PaperB",
+"Doors",
+"Books",
+"Rugs",
+"Art",
+"Props",
+"Panes",
+"Panel",
+"Ashlar",
+"Granite",
+"Hearth",
+"Shades",
+"Sand",
+"Silver",
+"Tarred",
+"Varnish",
+"Chalk",
+"Pine",
+"Walnut",
+"Cuts",
+"Sawn",
+"Straw",
+"Limewash",
+"Fallen",
+"Roughcast",
+"Scored",
+"LimeBrick",
+"Patched",
+"Lapped",
+"Batten",
+"Scales",
+"OakRay",
+"Ash",
+"Curly",
+"Hewn",
+"PineBark",
+"Posts",
+"Field",
+"LogPeel",
+"LogBark",
+"Rope",
+"Moss"
+],
+"leaves": [
+{
+"name": "Leaf",
+"dark": "3b7a5c",
+"mid": "6ea655",
+"light": "bcd468"
+},
+{
+"name": "LeafB",
+"dark": "9c5470",
+"mid": "db8a9c",
+"light": "f8c6c6"
+},
+{
+"name": "Needle",
+"dark": "285c50",
+"mid": "44805a",
+"light": "84ac66"
+},
+{
+"name": "Bush",
+"dark": "33694c",
+"mid": "56904c",
+"light": "98b854"
+},
+{
+"name": "Heather",
+"dark": "6d4a78",
+"mid": "a56fa6",
+"light": "dba6cc"
+},
+{
+"name": "MossLeaf",
+"dark": "4f7a4a",
+"mid": "7fa054",
+"light": "b4c46a"
+},
+{
+"name": "LeafGold",
+"dark": "c98a35",
+"mid": "f0b64a",
+"light": "ffe08a"
+},
+{
+"name": "Hanging",
+"dark": "4a5f48",
+"mid": "6b8260",
+"light": "96a67c"
+},
+{
+"name": "Moss",
+"dark": "6f8a3c",
+"mid": "a3b24c",
+"light": "d3cf6e"
+},
+{
+"name": "PetalGold",
+"dark": "d9962f",
+"mid": "f6bd4a",
+"light": "ffe596"
+},
+{
+"name": "PadLeaf",
+"dark": "3f7050",
+"mid": "62965c",
+"light": "97bd74"
+},
+{
+"name": "BirchLeaf",
+"dark": "8c9c42",
+"mid": "c0c556",
+"light": "ecdc86"
+}
+],
+"kinds": [
+{
+"name": "Bush",
+"kind": "bush",
+"levels": [
+"Bush_L0",
+"Bush_L1"
+]
+},
+{
+"name": "Bush_002",
+"kind": "bush",
+"levels": [
+"Bush_002_L0",
+"Bush_002_L1"
+]
+},
+{
+"name": "Bush_003",
+"kind": "bush",
+"levels": [
+"Bush_003_L0",
+"Bush_003_L1"
+]
+},
+{
+"name": "Bush_001",
+"kind": "bush",
+"levels": [
+"Bush_001_L0",
+"Bush_001_L1"
+]
+},
+{
+"name": "Clump0",
+"kind": "grass",
+"levels": [
+"Clump0_L0",
+"Clump0_L1"
+]
+},
+{
+"name": "Clump1",
+"kind": "grass",
+"levels": [
+"Clump1_L0",
+"Clump1_L1"
+]
+},
+{
+"name": "Clump2",
+"kind": "grass",
+"levels": [
+"Clump2_L0",
+"Clump2_L1"
+]
+},
+{
+"name": "Clump9",
+"kind": "grass",
+"levels": [
+"Clump9_L0",
+"Clump9_L1"
+]
+},
+{
+"name": "Flower",
+"kind": "flower",
+"levels": [
+"Flower_L0"
+]
+},
+{
+"name": "Flower_001",
+"kind": "flower",
+"levels": [
+"Flower_001_L0"
+]
+},
+{
+"name": "Flower_002",
+"kind": "flower",
+"levels": [
+"Flower_002_L0"
+]
+},
+{
+"name": "FlowerBell",
+"kind": "flower",
+"levels": [
+"FlowerBell_L0"
+]
+},
+{
+"name": "FlowerClover",
+"kind": "flower",
+"levels": [
+"FlowerClover_L0"
+]
+},
+{
+"name": "FlowerClover_001",
+"kind": "flower",
+"levels": [
+"FlowerClover_001_L0"
+]
+},
+{
+"name": "FlowerSeed",
+"kind": "flower",
+"levels": [
+"FlowerSeed_L0"
+]
+},
+{
+"name": "FlowerSeed_001",
+"kind": "flower",
+"levels": [
+"FlowerSeed_001_L0"
+]
+},
+{
+"name": "Lily",
+"kind": "flower",
+"levels": [
+"Lily_L0"
+]
+},
+{
+"name": "Reeds",
+"kind": "bush",
+"levels": [
+"Reeds_L0",
+"Reeds_L1"
+]
+},
+{
+"name": "Reeds_001",
+"kind": "bush",
+"levels": [
+"Reeds_001_L0",
+"Reeds_001_L1"
+]
+},
+{
+"name": "Reeds_002",
+"kind": "bush",
+"levels": [
+"Reeds_002_L0",
+"Reeds_002_L1"
+]
+},
+{
+"name": "Rock_002",
+"kind": "rock",
+"levels": [
+"Rock_002_L0"
+]
+},
+{
+"name": "Rock_001",
+"kind": "rock",
+"levels": [
+"Rock_001_L0"
+]
+},
+{
+"name": "Rock",
+"kind": "rock",
+"levels": [
+"Rock_L0"
+]
+},
+{
+"name": "Spruce_001",
+"kind": "tree",
+"levels": [
+"Spruce_001_L0",
+"Spruce_001_L1",
+"Spruce_001_L2",
+"Spruce_001_L3"
+]
+},
+{
+"name": "Spruce_002",
+"kind": "tree",
+"levels": [
+"Spruce_002_L0",
+"Spruce_002_L1",
+"Spruce_002_L2",
+"Spruce_002_L3"
+]
+},
+{
+"name": "Spruce",
+"kind": "tree",
+"levels": [
+"Spruce_L0",
+"Spruce_L1",
+"Spruce_L2",
+"Spruce_L3"
+]
+},
+{
+"name": "Tree_001",
+"kind": "tree",
+"levels": [
+"Tree_001_L0",
+"Tree_001_L1",
+"Tree_001_L2",
+"Tree_001_L3"
+]
+},
+{
+"name": "Tree",
+"kind": "tree",
+"levels": [
+"Tree_L0",
+"Tree_L1",
+"Tree_L2",
+"Tree_L3"
+]
+}
+],
+"types": [
+{
+"model": "Boardwalk",
+"levels": [
+"Boardwalk_L0",
+"Boardwalk_L1",
+"Boardwalk_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boardwalk_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boardwalk_001",
+"levels": [
+"Boardwalk_001_L0",
+"Boardwalk_001_L1",
+"Boardwalk_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boardwalk_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boardwalk_002",
+"levels": [
+"Boardwalk_002_L0",
+"Boardwalk_002_L1",
+"Boardwalk_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boardwalk_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boardwalk_003",
+"levels": [
+"Boardwalk_003_L0",
+"Boardwalk_003_L1",
+"Boardwalk_003_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boardwalk_003_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boardwalk_004",
+"levels": [
+"Boardwalk_004_L0",
+"Boardwalk_004_L1",
+"Boardwalk_004_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boardwalk_004_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boardwalk_005",
+"levels": [
+"Boardwalk_005_L0",
+"Boardwalk_005_L1",
+"Boardwalk_005_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boardwalk_005_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boat",
+"levels": [
+"Boat_L0",
+"Boat_L1",
+"Boat_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boat_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boat_003",
+"levels": [
+"Boat_003_L0",
+"Boat_003_L1",
+"Boat_003_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boat_003_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boat_004",
+"levels": [
+"Boat_004_L0",
+"Boat_004_L1",
+"Boat_004_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boat_004_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boat_002",
+"levels": [
+"Boat_002_L0",
+"Boat_002_L1",
+"Boat_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boat_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Boat_001",
+"levels": [
+"Boat_001_L0",
+"Boat_001_L1",
+"Boat_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Boat_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Cafe",
+"levels": [
+"Cafe_L0",
+"Cafe_L1",
+"Cafe_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Cafe_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Cafe_001",
+"levels": [
+"Cafe_001_L0",
+"Cafe_001_L1",
+"Cafe_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Cafe_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Cottage_log",
+"levels": [
+"Cottage_log_L0",
+"Cottage_log_L1",
+"Cottage_log_L2"
+],
+"room": "Cottage_log_Room",
+"roomBlock": "Cottage_log_RoomBlock",
+"block": "Cottage_log_Block",
+"lamps": [
+{
+"x": 2.0400002002716064,
+"y": 0.9199999570846558,
+"z": 5.840000152587891,
+"power": 0.35
+},
+{
+"x": 0.0,
+"y": 2.029536724090576,
+"z": 3.679999828338623,
+"power": 1.0
+}
+],
+"inner": [
+6.0,
+7.4,
+0.4,
+2.6895367695201493
+],
+"door": false,
+"glow": "Cottage_log_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.7899999618530273,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_log_001",
+"levels": [
+"Cottage_log_001_L0",
+"Cottage_log_001_L1",
+"Cottage_log_001_L2"
+],
+"room": "Cottage_log_001_Room",
+"roomBlock": "Cottage_log_001_RoomBlock",
+"block": "Cottage_log_001_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 1.9811686277389526,
+"z": 3.679999828338623,
+"power": 1.0
+},
+{
+"x": 1.7400000095367432,
+"y": 1.9811686277389526,
+"z": 1.8199999332427979,
+"power": 0.4
+}
+],
+"inner": [
+6.0,
+7.4,
+0.4,
+2.6411686585729752
+],
+"door": false,
+"glow": "Cottage_log_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.10999999940395355,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_log_002",
+"levels": [
+"Cottage_log_002_L0",
+"Cottage_log_002_L1",
+"Cottage_log_002_L2"
+],
+"room": "Cottage_log_002_Room",
+"roomBlock": "Cottage_log_002_RoomBlock",
+"block": "Cottage_log_002_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.1637253761291504,
+"z": 3.6519999504089355,
+"power": 1.0
+},
+{
+"x": 1.6399999856948853,
+"y": 2.263725519180298,
+"z": 1.7200000286102295,
+"power": 0.6
+}
+],
+"inner": [
+6.0,
+7.4,
+0.4,
+2.8037254119894905
+],
+"door": false,
+"glow": "Cottage_log_002_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.10999999940395355,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_log_003",
+"levels": [
+"Cottage_log_003_L0",
+"Cottage_log_003_L1",
+"Cottage_log_003_L2"
+],
+"room": "Cottage_log_003_Room",
+"roomBlock": "Cottage_log_003_RoomBlock",
+"block": "Cottage_log_003_Block",
+"lamps": [
+{
+"x": 2.0400002002716064,
+"y": 0.9199999570846558,
+"z": 5.840000152587891,
+"power": 0.35
+},
+{
+"x": -0.10000000149011612,
+"y": 2.143035650253296,
+"z": 3.142400026321411,
+"power": 1.0
+},
+{
+"x": -1.0850000381469727,
+"y": 2.3630356788635254,
+"z": 5.640000343322754,
+"power": 0.5
+}
+],
+"inner": [
+6.0,
+7.4,
+0.4,
+2.8030355640350417
+],
+"door": false,
+"glow": "Cottage_log_003_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.7899999618530273,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_log_004",
+"levels": [
+"Cottage_log_004_L0",
+"Cottage_log_004_L1",
+"Cottage_log_004_L2"
+],
+"room": "Cottage_log_004_Room",
+"roomBlock": "Cottage_log_004_RoomBlock",
+"block": "Cottage_log_004_Block",
+"lamps": [
+{
+"x": -0.30000001192092896,
+"y": 2.1947760581970215,
+"z": 3.679999828338623,
+"power": 1.2
+}
+],
+"inner": [
+6.0,
+7.4,
+0.4,
+2.8347760330797755
+],
+"door": false,
+"glow": "Cottage_log_004_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.7899999618530273,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stilt",
+"levels": [
+"Cottage_stilt_L0",
+"Cottage_stilt_L1",
+"Cottage_stilt_L2"
+],
+"room": "Cottage_stilt_Room",
+"roomBlock": "Cottage_stilt_RoomBlock",
+"block": "Cottage_stilt_Block",
+"lamps": [
+{
+"x": 1.840000033378601,
+"y": 0.5799999833106995,
+"z": 5.840000152587891,
+"power": 0.35
+},
+{
+"x": 0.0,
+"y": 1.7993344068527222,
+"z": 3.679999828338623,
+"power": 1.0
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.799334396909185
+],
+"door": false,
+"glow": "Cottage_stilt_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stilt_001",
+"levels": [
+"Cottage_stilt_001_L0",
+"Cottage_stilt_001_L1",
+"Cottage_stilt_001_L2"
+],
+"room": "Cottage_stilt_001_Room",
+"roomBlock": "Cottage_stilt_001_RoomBlock",
+"block": "Cottage_stilt_001_Block",
+"lamps": [
+{
+"x": -2.0399999618530273,
+"y": 0.5799999833106995,
+"z": 5.840000152587891,
+"power": 0.35
+},
+{
+"x": 0.10000000149011612,
+"y": 1.642741322517395,
+"z": 3.142400026321411,
+"power": 1.0
+},
+{
+"x": 0.8849999904632568,
+"y": 1.8627413511276245,
+"z": 5.640000343322754,
+"power": 0.5
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.642741297095554
+],
+"door": false,
+"glow": "Cottage_stilt_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stilt_002",
+"levels": [
+"Cottage_stilt_002_L0",
+"Cottage_stilt_002_L1",
+"Cottage_stilt_002_L2"
+],
+"room": "Cottage_stilt_002_Room",
+"roomBlock": "Cottage_stilt_002_RoomBlock",
+"block": "Cottage_stilt_002_Block",
+"lamps": [
+{
+"x": -2.0399999618530273,
+"y": 0.5799999833106995,
+"z": 5.840000152587891,
+"power": 0.35
+},
+{
+"x": -1.440000057220459,
+"y": 1.8093472719192505,
+"z": 2.919999837875366,
+"power": 1.0
+},
+{
+"x": 0.5,
+"y": 1.7893471717834473,
+"z": 3.2200000286102295,
+"power": 0.6
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.789347182928963
+],
+"door": false,
+"glow": "Cottage_stilt_002_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stilt_003",
+"levels": [
+"Cottage_stilt_003_L0",
+"Cottage_stilt_003_L1",
+"Cottage_stilt_003_L2"
+],
+"room": "Cottage_stilt_003_Room",
+"roomBlock": "Cottage_stilt_003_RoomBlock",
+"block": "Cottage_stilt_003_Block",
+"lamps": [
+{
+"x": 1.840000033378601,
+"y": 0.5799999833106995,
+"z": 5.840000152587891,
+"power": 0.35
+},
+{
+"x": -0.10000000149011612,
+"y": 1.7761876583099365,
+"z": 3.142400026321411,
+"power": 1.0
+},
+{
+"x": -0.8849999904632568,
+"y": 1.996187686920166,
+"z": 5.640000343322754,
+"power": 0.5
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.7761875855995384
+],
+"door": false,
+"glow": "Cottage_stilt_003_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stilt_004",
+"levels": [
+"Cottage_stilt_004_L0",
+"Cottage_stilt_004_L1",
+"Cottage_stilt_004_L2"
+],
+"room": "Cottage_stilt_004_Room",
+"roomBlock": "Cottage_stilt_004_RoomBlock",
+"block": "Cottage_stilt_004_Block",
+"lamps": [
+{
+"x": -1.940000057220459,
+"y": 1.3300000429153442,
+"z": 3.8143999576568604,
+"power": 0.7
+},
+{
+"x": -0.8999999761581421,
+"y": 1.6247467994689941,
+"z": 2.5199999809265137,
+"power": 0.3
+},
+{
+"x": -0.10000000149011612,
+"y": 1.6047468185424805,
+"z": 2.0199999809265137,
+"power": 0.3
+},
+{
+"x": 0.800000011920929,
+"y": 1.724746823310852,
+"z": 2.7200000286102295,
+"power": 0.3
+},
+{
+"x": 0.20000000298023224,
+"y": 1.6047468185424805,
+"z": 3.619999885559082,
+"power": 0.3
+},
+{
+"x": -0.699999988079071,
+"y": 1.6747467517852783,
+"z": 4.920000076293945,
+"power": 0.3
+},
+{
+"x": 0.8999999761581421,
+"y": 1.6047468185424805,
+"z": 4.720000267028809,
+"power": 0.3
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.6047467384761713
+],
+"door": false,
+"glow": "Cottage_stilt_004_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltB",
+"levels": [
+"Cottage_stiltB_L0",
+"Cottage_stiltB_L1",
+"Cottage_stiltB_L2"
+],
+"room": "Cottage_stiltB_Room",
+"roomBlock": "Cottage_stiltB_RoomBlock",
+"block": "Cottage_stiltB_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 1.7598551511764526,
+"z": 3.679999828338623,
+"power": 1.0
+},
+{
+"x": -1.5399999618530273,
+"y": 1.7598551511764526,
+"z": 1.8199999332427979,
+"power": 0.4
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.759855165114262
+],
+"door": false,
+"glow": "Cottage_stiltB_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltB_001",
+"levels": [
+"Cottage_stiltB_001_L0",
+"Cottage_stiltB_001_L1",
+"Cottage_stiltB_001_L2"
+],
+"room": "Cottage_stiltB_001_Room",
+"roomBlock": "Cottage_stiltB_001_RoomBlock",
+"block": "Cottage_stiltB_001_Block",
+"lamps": [
+{
+"x": -0.30000001192092896,
+"y": 1.7357295751571655,
+"z": 3.679999828338623,
+"power": 1.2
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.7157295886861617
+],
+"door": false,
+"glow": "Cottage_stiltB_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltB_002",
+"levels": [
+"Cottage_stiltB_002_L0",
+"Cottage_stiltB_002_L1",
+"Cottage_stiltB_002_L2"
+],
+"room": "Cottage_stiltB_002_Room",
+"roomBlock": "Cottage_stiltB_002_RoomBlock",
+"block": "Cottage_stiltB_002_Block",
+"lamps": [
+{
+"x": 1.840000033378601,
+"y": 0.5799999833106995,
+"z": 5.840000152587891,
+"power": 0.35
+},
+{
+"x": 0.0,
+"y": 1.7205406427383423,
+"z": 3.679999828338623,
+"power": 1.0
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.720540564651219
+],
+"door": false,
+"glow": "Cottage_stiltB_002_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltB_003",
+"levels": [
+"Cottage_stiltB_003_L0",
+"Cottage_stiltB_003_L1",
+"Cottage_stiltB_003_L2"
+],
+"room": "Cottage_stiltB_003_Room",
+"roomBlock": "Cottage_stiltB_003_RoomBlock",
+"block": "Cottage_stiltB_003_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 1.7711446285247803,
+"z": 3.3439998626708984,
+"power": 1.0
+},
+{
+"x": -0.6100000143051147,
+"y": 1.941144585609436,
+"z": 4.840000152587891,
+"power": 0.6
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.7711445875584237
+],
+"door": false,
+"glow": "Cottage_stiltB_003_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltB_004",
+"levels": [
+"Cottage_stiltB_004_L0",
+"Cottage_stiltB_004_L1",
+"Cottage_stiltB_004_L2"
+],
+"room": "Cottage_stiltB_004_Room",
+"roomBlock": "Cottage_stiltB_004_RoomBlock",
+"block": "Cottage_stiltB_004_Block",
+"lamps": [
+{
+"x": -2.0399999618530273,
+"y": 0.5799999833106995,
+"z": 5.840000152587891,
+"power": 0.35
+},
+{
+"x": 1.5399999618530273,
+"y": 1.624114751815796,
+"z": 4.016000270843506,
+"power": 1.0
+},
+{
+"x": -0.800000011920929,
+"y": 1.6041147708892822,
+"z": 3.679999828338623,
+"power": 0.7
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.6041147101763245
+],
+"door": false,
+"glow": "Cottage_stiltB_004_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltC",
+"levels": [
+"Cottage_stiltC_L0",
+"Cottage_stiltC_L1",
+"Cottage_stiltC_L2"
+],
+"room": "Cottage_stiltC_Room",
+"roomBlock": "Cottage_stiltC_RoomBlock",
+"block": "Cottage_stiltC_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 1.7463761568069458,
+"z": 3.6519999504089355,
+"power": 1.0
+},
+{
+"x": -1.440000057220459,
+"y": 1.8463761806488037,
+"z": 1.7200000286102295,
+"power": 0.6
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.726376145265003
+],
+"door": false,
+"glow": "Cottage_stiltC_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltC_001",
+"levels": [
+"Cottage_stiltC_001_L0",
+"Cottage_stiltC_001_L1",
+"Cottage_stiltC_001_L2"
+],
+"room": "Cottage_stiltC_001_Room",
+"roomBlock": "Cottage_stiltC_001_RoomBlock",
+"block": "Cottage_stiltC_001_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 1.6374017000198364,
+"z": 3.679999828338623,
+"power": 1.0
+},
+{
+"x": 0.7319999933242798,
+"y": 1.6374017000198364,
+"z": 5.740000247955322,
+"power": 0.5
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.6374017101840237
+],
+"door": false,
+"glow": "Cottage_stiltC_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltC_002",
+"levels": [
+"Cottage_stiltC_002_L0",
+"Cottage_stiltC_002_L1",
+"Cottage_stiltC_002_L2"
+],
+"room": "Cottage_stiltC_002_Room",
+"roomBlock": "Cottage_stiltC_002_RoomBlock",
+"block": "Cottage_stiltC_002_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 1.735456109046936,
+"z": 3.8143999576568604,
+"power": 1.0
+},
+{
+"x": -1.440000057220459,
+"y": 1.7554560899734497,
+"z": 1.619999885559082,
+"power": 0.7
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.735456034515638
+],
+"door": false,
+"glow": "Cottage_stiltC_002_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_stiltC_003",
+"levels": [
+"Cottage_stiltC_003_L0",
+"Cottage_stiltC_003_L1",
+"Cottage_stiltC_003_L2"
+],
+"room": "Cottage_stiltC_003_Room",
+"roomBlock": "Cottage_stiltC_003_RoomBlock",
+"block": "Cottage_stiltC_003_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 1.6471164226531982,
+"z": 3.6519999504089355,
+"power": 1.0
+},
+{
+"x": 1.440000057220459,
+"y": 1.7471164464950562,
+"z": 1.7200000286102295,
+"power": 0.6
+}
+],
+"inner": [
+5.6,
+7.4,
+0.06,
+2.6271163442236123
+],
+"door": false,
+"glow": "Cottage_stiltC_003_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.949999988079071,
+"y": 1.8076086044311523,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Door_books",
+"levels": [
+"Door_books_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_captain",
+"levels": [
+"Door_captain_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_captain_001",
+"levels": [
+"Door_captain_001_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_carver",
+"levels": [
+"Door_carver_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_family",
+"levels": [
+"Door_family_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_family_001",
+"levels": [
+"Door_family_001_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_family_002",
+"levels": [
+"Door_family_002_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_fisher",
+"levels": [
+"Door_fisher_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_fisher_001",
+"levels": [
+"Door_fisher_001_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_fisher_002",
+"levels": [
+"Door_fisher_002_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_herbs",
+"levels": [
+"Door_herbs_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_herbs_001",
+"levels": [
+"Door_herbs_001_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_herbs_002",
+"levels": [
+"Door_herbs_002_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_lantern",
+"levels": [
+"Door_lantern_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_music",
+"levels": [
+"Door_music_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_painter",
+"levels": [
+"Door_painter_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_painter_001",
+"levels": [
+"Door_painter_001_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_tearoom",
+"levels": [
+"Door_tearoom_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_weaver",
+"levels": [
+"Door_weaver_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Festoon",
+"levels": [
+"Festoon_L0",
+"Festoon_L1",
+"Festoon_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Festoon_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "Festoon_Glow",
+"basin": "",
+"posts": [
+{
+"x": -5.399999618530273,
+"y": 2.9400001764297485,
+"z": -5.199999809265137,
+"power": 0.13
+},
+{
+"x": 3.5999996662139893,
+"y": 2.6900001764297485,
+"z": -5.199999809265137,
+"power": 0.13
+},
+{
+"x": 7.199999809265137,
+"y": 2.4900001287460327,
+"z": 0.0,
+"power": 0.13
+},
+{
+"x": 1.8000001907348633,
+"y": 2.540000081062317,
+"z": 5.199999809265137,
+"power": 0.13
+},
+{
+"x": -5.399999618530273,
+"y": 2.9400001764297485,
+"z": 5.199999809265137,
+"power": 0.13
+},
+{
+"x": -7.199999809265137,
+"y": 2.8455556631088257,
+"z": -3.4666662216186523,
+"power": 0.13
+}
+]
+},
+{
+"model": "Heap",
+"levels": [
+"Heap_L0",
+"Heap_L1",
+"Heap_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_001",
+"levels": [
+"Heap_001_L0",
+"Heap_001_L1",
+"Heap_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_002",
+"levels": [
+"Heap_002_L0",
+"Heap_002_L1",
+"Heap_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_003",
+"levels": [
+"Heap_003_L0",
+"Heap_003_L1",
+"Heap_003_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_003_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_004",
+"levels": [
+"Heap_004_L0",
+"Heap_004_L1",
+"Heap_004_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_004_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_005",
+"levels": [
+"Heap_005_L0",
+"Heap_005_L1",
+"Heap_005_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_005_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Pavilion",
+"levels": [
+"Pavilion_L0",
+"Pavilion_L1",
+"Pavilion_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Pavilion_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "Pavilion_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.0,
+"y": 2.2199999690055847,
+"z": -1.4901161193847656e-08,
+"power": 0.30000001192092896
+},
+{
+"x": 2.7346835136413574,
+"y": 2.2644999027252197,
+"z": 1.132743000984192,
+"power": 0.13
+},
+{
+"x": -1.132743000984192,
+"y": 2.2502715587615967,
+"z": 2.7346835136413574,
+"power": 0.13
+},
+{
+"x": -2.7346835136413574,
+"y": 2.2644999027252197,
+"z": -1.132743000984192,
+"power": 0.13
+},
+{
+"x": 1.132743000984192,
+"y": 2.2644999027252197,
+"z": -2.7346835136413574,
+"power": 0.13
+}
+]
+},
+{
+"model": "Stall",
+"levels": [
+"Stall_L0",
+"Stall_L1",
+"Stall_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Stall_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Stall_001",
+"levels": [
+"Stall_001_L0",
+"Stall_001_L1",
+"Stall_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Stall_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "StreetLampCrook_001",
+"levels": [
+"StreetLampCrook_001_L0",
+"StreetLampCrook_001_L1",
+"StreetLampCrook_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "StreetLampCrook_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StreetLampCrook_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.6200000047683716,
+"y": 2.3643479347229004,
+"z": 0.0,
+"power": 0.22
+}
+]
+}
+],
+"things": [
+{
+"model": "Boardwalk",
+"x": 23.2622013092041,
+"y": 18.75,
+"z": 41.961517333984375,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Boardwalk_001",
+"x": 23.2622013092041,
+"y": 18.75,
+"z": 41.961517333984375,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Boardwalk_002",
+"x": 23.2622013092041,
+"y": 18.75,
+"z": 41.961517333984375,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Boardwalk_003",
+"x": 23.2622013092041,
+"y": 18.75,
+"z": 41.961517333984375,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Boardwalk_004",
+"x": 23.2622013092041,
+"y": 18.75,
+"z": 41.961517333984375,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Boardwalk_005",
+"x": 23.2622013092041,
+"y": 18.75,
+"z": 41.961517333984375,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Boat",
+"x": 54.34886932373047,
+"y": 17.6200008392334,
+"z": 18.697404861450195,
+"turn": 300.6000031281768,
+"size": 1.0
+},
+{
+"model": "Boat_003",
+"x": 48.73090744018555,
+"y": 17.6200008392334,
+"z": 22.94928741455078,
+"turn": 294.87042381083074,
+"size": 1.0
+},
+{
+"model": "Boat_004",
+"x": 48.84198760986328,
+"y": 17.6200008392334,
+"z": 70.28456115722656,
+"turn": 22.00563324154131,
+"size": 1.0
+},
+{
+"model": "Boat_003",
+"x": 23.872127532958984,
+"y": 17.6200008392334,
+"z": 51.243648529052734,
+"turn": 300.6000031281768,
+"size": 1.0
+},
+{
+"model": "Boat_004",
+"x": 20.283843994140625,
+"y": 17.6200008392334,
+"z": 30.246170043945312,
+"turn": 19.14084358286828,
+"size": 1.0
+},
+{
+"model": "Boat_002",
+"x": 34.686946868896484,
+"y": 17.6200008392334,
+"z": 79.35289764404297,
+"turn": 1.9521103265851336,
+"size": 1.0
+},
+{
+"model": "Boat_001",
+"x": 62.828582763671875,
+"y": 17.6200008392334,
+"z": 49.9303092956543,
+"turn": 339.0337986067296,
+"size": 1.0
+},
+{
+"model": "Cafe",
+"x": 17.364728927612305,
+"y": 18.75,
+"z": 41.61537170410156,
+"turn": 7.68168836327073,
+"size": 1.0
+},
+{
+"model": "Cafe_001",
+"x": 23.937835693359375,
+"y": 18.75,
+"z": 38.1927604675293,
+"turn": 321.84506406978596,
+"size": 1.0
+},
+{
+"model": "Cottage_log",
+"x": -14.0,
+"y": 23.650047302246094,
+"z": 2.5,
+"turn": 320.2676967677686,
+"size": 1.0
+},
+{
+"model": "Cottage_log_001",
+"x": -4.599999904632568,
+"y": 21.940969467163086,
+"z": 11.199999809265137,
+"turn": 312.1578614114702,
+"size": 1.0
+},
+{
+"model": "Cottage_log_002",
+"x": 4.800000190734863,
+"y": 23.02769660949707,
+"z": 0.800000011920929,
+"turn": 131.3477752490118,
+"size": 1.0
+},
+{
+"model": "Cottage_log_003",
+"x": -6.199999809265137,
+"y": 21.199064254760742,
+"z": -10.399999618530273,
+"turn": 141.51979839499336,
+"size": 1.0
+},
+{
+"model": "Cottage_log_004",
+"x": -28.600000381469727,
+"y": 19.122295379638672,
+"z": -22.0,
+"turn": 256.10282332716116,
+"size": 1.0
+},
+{
+"model": "Cottage_stilt",
+"x": 36.798988342285156,
+"y": 18.75,
+"z": 37.348304748535156,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Cottage_stilt_001",
+"x": 60.383323669433594,
+"y": 18.75,
+"z": 23.400569915771484,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Cottage_stilt_002",
+"x": 13.042510032653809,
+"y": 18.75,
+"z": 51.39784622192383,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Cottage_stilt_003",
+"x": 2.2369556427001953,
+"y": 18.75,
+"z": 51.00339126586914,
+"turn": 210.5999937935095,
+"size": 1.0
+},
+{
+"model": "Cottage_stilt_004",
+"x": 34.78559875488281,
+"y": 18.75,
+"z": 55.71025085449219,
+"turn": 120.59999447675482,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltB",
+"x": 44.71781921386719,
+"y": 18.75,
+"z": 32.665122985839844,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltB_001",
+"x": 34.17048645019531,
+"y": 18.75,
+"z": 32.11795425415039,
+"turn": 210.5999937935095,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltB_002",
+"x": 5.295831680297852,
+"y": 18.75,
+"z": 55.979217529296875,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltB_003",
+"x": 29.606155395507812,
+"y": 18.75,
+"z": 58.424827575683594,
+"turn": 300.6000031281768,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltB_004",
+"x": 39.366973876953125,
+"y": 18.75,
+"z": 63.456932067871094,
+"turn": 120.59999447675482,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltC",
+"x": 52.63664245605469,
+"y": 18.75,
+"z": 27.981943130493164,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltC_001",
+"x": 42.08931350708008,
+"y": 18.75,
+"z": 27.43477439880371,
+"turn": 210.5999937935095,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltC_002",
+"x": 9.811487197875977,
+"y": 18.75,
+"z": 46.523826599121094,
+"turn": 210.5999937935095,
+"size": 1.0
+},
+{
+"model": "Cottage_stiltC_003",
+"x": 34.289337158203125,
+"y": 18.75,
+"z": 66.34365844726562,
+"turn": 300.6000031281768,
+"size": 1.0
+},
+{
+"model": "Door_books",
+"x": 10.165131568908691,
+"y": 18.844999313354492,
+"z": 46.19850158691406,
+"turn": 210.5999937935095,
+"size": 1.0
+},
+{
+"model": "Door_captain",
+"x": 44.364173889160156,
+"y": 18.844999313354492,
+"z": 32.990447998046875,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Door_captain_001",
+"x": -5.553369522094727,
+"y": 22.37596893310547,
+"z": 10.296016693115234,
+"turn": 312.1578614114702,
+"size": 1.0
+},
+{
+"model": "Door_carver",
+"x": 39.692298889160156,
+"y": 18.844999313354492,
+"z": 63.810577392578125,
+"turn": 120.59999447675482,
+"size": 1.0
+},
+{
+"model": "Door_family",
+"x": 60.02967834472656,
+"y": 18.844999313354492,
+"z": 23.725893020629883,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Door_family_001",
+"x": 2.5906002521514893,
+"y": 18.844999313354492,
+"z": 50.67806625366211,
+"turn": 210.5999937935095,
+"size": 1.0
+},
+{
+"model": "Door_family_002",
+"x": -6.427420139312744,
+"y": 21.634063720703125,
+"z": -10.708512306213379,
+"turn": 141.51979839499336,
+"size": 1.0
+},
+{
+"model": "Door_fisher",
+"x": 36.445343017578125,
+"y": 18.844999313354492,
+"z": 37.67362976074219,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Door_fisher_001",
+"x": 4.9421868324279785,
+"y": 18.844999313354492,
+"z": 56.304542541503906,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Door_fisher_002",
+"x": -13.779376029968262,
+"y": 24.085046768188477,
+"z": 2.813408613204956,
+"turn": 320.2676967677686,
+"size": 1.0
+},
+{
+"model": "Door_herbs",
+"x": 52.282997131347656,
+"y": 18.844999313354492,
+"z": 28.307266235351562,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Door_herbs_001",
+"x": 33.964012145996094,
+"y": 18.844999313354492,
+"z": 65.9900131225586,
+"turn": 300.6000031281768,
+"size": 1.0
+},
+{
+"model": "Door_herbs_002",
+"x": 5.7404937744140625,
+"y": 23.462696075439453,
+"z": 1.717371940612793,
+"turn": 131.3477752490118,
+"size": 1.0
+},
+{
+"model": "Door_lantern",
+"x": 35.110923767089844,
+"y": 18.844999313354492,
+"z": 56.06389617919922,
+"turn": 120.59999447675482,
+"size": 1.0
+},
+{
+"model": "Door_music",
+"x": 42.44295883178711,
+"y": 18.844999313354492,
+"z": 27.109451293945312,
+"turn": 210.5999937935095,
+"size": 1.0
+},
+{
+"model": "Door_painter",
+"x": 34.524131774902344,
+"y": 18.844999313354492,
+"z": 31.792631149291992,
+"turn": 210.5999937935095,
+"size": 1.0
+},
+{
+"model": "Door_painter_001",
+"x": -28.785940170288086,
+"y": 19.557294845581055,
+"z": -21.66484832763672,
+"turn": 256.10282332716116,
+"size": 1.0
+},
+{
+"model": "Door_tearoom",
+"x": 12.688865661621094,
+"y": 18.844999313354492,
+"z": 51.72317123413086,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Door_weaver",
+"x": 29.280832290649414,
+"y": 18.844999313354492,
+"z": 58.07118225097656,
+"turn": 300.6000031281768,
+"size": 1.0
+},
+{
+"model": "Festoon",
+"x": 23.2622013092041,
+"y": 18.75,
+"z": 41.961517333984375,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Heap",
+"x": -15.378777503967285,
+"y": 23.66157341003418,
+"z": 0.6388248205184937,
+"turn": 320.2676967677686,
+"size": 1.0
+},
+{
+"model": "Heap_001",
+"x": -2.682140350341797,
+"y": 21.74610137939453,
+"z": 12.498775482177734,
+"turn": 312.1578614114702,
+"size": 1.0
+},
+{
+"model": "Heap_002",
+"x": 2.9006950855255127,
+"y": 23.046707153320312,
+"z": -0.5257600545883179,
+"turn": 131.3477752490118,
+"size": 1.0
+},
+{
+"model": "Heap_003",
+"x": -8.30358600616455,
+"y": 21.221744537353516,
+"z": -11.36949634552002,
+"turn": 141.51979839499336,
+"size": 1.0
+},
+{
+"model": "Heap_004",
+"x": -27.525693893432617,
+"y": 19.142301559448242,
+"z": -24.052040100097656,
+"turn": 256.10282332716116,
+"size": 1.0
+},
+{
+"model": "Heap_005",
+"x": 27.454845428466797,
+"y": 18.75,
+"z": 35.299556732177734,
+"turn": 300.6000031281768,
+"size": 1.0
+},
+{
+"model": "Pavilion",
+"x": 42.402156829833984,
+"y": 18.75,
+"z": 74.3254165649414,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Stall",
+"x": 29.468799591064453,
+"y": 18.75,
+"z": 42.241024017333984,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "Stall_001",
+"x": 20.44674301147461,
+"y": 18.75,
+"z": 47.80901336669922,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 9.123346328735352,
+"y": 18.75,
+"z": 20.116716384887695,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 15.257756233215332,
+"y": 18.75,
+"z": 26.364038467407227,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 39.806495666503906,
+"y": 18.75,
+"z": 33.397125244140625,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 46.656333923339844,
+"y": 18.75,
+"z": 26.906387329101562,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 55.558074951171875,
+"y": 18.75,
+"z": 24.0816707611084,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 61.805397033691406,
+"y": 18.75,
+"z": 17.94725799560547,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 8.131189346313477,
+"y": 18.75,
+"z": 52.12984848022461,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 0.004119873046875,
+"y": 18.75,
+"z": 54.496429443359375,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 28.568727493286133,
+"y": 18.75,
+"z": 52.99706268310547,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 35.466697692871094,
+"y": 18.75,
+"z": 60.535499572753906,
+"turn": 30.599998802465826,
+"size": 1.0
+},
+{
+"model": "StreetLampCrook_001",
+"x": 38.444129943847656,
+"y": 18.75,
+"z": 69.6954574584961,
+"turn": 30.599998802465826,
+"size": 1.0
+}
+],
+"tiles": [
+"Ground_00",
+"Ground_10",
+"Ground_20",
+"Ground_30",
+"Ground_01",
+"Ground_11",
+"Ground_21",
+"Ground_31",
+"Ground_02",
+"Ground_12",
+"Ground_22",
+"Ground_32",
+"Ground_03",
+"Ground_13",
+"Ground_23",
+"Ground_33"
+],
+"waters": [],
+"carpet": [],
+"stills": [],
+"golden": [],
+"slots": [
+{
+"mesh": "Boardwalk_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boardwalk_001_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_001_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_001_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boardwalk_002_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_002_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_002_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boardwalk_003_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_003_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_003_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_003_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boardwalk_004_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_004_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_004_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_004_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boardwalk_005_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_005_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_005_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boardwalk_005_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_003_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_003_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_003_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_003_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_004_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_004_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_004_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_004_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_002_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_002_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_002_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Boat_001_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_001_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_001_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Boat_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Bush_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_002_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_002_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_003_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_003_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_001_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_001_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Cafe_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cafe_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cafe_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cafe_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cafe_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cafe_001_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cafe_001_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cafe_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Clump0_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump0_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump1_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump1_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump2_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump2_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump9_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump9_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Cottage_log_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_log_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_log_L0",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_L1",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_L2",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_log_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_log_001_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_001_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_log_001_L0",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_001_L1",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_001_L2",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_001_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_log_002_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_log_002_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_002_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_log_002_L0",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_002_L1",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_002_L2",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_002_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_log_003_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_log_003_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_003_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_log_003_L0",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_log_003_L1",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_log_003_L2",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_log_003_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_log_004_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_log_004_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_004_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_log_004_L0",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_004_L1",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_004_L2",
+"use": [
+"World",
+"Glass",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_log_004_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stilt_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stilt_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stilt_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stilt_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stilt_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stilt_001_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stilt_001_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stilt_001_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_001_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_001_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_001_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stilt_002_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stilt_002_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stilt_002_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stilt_002_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_002_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_002_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_002_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stilt_003_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stilt_003_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stilt_003_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stilt_003_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_003_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_003_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_003_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stilt_004_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stilt_004_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stilt_004_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stilt_004_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_004_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_004_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stilt_004_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltB_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltB_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltB_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltB_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_L2",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltB_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltB_001_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltB_001_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltB_001_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_001_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_001_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_001_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltB_002_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltB_002_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltB_002_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltB_002_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_002_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_002_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_002_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltB_003_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltB_003_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltB_003_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltB_003_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_003_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_003_L2",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_003_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltB_004_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltB_004_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltB_004_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltB_004_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_004_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_004_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltB_004_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltC_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltC_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltC_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltC_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltC_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltC_001_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltC_001_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltC_001_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_001_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_001_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_001_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltC_002_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltC_002_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltC_002_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltC_002_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_002_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_002_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_002_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_stiltC_003_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_stiltC_003_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_stiltC_003_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_stiltC_003_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_003_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_003_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Cottage_stiltC_003_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Door_books_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_captain_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Door_captain_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_carver_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Door_family_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Door_family_001_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Door_family_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_fisher_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_fisher_001_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Door_fisher_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_herbs_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_herbs_001_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Door_herbs_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_lantern_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_music_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Door_painter_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_painter_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_tearoom_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_weaver_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Festoon_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Festoon_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Festoon_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Festoon_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Festoon_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Flower_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Flower_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Flower_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerBell_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerClover_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerClover_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerSeed_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "FlowerSeed_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_002_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_002_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_003_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_003_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_003_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_003_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_004_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_004_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_004_L2",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Heap_004_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_005_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_005_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_005_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_005_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Lily_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Pavilion_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Pavilion_L0",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Pavilion_L1",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Pavilion_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "Pavilion_Block",
+"use": [
+"World",
+"Glass",
+"Cut"
+]
+},
+{
+"mesh": "Reeds_L0",
+"use": [
+"World",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Reeds_L1",
+"use": [
+"World",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Reeds_001_L0",
+"use": [
+"World",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Reeds_001_L1",
+"use": [
+"World",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Reeds_002_L0",
+"use": [
+"World",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Reeds_002_L1",
+"use": [
+"World",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Rock_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Spruce_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Stall_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Stall_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Stall_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Stall_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Stall_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Stall_001_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Stall_001_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Stall_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "StreetLampCrook_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StreetLampCrook_001_L0",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StreetLampCrook_001_L1",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StreetLampCrook_001_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "StreetLampCrook_001_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Tree_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L3",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L3",
+"use": [
+"Leaves"
+]
+}
+]
+}

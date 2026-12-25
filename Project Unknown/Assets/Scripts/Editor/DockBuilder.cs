@@ -169,7 +169,7 @@ public static class DockBuilder
         }
         float sea = SeaLevel();
         int docks = 0;
-        foreach (Dock dock in Object.FindObjectsByType<Dock>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Dock dock in Object.FindObjectsByType<Dock>(FindObjectsInactive.Include))
         {
             Transform root = dock.transform;
             BoxCollider deckBox = root.Find("Deck") != null ? root.Find("Deck").GetComponent<BoxCollider>() : null;
@@ -235,7 +235,7 @@ public static class DockBuilder
         }
 
         int zones = 0;
-        foreach (SellZone zone in Object.FindObjectsByType<SellZone>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (SellZone zone in Object.FindObjectsByType<SellZone>(FindObjectsInactive.Include))
             if (EconomySetup.DressSellZone(zone)) zones++;
 
         EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
@@ -274,7 +274,7 @@ public static class DockBuilder
     // The ground (an island terrain) below a point, or `fallback` over open water.
     private static float GroundBelow(Vector3 from, float fallback)
     {
-        foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
+        foreach (Terrain t in Object.FindObjectsByType<Terrain>())
         {
             Vector3 p = t.transform.position, s = t.terrainData.size;
             if (from.x >= p.x && from.x <= p.x + s.x && from.z >= p.z && from.z <= p.z + s.z)

@@ -12,8 +12,8 @@ using Object = UnityEngine.Object;
 
 public static class BearingLines
 {
-    [Serializable] private class Line { public string id; public string text; }
-    [Serializable] private class LineFile { public Line[] lines; }
+    [Serializable] private class Line { public string id = null; public string text = null; }
+    [Serializable] private class LineFile { public Line[] lines = null; }
 
     private static Dictionary<string, string> texts;
     private static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
@@ -69,7 +69,7 @@ public static class BearingLines
     public static string Hint()
     {
         int stage = WorldSave.Instance != null ? WorldSave.Instance.StoryStage : 0;
-        Lighthouse shallows = Object.FindAnyObjectByType<Lighthouse>();
+        Lighthouse shallows = Lighthouse.Of("Shallows");
         Lighthouse.Stage lamp = shallows != null ? shallows.Now : Lighthouse.Stage.Dark;
         bool shardHome = LensStand.Instance == null || LensStand.Instance.Placed >= 1;
         string group =

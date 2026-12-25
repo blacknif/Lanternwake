@@ -14,6 +14,7 @@
 //       Weather module, layer Ignore Raycast): "Shallows" (both Shallows islands + Shallows Margin, fading into the
 //       Fog over Shallows Fade) and "Driftwood Harbour" (the town's island + dock + Harbour Margin; higher priority, so
 //       the last lit town stays clear inside the misty Shallows).
+// Lanternwake → World → Mistwood → 4. Add Mistwood Weather: the same for Mistwood (area box, sky, weathers, fog colour).
 // Safe to run again: existing assets (and your tuning) are kept; the boxes are re-fitted to the islands (moved a
 // terrain? run it again); WeatherSync's area list is only filled when it's empty.
 using System.Collections.Generic;
@@ -170,7 +171,7 @@ public static class WeatherSetup
 
         // ---- Areas (COZY Biomes) fitted to the islands ----
         float sea = SeaLevel();
-        var terrains = new List<Terrain>(Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None));
+        var terrains = new List<Terrain>(Object.FindObjectsByType<Terrain>());
         List<Terrain> shallowsTerrains = terrains.FindAll(t => NameHasAny(t.name, ShallowsIslands));
         if (shallowsTerrains.Count == 0) shallowsTerrains = terrains;   // no recognised names: every island counts
         Terrain harbourTerrain = terrains.Find(t => t.name.Contains(HarbourIsland));
@@ -182,7 +183,7 @@ public static class WeatherSetup
 
         Bounds shallows = LandOf(shallowsTerrains[0], sea);
         foreach (Terrain t in shallowsTerrains) shallows.Encapsulate(LandOf(t, sea));
-        foreach (Dock d in Object.FindObjectsByType<Dock>(FindObjectsSortMode.None)) shallows.Encapsulate(BoundsOf(d.gameObject));
+        foreach (Dock d in Object.FindObjectsByType<Dock>()) shallows.Encapsulate(BoundsOf(d.gameObject));
 
         Transform parent = FindOrCreate(null, "Weather Areas").transform;
         CozyBiome shallowsBiome = MakeArea(parent, "Shallows", shallows, ShallowsMargin, ShallowsFade, 0, sea, seaMist);
@@ -192,7 +193,7 @@ public static class WeatherSetup
         {
             Bounds harbour = LandOf(harbourTerrain, sea);
             Bounds tile = TileOf(harbourTerrain);
-            foreach (Dock d in Object.FindObjectsByType<Dock>(FindObjectsSortMode.None))
+            foreach (Dock d in Object.FindObjectsByType<Dock>())
                 if (tile.Intersects(BoundsOf(d.gameObject))) harbour.Encapsulate(BoundsOf(d.gameObject));
             harbourBiome = MakeArea(parent, "Driftwood Harbour", harbour, HarbourMargin, HarbourFade, 1, sea, Load(Weathers + "/Clear.asset"));
         }
@@ -268,13 +269,79 @@ public static class WeatherSetup
                              "then run this menu again.", AssetDatabase.LoadAssetAtPath<Object>(OceanGraph));
     }
 
+    // ==================================================================== Mistwood
+
+    /// <summary>Mistwood's own area: a light mist, grey skies and drizzle until Lanternfall is relit, clear skies after.
+    /// Without it the game takes Mistwood for open sea and hides it in the Fog. Your changes to its lists are kept.</summary>
+    [MenuItem("Lanternwake/World/Mistwood/4. Add Mistwood Weather")]
+    private static void AddMistwood()
+    {
+        const string Area = "Mistwood";
+        GameObject land = GameObject.Find("Mistwood Land");
+        WeatherSync sync = Object.FindAnyObjectByType<WeatherSync>();
+        FogLayer layer = sync != null ? sync.GetComponent<FogLayer>() : null;
+        string mist = $"{Folder}/Sea Mist.asset", drizzle = $"{Folder}/Sea Drizzle.asset";
+        if (land == null || sync == null || layer == null || Load(mist) == null)
+        {
+            EditorUtility.DisplayDialog("Mistwood Weather", land == null
+                ? "Mistwood isn't in this scene. Open Game and run 2. Add Mistwood To Scene first."
+                : "Run World → Set Up Weather And Fog and Set Up Fog Layer first.", "OK");
+            return;
+        }
+
+        // The island is about 1000 m across. The box reaches 200 m past it and fades over 600 m, like the sea's colour.
+        var island = new Bounds(land.transform.position, new Vector3(1000f, 0f, 1000f));
+        CozyBiome biome = MakeArea(FindOrCreate(null, "Weather Areas").transform, Area, island, 200f, 600f, 0, SeaLevel(), Load(mist));
+        CozyWeather cozy = CozyWeather.instance != null ? CozyWeather.instance : Object.FindAnyObjectByType<CozyWeather>();
+        AtmosphereProfile sky = cozy != null ? NormalSky(cozy.GetModule<CozyAtmosphereModule>()) : null;
+        if (sky != null) AddAreaSky(biome, sky);
+
+        var so = new SerializedObject(sync);
+        SerializedProperty regions = so.FindProperty("regions"), r = null;
+        for (int i = 0; i < regions.arraySize; i++)
+            if (regions.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue == Area) r = regions.GetArrayElementAtIndex(i);
+        if (r != null) r.FindPropertyRelative("biome").objectReferenceValue = biome;
+        else
+        {
+            r = AddRegion(regions, Area, biome);
+            SerializedProperty unlit = r.FindPropertyRelative("unlit"), relit = r.FindPropertyRelative("relit");
+            Add(unlit, mist, 4f, 5f, 10f);      // first = what a new game starts with
+            Add(unlit, Weathers + "/Overcast.asset", 2f, 4f, 8f);
+            Add(unlit, drizzle, 1f, 3f, 5f);
+            Add(relit, Weathers + "/Clear.asset", 3f, 5f, 10f);
+            Add(relit, Weathers + "/Mostly Clear.asset", 3f, 5f, 10f);
+            Add(relit, Weathers + "/Partly Cloudy.asset", 2f, 4f, 8f);
+            Add(relit, mist, 1f, 3f, 5f);
+        }
+        so.ApplyModifiedProperties();
+
+        // The fog's colour here (the scene's list was saved before Mistwood existed).
+        var fog = new SerializedObject(layer);
+        SerializedProperty areas = fog.FindProperty("areas");
+        bool known = false;
+        for (int i = 0; i < areas.arraySize; i++) known |= areas.GetArrayElementAtIndex(i).FindPropertyRelative("area").stringValue == Area;
+        if (!known)
+        {
+            areas.InsertArrayElementAtIndex(areas.arraySize);
+            SerializedProperty a = areas.GetArrayElementAtIndex(areas.arraySize - 1);
+            a.FindPropertyRelative("area").stringValue = Area;
+            a.FindPropertyRelative("tint").colorValue = new Color(0.62f, 0.82f, 0.68f);
+            a.FindPropertyRelative("tintStrength").floatValue = 0.55f;
+            a.FindPropertyRelative("haze").floatValue = 0.08f;
+            fog.ApplyModifiedProperties();
+        }
+        Selection.activeGameObject = biome.gameObject;
+        EditorSceneManager.MarkSceneDirty(sync.gameObject.scene);
+        Debug.Log($"[WeatherSetup] Mistwood has its own weather now, area {Size(biome)}. Save the scene (Ctrl+S).", biome);
+    }
+
     // ==================================================================== ocean
 
     // Every ocean material in the scene draws after the fog dome; returns whether the ocean shader blends in COZY's fog.
     private static bool FogTheOcean()
     {
         var done = new HashSet<Material>();
-        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include))
             foreach (Material m in r.sharedMaterials)
             {
                 if (m == null || m.shader == null || !done.Add(m) || AssetDatabase.GetAssetPath(m.shader) != OceanGraph) continue;
@@ -528,7 +595,7 @@ public static class WeatherSetup
     {
         if (globalSky != null && globalSky.atmosphereProfile != null && !globalSky.atmosphereProfile.name.StartsWith("LW "))
             return globalSky.atmosphereProfile;
-        foreach (CozyAtmosphereModule m in Object.FindObjectsByType<CozyAtmosphereModule>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (CozyAtmosphereModule m in Object.FindObjectsByType<CozyAtmosphereModule>(FindObjectsInactive.Include))
             if (m != globalSky && m.atmosphereProfile != null && !m.atmosphereProfile.name.StartsWith("LW "))
                 return m.atmosphereProfile;
         return AssetDatabase.LoadAssetAtPath<AtmosphereProfile>($"{Cozy}/Atmosphere Profiles/Default Atmosphere.asset");

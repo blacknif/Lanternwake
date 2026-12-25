@@ -273,6 +273,20 @@ public class CrewMap : NetworkBehaviour
                 }
             }
         }
+        // Islands made in Blender (Mistwood onwards) aren't terrains: they know their own heights.
+        foreach (MeshIsland isle in MeshIsland.All)
+        {
+            Rect a = isle.Area;
+            int ix0 = Mathf.Max(0, Mathf.FloorToInt((a.xMin - west) / step)), ix1 = Mathf.Min(res - 1, Mathf.CeilToInt((a.xMax - west) / step));
+            int iz0 = Mathf.Max(0, Mathf.FloorToInt((a.yMin - south) / step)), iz1 = Mathf.Min(res - 1, Mathf.CeilToInt((a.yMax - south) / step));
+            for (int iz = iz0; iz <= iz1; iz++)
+                for (int ix = ix0; ix <= ix1; ix++)
+                {
+                    if (!isle.TryHeight(west + (ix + 0.5f) * step, south + (iz + 0.5f) * step, out float h)) continue;
+                    byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01((h - sea - LandMin) / LandRange) * 255f);
+                    if (b > data[iz * res + ix]) data[iz * res + ix] = b;
+                }
+        }
         landTex = new Texture2D(res, res, TextureFormat.R8, false, true)
         {
             name = "Crew Map Land", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,

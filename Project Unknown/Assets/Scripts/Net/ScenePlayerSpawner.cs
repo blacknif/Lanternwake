@@ -36,6 +36,9 @@ public class ScenePlayerSpawner : NetworkBehaviour
         if (sceneCamera == null || spawnPoints == null || spawnPoints.Length == 0 || spawnPoints[0] == null) return;
         Transform first = spawnPoints[0];
         sceneCamera.transform.SetPositionAndRotation(first.position + Vector3.up * 1.6f, first.rotation);
+        sceneCamera.cullingMask = 0;   // and it never draws the world: you only ever see the game through your own player
+        sceneCamera.clearFlags = CameraClearFlags.SolidColor;
+        sceneCamera.backgroundColor = Color.black;
     }
 
     public override void OnStartServer()

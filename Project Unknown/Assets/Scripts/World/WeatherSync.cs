@@ -91,6 +91,9 @@ public class WeatherSync : NetworkBehaviour
         return true;
     }
 
+    /// <summary>Is there a weather area with this name?</summary>
+    public bool HasRegion(string region) => IndexOf(region) >= 0;
+
     /// <summary>Has this area's lighthouse been relit? (false for an unknown name)</summary>
     public bool IsRelit(string region) { int i = IndexOf(region); return i >= 0 && Relit(i); }
 
@@ -347,7 +350,7 @@ public class WeatherSync : NetworkBehaviour
         while (Time.unscaledTime < end)
         {
             totalFrames++;
-            foreach (AudioSource a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            foreach (AudioSource a in FindObjectsByType<AudioSource>())
             {
                 if (!a.isPlaying) continue;
                 seen.TryGetValue(a, out var s);

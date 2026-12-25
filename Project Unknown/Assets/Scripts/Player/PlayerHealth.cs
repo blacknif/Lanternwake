@@ -290,7 +290,7 @@ public class PlayerHealth : NetworkBehaviour, IInteractable, IHoldToUse
             if (Time.time >= nextCrewCount)   // how many of you are sailing (for the message and its countdown)
             {
                 nextCrewCount = Time.time + 1f;
-                crewCount = FindObjectsByType<PlayerHealth>(FindObjectsSortMode.None).Length;
+                crewCount = FindObjectsByType<PlayerHealth>().Length;
             }
             // Just the seconds a crewmate has left; sailing solo there's nobody to wait for, so nothing.
             float left = Window(crewCount) - (Time.time - downedShownAt);

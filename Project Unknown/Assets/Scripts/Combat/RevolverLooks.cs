@@ -7,7 +7,7 @@
 // cylinder also clicks round a chamber per shot.
 // A model for it needs a child "Barrel" (pivot = the hinge; barrel, top strap and cylinder under it) with a child
 // "CylinderPivot" (pivot on the cylinder's axis, turning about its own Z) holding "Round_0".."Round_5" (the case heads in
-// its chambers). Points are in the item's own space (metres: right, up, forward; grip at the pivot, barrel along +Z).
+// its chambers), and may have a "Hammer" and a "Trigger" (each turning about its own X). Points are in the item's own space (metres: right, up, forward; grip at the pivot, barrel along +Z).
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -19,7 +19,25 @@ public static class RevolverLooks
     public static readonly Vector3 CylinderAt = new Vector3(0f, 0.065f, 0.03f);     // item space (closed): the cylinder's middle
     public static readonly Vector3 BarrelTop = new Vector3(0f, 0.086f, 0.11f);      // item space (closed): where the left hand pushes
     public static readonly Vector3 Pocket = new Vector3(-0.08f, -0.24f, -0.02f);    // item space: below, out of view (the left hand's rounds)
+    /// <summary>Aiming: the left hand cups the right one from the other side (item space), a thicker "handle" as the
+    /// right hand's fingers are in between, turned so the forearm comes up from the left.</summary>
+    public static readonly Vector3 SupportAt = new Vector3(0f, -0.022f, 0.012f);
+    public static readonly Quaternion SupportTurn = Quaternion.Euler(-8f, 24f, 0f);
+    public const float SupportRadius = 0.036f;
     public const float ChamberRadius = 0.013f, CylinderLength = 0.044f, OpenAngle = 55f, RoundLength = 0.034f;
+
+    public const string HammerName = "Hammer", TriggerName = "Trigger";
+    public const float CockedAngle = -38f;
+    private const float PulledAngle = 16f;
+    public const float DropSpeed = 1500f, CockSpeed = 240f;   // degrees a second: it falls in a blink, the thumb is slower
+
+    /// <summary>The hammer's angle (degrees, back = minus) and the trigger's, this long after the last shot: the shot
+    /// drops the hammer, then the thumb draws it back. It stays down when the gun is empty or being loaded.</summary>
+    public static float Hammer(float sinceShot, float shotInterval, bool ready, out float trigger)
+    {
+        trigger = PulledAngle * (1f - Smooth((sinceShot - 0.06f) / 0.1f));
+        return ready ? CockedAngle * Smooth((sinceShot - 0.12f) / Mathf.Max(0.05f, shotInterval - 0.14f)) : 0f;
+    }
 
     private static float Smooth(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
 
@@ -116,8 +134,8 @@ public static class RevolverLooks
     // ---- the parts on a held copy (your view's, and your Keeper's for everyone else) ----
     private class Parts
     {
-        public Transform barrel, cylinder;
-        public Quaternion barrelRest, cylinderRest;
+        public Transform barrel, cylinder, hammer, trigger;
+        public Quaternion barrelRest, cylinderRest, hammerRest, triggerRest;
         public GameObject[] rounds = new GameObject[Chambers];
         public GameObject handRound;
     }
@@ -127,13 +145,15 @@ public static class RevolverLooks
     /// has something in it (all of them until the spent ones are thrown out; then the live ones, and `extra` = one just
     /// pushed home), and a round in the left hand's fingers if it has one.</summary>
     public static void Pose(GameObject visual, float angle, float spin, int live, bool casesOut, int extra,
-                            bool roundInHand, Vector3 roundAt, Quaternion roundTurn)
+                            bool roundInHand, Vector3 roundAt, Quaternion roundTurn, float hammer, float trigger, GameObject roundModel)
     {
         if (visual == null) return;
         Parts p = Find(visual.transform);
         if (p == null) return;
         if (p.barrel != null) p.barrel.localRotation = p.barrelRest * Quaternion.Euler(angle, 0f, 0f);
         if (p.cylinder != null) p.cylinder.localRotation = p.cylinderRest * Quaternion.Euler(0f, 0f, spin);
+        if (p.hammer != null) p.hammer.localRotation = p.hammerRest * Quaternion.Euler(hammer, 0f, 0f);
+        if (p.trigger != null) p.trigger.localRotation = p.triggerRest * Quaternion.Euler(trigger, 0f, 0f);
         for (int i = 0; i < Chambers; i++)
         {
             if (p.rounds[i] == null) continue;
@@ -142,9 +162,13 @@ public static class RevolverLooks
         }
         if (roundInHand && p.handRound == null)
         {
-            p.handRound = LeverRifle.LiveRound(visual.transform);
+            if (roundModel != null) p.handRound = MakeRound(roundModel, visual.transform, spent: false, withCollider: false);
+            else
+            {
+                p.handRound = LeverRifle.LiveRound(visual.transform);
+                p.handRound.transform.localScale = Vector3.one * (RoundLength / LeverRifle.RoundLength);
+            }
             p.handRound.name = "Round (in hand)";
-            p.handRound.transform.localScale = Vector3.one * (RoundLength / LeverRifle.RoundLength);
             CoachGun.MatchShadows(p.handRound, visual);
         }
         if (p.handRound != null)
@@ -152,6 +176,30 @@ public static class RevolverLooks
             if (p.handRound.activeSelf != roundInHand) p.handRound.SetActive(roundInHand);
             if (roundInHand) p.handRound.transform.SetLocalPositionAndRotation(roundAt, roundTurn);
         }
+    }
+
+    // A round (or shotgun shell) from its model (spent: just the case), on Ignore Raycast like the plain ones.
+    internal static GameObject MakeRound(GameObject model, Transform parent, bool spent, bool withCollider, float length = RoundLength * 0.7f, float radius = 0.006f)
+    {
+        GameObject round = Object.Instantiate(model, parent, false);
+        foreach (Transform t in round.GetComponentsInChildren<Transform>(true))
+        {
+            t.gameObject.layer = 2;
+            if (spent && t.name == "Bullet") t.gameObject.SetActive(false);
+        }
+        if (withCollider)
+        {
+            var col = round.AddComponent<CapsuleCollider>();
+            col.direction = 2; col.radius = radius; col.height = length; col.center = new Vector3(0f, 0f, length * 0.5f);
+        }
+        return round;
+    }
+
+    internal static GameObject ThrownCase(GameObject model, bool inView)
+    {
+        GameObject c = MakeRound(model, null, spent: true, withCollider: !inView);
+        c.AddComponent<Rigidbody>().mass = 0.01f;
+        return c;
     }
 
     private static Parts Find(Transform root)
@@ -163,6 +211,8 @@ public static class RevolverLooks
         {
             if (t.name == BreakName && p.barrel == null) { p.barrel = t; p.barrelRest = t.localRotation; }
             else if (t.name == CylinderName && p.cylinder == null) { p.cylinder = t; p.cylinderRest = t.localRotation; }
+            else if (t.name == HammerName && p.hammer == null) { p.hammer = t; p.hammerRest = t.localRotation; }
+            else if (t.name == TriggerName && p.trigger == null) { p.trigger = t; p.triggerRest = t.localRotation; }
             else if (t.name.StartsWith(RoundPrefix) && int.TryParse(t.name.Substring(RoundPrefix.Length), out int i) && i >= 0 && i < Chambers)
                 p.rounds[i] = t.gameObject;
         }
@@ -171,15 +221,18 @@ public static class RevolverLooks
     }
 
     /// <summary>The extractor throws these chambers' spent cases out of the back of a held copy's open cylinder.</summary>
-    public static void Eject(GameObject visual, int from, int count, float spin, bool inView)
+    public static void Eject(GameObject visual, int from, int count, float spin, bool inView, GameObject roundModel)
     {
         if (visual == null) return;
         Transform v = visual.transform;
         for (int i = from; i < from + count && i < Chambers; i++)
         {
             Vector3 mouth = Mouth(i, OpenAngle, spin, out Vector3 inward);
-            GameObject c = LeverRifle.ThrownCase(inView, v.TransformPoint(mouth), v.rotation * Quaternion.LookRotation(inward, Vector3.up));
-            c.transform.localScale = Vector3.one * v.lossyScale.x * (RoundLength / LeverRifle.RoundLength);
+            Vector3 at = v.TransformPoint(mouth);
+            Quaternion turn = v.rotation * Quaternion.LookRotation(inward, Vector3.up);
+            GameObject c = roundModel != null ? EffectPool.Get(roundModel.name + (inView ? " case (view)" : " case"), () => ThrownCase(roundModel, inView), at, turn)
+                                              : LeverRifle.ThrownCase(inView, at, turn);
+            c.transform.localScale = Vector3.one * v.lossyScale.x * (roundModel != null ? 1f : RoundLength / LeverRifle.RoundLength);
             var body = c.GetComponent<Rigidbody>();
             body.linearVelocity = v.TransformDirection(-inward * 1.3f + Vector3.up * 0.4f) + Random.insideUnitSphere * 0.25f;
             body.angularVelocity = Random.insideUnitSphere * 12f;

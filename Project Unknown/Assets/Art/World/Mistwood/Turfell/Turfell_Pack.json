@@ -1,0 +1,5640 @@
+{
+"village": "Turfell",
+"box": [
+-192.0,
+-48.0,
+140.0,
+284.0
+],
+"slices": [
+"Rock",
+"Footing",
+"Cobble",
+"Brick",
+"Plaster",
+"Wood",
+"Planks",
+"Bark",
+"Tiles",
+"TilesGrey",
+"Shingle",
+"Cloth",
+"Smooth",
+"Metal",
+"Grass",
+"Dirt",
+"Furniture",
+"Boards",
+"Weathered",
+"Hull",
+"Parquet",
+"FloorTile",
+"PaperA",
+"PaperB",
+"Doors",
+"Books",
+"Rugs",
+"Art",
+"Props",
+"Panes",
+"Panel",
+"Ashlar",
+"Granite",
+"Hearth",
+"Shades",
+"Sand",
+"Silver",
+"Tarred",
+"Varnish",
+"Chalk",
+"Pine",
+"Walnut",
+"Cuts",
+"Sawn",
+"Straw",
+"Limewash",
+"Fallen",
+"Roughcast",
+"Scored",
+"LimeBrick",
+"Patched",
+"Lapped",
+"Batten",
+"Scales",
+"OakRay",
+"Ash",
+"Curly",
+"Hewn",
+"PineBark",
+"Posts",
+"Field",
+"LogPeel",
+"LogBark",
+"Rope",
+"Moss"
+],
+"leaves": [
+{
+"name": "Leaf",
+"dark": "3b7a5c",
+"mid": "6ea655",
+"light": "bcd468"
+},
+{
+"name": "LeafB",
+"dark": "9c5470",
+"mid": "db8a9c",
+"light": "f8c6c6"
+},
+{
+"name": "Needle",
+"dark": "285c50",
+"mid": "44805a",
+"light": "84ac66"
+},
+{
+"name": "Bush",
+"dark": "33694c",
+"mid": "56904c",
+"light": "98b854"
+},
+{
+"name": "Heather",
+"dark": "6d4a78",
+"mid": "a56fa6",
+"light": "dba6cc"
+},
+{
+"name": "MossLeaf",
+"dark": "4f7a4a",
+"mid": "7fa054",
+"light": "b4c46a"
+},
+{
+"name": "LeafGold",
+"dark": "c98a35",
+"mid": "f0b64a",
+"light": "ffe08a"
+},
+{
+"name": "Hanging",
+"dark": "4a5f48",
+"mid": "6b8260",
+"light": "96a67c"
+},
+{
+"name": "Moss",
+"dark": "6f8a3c",
+"mid": "a3b24c",
+"light": "d3cf6e"
+},
+{
+"name": "PetalGold",
+"dark": "d9962f",
+"mid": "f6bd4a",
+"light": "ffe596"
+},
+{
+"name": "PadLeaf",
+"dark": "3f7050",
+"mid": "62965c",
+"light": "97bd74"
+},
+{
+"name": "BirchLeaf",
+"dark": "8c9c42",
+"mid": "c0c556",
+"light": "ecdc86"
+}
+],
+"kinds": [
+{
+"name": "Bush",
+"kind": "bush",
+"levels": [
+"Bush_L0",
+"Bush_L1"
+]
+},
+{
+"name": "Bush_001",
+"kind": "bush",
+"levels": [
+"Bush_001_L0",
+"Bush_001_L1"
+]
+},
+{
+"name": "Bush_003",
+"kind": "bush",
+"levels": [
+"Bush_003_L0",
+"Bush_003_L1"
+]
+},
+{
+"name": "Bush_002",
+"kind": "bush",
+"levels": [
+"Bush_002_L0",
+"Bush_002_L1"
+]
+},
+{
+"name": "Clump0",
+"kind": "grass",
+"levels": [
+"Clump0_L0",
+"Clump0_L1"
+]
+},
+{
+"name": "Clump1",
+"kind": "grass",
+"levels": [
+"Clump1_L0",
+"Clump1_L1"
+]
+},
+{
+"name": "Clump2",
+"kind": "grass",
+"levels": [
+"Clump2_L0",
+"Clump2_L1"
+]
+},
+{
+"name": "Clump9",
+"kind": "grass",
+"levels": [
+"Clump9_L0",
+"Clump9_L1"
+]
+},
+{
+"name": "Flower_001",
+"kind": "flower",
+"levels": [
+"Flower_001_L0"
+]
+},
+{
+"name": "Flower_002",
+"kind": "flower",
+"levels": [
+"Flower_002_L0"
+]
+},
+{
+"name": "Flower",
+"kind": "flower",
+"levels": [
+"Flower_L0"
+]
+},
+{
+"name": "FlowerBell",
+"kind": "flower",
+"levels": [
+"FlowerBell_L0"
+]
+},
+{
+"name": "FlowerClover",
+"kind": "flower",
+"levels": [
+"FlowerClover_L0"
+]
+},
+{
+"name": "FlowerClover_001",
+"kind": "flower",
+"levels": [
+"FlowerClover_001_L0"
+]
+},
+{
+"name": "FlowerSeed",
+"kind": "flower",
+"levels": [
+"FlowerSeed_L0"
+]
+},
+{
+"name": "FlowerSeed_001",
+"kind": "flower",
+"levels": [
+"FlowerSeed_001_L0"
+]
+},
+{
+"name": "Heather",
+"kind": "bush",
+"levels": [
+"Heather_L0",
+"Heather_L1"
+]
+},
+{
+"name": "Heather_001",
+"kind": "bush",
+"levels": [
+"Heather_001_L0",
+"Heather_001_L1"
+]
+},
+{
+"name": "Heather_002",
+"kind": "bush",
+"levels": [
+"Heather_002_L0",
+"Heather_002_L1"
+]
+},
+{
+"name": "Rock_001",
+"kind": "rock",
+"levels": [
+"Rock_001_L0"
+]
+},
+{
+"name": "Rock_002",
+"kind": "rock",
+"levels": [
+"Rock_002_L0"
+]
+},
+{
+"name": "Rock",
+"kind": "rock",
+"levels": [
+"Rock_L0"
+]
+},
+{
+"name": "Spruce_001",
+"kind": "tree",
+"levels": [
+"Spruce_001_L0",
+"Spruce_001_L1",
+"Spruce_001_L2",
+"Spruce_001_L3"
+]
+},
+{
+"name": "Spruce",
+"kind": "tree",
+"levels": [
+"Spruce_L0",
+"Spruce_L1",
+"Spruce_L2",
+"Spruce_L3"
+]
+},
+{
+"name": "Spruce_002",
+"kind": "tree",
+"levels": [
+"Spruce_002_L0",
+"Spruce_002_L1",
+"Spruce_002_L2",
+"Spruce_002_L3"
+]
+},
+{
+"name": "Tree_001",
+"kind": "tree",
+"levels": [
+"Tree_001_L0",
+"Tree_001_L1",
+"Tree_001_L2",
+"Tree_001_L3"
+]
+},
+{
+"name": "Tree",
+"kind": "tree",
+"levels": [
+"Tree_L0",
+"Tree_L1",
+"Tree_L2",
+"Tree_L3"
+]
+}
+],
+"types": [
+{
+"model": "Cottage_turf",
+"levels": [
+"Cottage_turf_L0",
+"Cottage_turf_L1",
+"Cottage_turf_L2"
+],
+"room": "Cottage_turf_Room",
+"roomBlock": "Cottage_turf_RoomBlock",
+"block": "Cottage_turf_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.1951403617858887,
+"z": 3.879999876022339,
+"power": 1.0
+},
+{
+"x": 0.0,
+"y": 2.1951403617858887,
+"z": 6.240000247955322,
+"power": 0.5
+}
+],
+"inner": [
+6.0,
+7.8,
+0.4,
+2.835140368835237
+],
+"door": false,
+"glow": "Cottage_turf_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.7899999618530273,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_001",
+"levels": [
+"Cottage_turf_001_L0",
+"Cottage_turf_001_L1",
+"Cottage_turf_001_L2"
+],
+"room": "Cottage_turf_001_Room",
+"roomBlock": "Cottage_turf_001_RoomBlock",
+"block": "Cottage_turf_001_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.0011990070343018,
+"z": 3.679999828338623,
+"power": 1.0
+},
+{
+"x": 0.0,
+"y": 2.0011990070343018,
+"z": 5.840000152587891,
+"power": 0.5
+}
+],
+"inner": [
+6.3,
+7.4,
+0.4,
+2.641198897270335
+],
+"door": false,
+"glow": "Cottage_turf_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.06800000369548798,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_002",
+"levels": [
+"Cottage_turf_002_L0",
+"Cottage_turf_002_L1",
+"Cottage_turf_002_L2"
+],
+"room": "Cottage_turf_002_Room",
+"roomBlock": "Cottage_turf_002_RoomBlock",
+"block": "Cottage_turf_002_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.1237902641296387,
+"z": 3.5239999294281006,
+"power": 1.0
+},
+{
+"x": 0.6600000262260437,
+"y": 2.293790102005005,
+"z": 5.240000247955322,
+"power": 0.6
+}
+],
+"inner": [
+6.0,
+7.8,
+0.4,
+2.7837901414922235
+],
+"door": false,
+"glow": "Cottage_turf_002_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.10999999940395355,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_003",
+"levels": [
+"Cottage_turf_003_L0",
+"Cottage_turf_003_L1",
+"Cottage_turf_003_L2"
+],
+"room": "Cottage_turf_003_Room",
+"roomBlock": "Cottage_turf_003_RoomBlock",
+"block": "Cottage_turf_003_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.1174747943878174,
+"z": 3.679999828338623,
+"power": 1.0
+},
+{
+"x": 0.0,
+"y": 2.1174747943878174,
+"z": 5.840000152587891,
+"power": 0.5
+}
+],
+"inner": [
+6.3,
+7.4,
+0.4,
+2.757474686510662
+],
+"door": false,
+"glow": "Cottage_turf_003_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.8320000171661377,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_004",
+"levels": [
+"Cottage_turf_004_L0",
+"Cottage_turf_004_L1",
+"Cottage_turf_004_L2"
+],
+"room": "Cottage_turf_004_Room",
+"roomBlock": "Cottage_turf_004_RoomBlock",
+"block": "Cottage_turf_004_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.166347026824951,
+"z": 3.879999876022339,
+"power": 1.0
+},
+{
+"x": 0.0,
+"y": 2.166347026824951,
+"z": 6.240000247955322,
+"power": 0.5
+}
+],
+"inner": [
+6.0,
+7.8,
+0.4,
+2.806346921338096
+],
+"door": false,
+"glow": "Cottage_turf_004_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.10999999940395355,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_005",
+"levels": [
+"Cottage_turf_005_L0",
+"Cottage_turf_005_L1",
+"Cottage_turf_005_L2"
+],
+"room": "Cottage_turf_005_Room",
+"roomBlock": "Cottage_turf_005_RoomBlock",
+"block": "Cottage_turf_005_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.0177698135375977,
+"z": 3.679999828338623,
+"power": 1.0
+},
+{
+"x": 0.0,
+"y": 2.0177698135375977,
+"z": 5.840000152587891,
+"power": 0.5
+}
+],
+"inner": [
+6.3,
+7.4,
+0.4,
+2.6577697537422265
+],
+"door": false,
+"glow": "Cottage_turf_005_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.06800000369548798,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_006",
+"levels": [
+"Cottage_turf_006_L0",
+"Cottage_turf_006_L1",
+"Cottage_turf_006_L2"
+],
+"room": "Cottage_turf_006_Room",
+"roomBlock": "Cottage_turf_006_RoomBlock",
+"block": "Cottage_turf_006_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.0549378395080566,
+"z": 3.5239999294281006,
+"power": 1.0
+},
+{
+"x": -0.6600000262260437,
+"y": 2.224937915802002,
+"z": 5.240000247955322,
+"power": 0.6
+}
+],
+"inner": [
+6.0,
+7.8,
+0.4,
+2.714937794714548
+],
+"door": false,
+"glow": "Cottage_turf_006_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.7899999618530273,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_007",
+"levels": [
+"Cottage_turf_007_L0",
+"Cottage_turf_007_L1",
+"Cottage_turf_007_L2"
+],
+"room": "Cottage_turf_007_Room",
+"roomBlock": "Cottage_turf_007_RoomBlock",
+"block": "Cottage_turf_007_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.038573980331421,
+"z": 3.679999828338623,
+"power": 1.0
+},
+{
+"x": 0.0,
+"y": 2.038573980331421,
+"z": 5.840000152587891,
+"power": 0.5
+}
+],
+"inner": [
+6.3,
+7.4,
+0.4,
+2.6785739396074706
+],
+"door": false,
+"glow": "Cottage_turf_007_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.8320000171661377,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_008",
+"levels": [
+"Cottage_turf_008_L0",
+"Cottage_turf_008_L1",
+"Cottage_turf_008_L2"
+],
+"room": "Cottage_turf_008_Room",
+"roomBlock": "Cottage_turf_008_RoomBlock",
+"block": "Cottage_turf_008_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.007298707962036,
+"z": 3.879999876022339,
+"power": 1.0
+},
+{
+"x": 0.0,
+"y": 2.007298707962036,
+"z": 6.240000247955322,
+"power": 0.5
+}
+],
+"inner": [
+6.0,
+7.8,
+0.4,
+2.6472986510039984
+],
+"door": false,
+"glow": "Cottage_turf_008_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.10999999940395355,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "Cottage_turf_009",
+"levels": [
+"Cottage_turf_009_L0",
+"Cottage_turf_009_L1",
+"Cottage_turf_009_L2"
+],
+"room": "Cottage_turf_009_Room",
+"roomBlock": "Cottage_turf_009_RoomBlock",
+"block": "Cottage_turf_009_Block",
+"lamps": [
+{
+"x": 0.0,
+"y": 2.1922693252563477,
+"z": 3.679999828338623,
+"power": 1.0
+},
+{
+"x": 0.0,
+"y": 2.1922693252563477,
+"z": 5.840000152587891,
+"power": 0.5
+}
+],
+"inner": [
+6.3,
+7.4,
+0.4,
+2.83226925218642
+],
+"door": false,
+"glow": "Cottage_turf_009_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.8320000171661377,
+"y": 2.147608757019043,
+"z": -0.23000001162290573,
+"power": 0.13
+}
+]
+},
+{
+"model": "DairyBench",
+"levels": [
+"DairyBench_L0",
+"DairyBench_L1",
+"DairyBench_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DairyBench_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_dairy",
+"levels": [
+"Door_dairy_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_dairy_001",
+"levels": [
+"Door_dairy_001_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_dairy_002",
+"levels": [
+"Door_dairy_002_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_dairy_003",
+"levels": [
+"Door_dairy_003_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_dairy_004",
+"levels": [
+"Door_dairy_004_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_dairy_005",
+"levels": [
+"Door_dairy_005_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_dairy_006",
+"levels": [
+"Door_dairy_006_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_dairy_007",
+"levels": [
+"Door_dairy_007_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_weaver",
+"levels": [
+"Door_weaver_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Door_weaver_001",
+"levels": [
+"Door_weaver_001_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "",
+"lamps": [],
+"inner": [],
+"door": true,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall",
+"levels": [
+"DryWall_L0",
+"DryWall_L1",
+"DryWall_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_001",
+"levels": [
+"DryWall_001_L0",
+"DryWall_001_L1",
+"DryWall_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_002",
+"levels": [
+"DryWall_002_L0",
+"DryWall_002_L1",
+"DryWall_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_003",
+"levels": [
+"DryWall_003_L0",
+"DryWall_003_L1",
+"DryWall_003_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_003_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_004",
+"levels": [
+"DryWall_004_L0",
+"DryWall_004_L1",
+"DryWall_004_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_004_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_005",
+"levels": [
+"DryWall_005_L0",
+"DryWall_005_L1",
+"DryWall_005_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_005_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_006",
+"levels": [
+"DryWall_006_L0",
+"DryWall_006_L1",
+"DryWall_006_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_006_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_007",
+"levels": [
+"DryWall_007_L0",
+"DryWall_007_L1",
+"DryWall_007_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_007_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_008",
+"levels": [
+"DryWall_008_L0",
+"DryWall_008_L1",
+"DryWall_008_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_008_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_009",
+"levels": [
+"DryWall_009_L0",
+"DryWall_009_L1",
+"DryWall_009_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_009_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_010",
+"levels": [
+"DryWall_010_L0",
+"DryWall_010_L1",
+"DryWall_010_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_010_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_011",
+"levels": [
+"DryWall_011_L0",
+"DryWall_011_L1",
+"DryWall_011_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_011_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_012",
+"levels": [
+"DryWall_012_L0",
+"DryWall_012_L1",
+"DryWall_012_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_012_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_013",
+"levels": [
+"DryWall_013_L0",
+"DryWall_013_L1",
+"DryWall_013_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_013_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_014",
+"levels": [
+"DryWall_014_L0",
+"DryWall_014_L1",
+"DryWall_014_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_014_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_015",
+"levels": [
+"DryWall_015_L0",
+"DryWall_015_L1",
+"DryWall_015_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_015_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_016",
+"levels": [
+"DryWall_016_L0",
+"DryWall_016_L1",
+"DryWall_016_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_016_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_017",
+"levels": [
+"DryWall_017_L0",
+"DryWall_017_L1",
+"DryWall_017_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_017_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_018",
+"levels": [
+"DryWall_018_L0",
+"DryWall_018_L1",
+"DryWall_018_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_018_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_019",
+"levels": [
+"DryWall_019_L0",
+"DryWall_019_L1",
+"DryWall_019_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_019_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_020",
+"levels": [
+"DryWall_020_L0",
+"DryWall_020_L1",
+"DryWall_020_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_020_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_021",
+"levels": [
+"DryWall_021_L0",
+"DryWall_021_L1",
+"DryWall_021_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_021_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_022",
+"levels": [
+"DryWall_022_L0",
+"DryWall_022_L1",
+"DryWall_022_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_022_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "DryWall_023",
+"levels": [
+"DryWall_023_L0",
+"DryWall_023_L1",
+"DryWall_023_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "DryWall_023_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "HayStack",
+"levels": [
+"HayStack_L0",
+"HayStack_L1",
+"HayStack_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "HayStack_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "HayStack_001",
+"levels": [
+"HayStack_001_L0",
+"HayStack_001_L1",
+"HayStack_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "HayStack_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap",
+"levels": [
+"Heap_L0",
+"Heap_L1",
+"Heap_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_001",
+"levels": [
+"Heap_001_L0",
+"Heap_001_L1",
+"Heap_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_002",
+"levels": [
+"Heap_002_L0",
+"Heap_002_L1",
+"Heap_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_003",
+"levels": [
+"Heap_003_L0",
+"Heap_003_L1",
+"Heap_003_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_003_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_004",
+"levels": [
+"Heap_004_L0",
+"Heap_004_L1",
+"Heap_004_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_004_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_005",
+"levels": [
+"Heap_005_L0",
+"Heap_005_L1",
+"Heap_005_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_005_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_006",
+"levels": [
+"Heap_006_L0",
+"Heap_006_L1",
+"Heap_006_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_006_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_007",
+"levels": [
+"Heap_007_L0",
+"Heap_007_L1",
+"Heap_007_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_007_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_008",
+"levels": [
+"Heap_008_L0",
+"Heap_008_L1",
+"Heap_008_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_008_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Heap_009",
+"levels": [
+"Heap_009_L0",
+"Heap_009_L1",
+"Heap_009_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Heap_009_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Hesje",
+"levels": [
+"Hesje_L0",
+"Hesje_L1",
+"Hesje_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Hesje_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Hesje_001",
+"levels": [
+"Hesje_001_L0",
+"Hesje_001_L1",
+"Hesje_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Hesje_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Hesje_002",
+"levels": [
+"Hesje_002_L0",
+"Hesje_002_L1",
+"Hesje_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Hesje_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Hurdle",
+"levels": [
+"Hurdle_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "Hurdle_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "KalePatch",
+"levels": [
+"KalePatch_L0",
+"KalePatch_L1",
+"KalePatch_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "KalePatch_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "MillSails",
+"levels": [
+"MillSails_L0",
+"MillSails_L1",
+"MillSails_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "MillSails_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "SheepFold",
+"levels": [
+"SheepFold_L0",
+"SheepFold_L1",
+"SheepFold_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "SheepFold_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "SheepFold_001",
+"levels": [
+"SheepFold_001_L0",
+"SheepFold_001_L1",
+"SheepFold_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "SheepFold_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "SheepFold_002",
+"levels": [
+"SheepFold_002_L0",
+"SheepFold_002_L1",
+"SheepFold_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "SheepFold_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "SheepFold_003",
+"levels": [
+"SheepFold_003_L0",
+"SheepFold_003_L1",
+"SheepFold_003_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "SheepFold_003_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "SheepFold_004",
+"levels": [
+"SheepFold_004_L0",
+"SheepFold_004_L1",
+"SheepFold_004_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "SheepFold_004_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "SheepFold_005",
+"levels": [
+"SheepFold_005_L0",
+"SheepFold_005_L1",
+"SheepFold_005_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "SheepFold_005_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Skeps",
+"levels": [
+"Skeps_L0",
+"Skeps_L1",
+"Skeps_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Skeps_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Stabbur",
+"levels": [
+"Stabbur_L0",
+"Stabbur_L1",
+"Stabbur_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Stabbur_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "Stabbur_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.0499999523162842,
+"y": 2.5976085662841797,
+"z": -2.2799999713897705,
+"power": 0.13
+}
+]
+},
+{
+"model": "Stabbur_001",
+"levels": [
+"Stabbur_001_L0",
+"Stabbur_001_L1",
+"Stabbur_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Stabbur_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "Stabbur_001_Glow",
+"basin": "",
+"posts": [
+{
+"x": 1.0499999523162842,
+"y": 2.5976085662841797,
+"z": -2.2799999713897705,
+"power": 0.13
+}
+]
+},
+{
+"model": "StoneGate",
+"levels": [
+"StoneGate_L0",
+"StoneGate_L1",
+"StoneGate_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "StoneGate_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StoneGate_Glow",
+"basin": "",
+"posts": [
+{
+"x": 2.549999952316284,
+"y": 2.1212854385375977,
+"z": 0.0,
+"power": 0.13499999046325684
+},
+{
+"x": -2.549999952316284,
+"y": 2.2975322008132935,
+"z": 0.0,
+"power": 0.1350001096725464
+}
+]
+},
+{
+"model": "StreetLampCairn",
+"levels": [
+"StreetLampCairn_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "StreetLampCairn_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "StreetLampCairn_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.0,
+"y": 1.6974509358406067,
+"z": 0.0,
+"power": 0.2
+}
+]
+},
+{
+"model": "Trough",
+"levels": [
+"Trough_L0"
+],
+"room": "",
+"roomBlock": "",
+"block": "Trough_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "Trough_Basin",
+"posts": []
+},
+{
+"model": "TurfBank",
+"levels": [
+"TurfBank_L0",
+"TurfBank_L1",
+"TurfBank_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_001",
+"levels": [
+"TurfBank_001_L0",
+"TurfBank_001_L1",
+"TurfBank_001_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_001_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_002",
+"levels": [
+"TurfBank_002_L0",
+"TurfBank_002_L1",
+"TurfBank_002_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_002_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_003",
+"levels": [
+"TurfBank_003_L0",
+"TurfBank_003_L1",
+"TurfBank_003_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_003_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_004",
+"levels": [
+"TurfBank_004_L0",
+"TurfBank_004_L1",
+"TurfBank_004_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_004_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_005",
+"levels": [
+"TurfBank_005_L0",
+"TurfBank_005_L1",
+"TurfBank_005_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_005_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_006",
+"levels": [
+"TurfBank_006_L0",
+"TurfBank_006_L1",
+"TurfBank_006_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_006_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_007",
+"levels": [
+"TurfBank_007_L0",
+"TurfBank_007_L1",
+"TurfBank_007_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_007_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_008",
+"levels": [
+"TurfBank_008_L0",
+"TurfBank_008_L1",
+"TurfBank_008_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_008_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "TurfBank_009",
+"levels": [
+"TurfBank_009_L0",
+"TurfBank_009_L1",
+"TurfBank_009_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "TurfBank_009_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+},
+{
+"model": "Well",
+"levels": [
+"Well_L0",
+"Well_L1",
+"Well_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Well_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "Well_Basin",
+"posts": []
+},
+{
+"model": "Windmill",
+"levels": [
+"Windmill_L0",
+"Windmill_L1",
+"Windmill_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "Windmill_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "Windmill_Glow",
+"basin": "",
+"posts": [
+{
+"x": 0.8600000143051147,
+"y": 4.897608995437622,
+"z": 2.180000066757202,
+"power": 0.13
+}
+]
+},
+{
+"model": "WoolLine",
+"levels": [
+"WoolLine_L0",
+"WoolLine_L1",
+"WoolLine_L2"
+],
+"room": "",
+"roomBlock": "",
+"block": "WoolLine_Block",
+"lamps": [],
+"inner": [],
+"door": false,
+"glow": "",
+"basin": "",
+"posts": []
+}
+],
+"things": [
+{
+"model": "Cottage_turf",
+"x": -134.38812255859375,
+"y": 52.323760986328125,
+"z": 232.4840087890625,
+"turn": 4.99999985454646,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_001",
+"x": -146.12721252441406,
+"y": 52.237911224365234,
+"z": 231.14649963378906,
+"turn": 331.99999979001143,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_002",
+"x": -155.44435119628906,
+"y": 52.34670639038086,
+"z": 223.3284912109375,
+"turn": 302.0000006627327,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_003",
+"x": -158.7968292236328,
+"y": 52.708866119384766,
+"z": 211.63699340820312,
+"turn": 271.9999998279066,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_004",
+"x": -155.03836059570312,
+"y": 52.92963409423828,
+"z": 200.06961059570312,
+"turn": 231.0000066555317,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_005",
+"x": -145.7918243408203,
+"y": 53.00532531738281,
+"z": 192.71456909179688,
+"turn": 198.00000232212847,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_006",
+"x": -115.30000305175781,
+"y": 52.62908172607422,
+"z": 197.0,
+"turn": 92.29183149934093,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_007",
+"x": -115.0,
+"y": 52.8709716796875,
+"z": 181.0,
+"turn": 87.13520943071055,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_008",
+"x": -88.5999984741211,
+"y": 51.53318405151367,
+"z": 239.39999389648438,
+"turn": 8.639992932127493,
+"size": 1.0
+},
+{
+"model": "Cottage_turf_009",
+"x": -73.5999984741211,
+"y": 50.45938491821289,
+"z": 241.1999969482422,
+"turn": 358.32675274356984,
+"size": 1.0
+},
+{
+"model": "DairyBench",
+"x": -127.0,
+"y": 52.68574523925781,
+"z": 206.60000610351562,
+"turn": 308.43379980426374,
+"size": 1.0
+},
+{
+"model": "Door_dairy",
+"x": -134.0108184814453,
+"y": 52.75876235961914,
+"z": 232.55137634277344,
+"turn": 4.99999985454646,
+"size": 1.0
+},
+{
+"model": "Door_dairy_001",
+"x": -147.36790466308594,
+"y": 52.67291259765625,
+"z": 230.60006713867188,
+"turn": 331.99999979001143,
+"size": 1.0
+},
+{
+"model": "Door_dairy_002",
+"x": -158.88238525390625,
+"y": 53.14386749267578,
+"z": 212.05223083496094,
+"turn": 271.9999998279066,
+"size": 1.0
+},
+{
+"model": "Door_dairy_003",
+"x": -154.2916717529297,
+"y": 53.3646354675293,
+"z": 198.98861694335938,
+"turn": 231.0000066555317,
+"size": 1.0
+},
+{
+"model": "Door_dairy_004",
+"x": -144.53689575195312,
+"y": 53.44032669067383,
+"z": 192.20167541503906,
+"turn": 198.00000232212847,
+"size": 1.0
+},
+{
+"model": "Door_dairy_005",
+"x": -114.87953186035156,
+"y": 53.305973052978516,
+"z": 180.593505859375,
+"turn": 87.13520943071055,
+"size": 1.0
+},
+{
+"model": "Door_dairy_006",
+"x": -89.88011169433594,
+"y": 51.96818542480469,
+"z": 239.69564819335938,
+"turn": 8.639992932127493,
+"size": 1.0
+},
+{
+"model": "Door_dairy_007",
+"x": -73.19109344482422,
+"y": 50.894386291503906,
+"z": 241.31198120117188,
+"turn": 358.32675274356984,
+"size": 1.0
+},
+{
+"model": "Door_weaver",
+"x": -156.2233428955078,
+"y": 52.781707763671875,
+"z": 222.27053833007812,
+"turn": 302.0000006627327,
+"size": 1.0
+},
+{
+"model": "Door_weaver_001",
+"x": -115.21488189697266,
+"y": 53.064083099365234,
+"z": 196.6262969970703,
+"turn": 92.29183149934093,
+"size": 1.0
+},
+{
+"model": "DryWall",
+"x": -112.01307678222656,
+"y": 54.18537139892578,
+"z": 158.55245971679688,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_001",
+"x": -114.19603729248047,
+"y": 53.833160400390625,
+"z": 165.2615509033203,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_002",
+"x": -118.40864562988281,
+"y": 54.200077056884766,
+"z": 155.10409545898438,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_003",
+"x": -120.12579345703125,
+"y": 54.03761672973633,
+"z": 159.8982696533203,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_004",
+"x": -121.47024536132812,
+"y": 53.7772331237793,
+"z": 164.80908203125,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_005",
+"x": -94.9906005859375,
+"y": 52.00143814086914,
+"z": 228.10586547851562,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_006",
+"x": -90.04790496826172,
+"y": 51.76973342895508,
+"z": 230.817626953125,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_007",
+"x": -84.50822448730469,
+"y": 51.55339431762695,
+"z": 232.08383178710938,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_008",
+"x": -78.84039306640625,
+"y": 51.306068420410156,
+"z": 232.3289794921875,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_009",
+"x": -74.75663757324219,
+"y": 51.74300765991211,
+"z": 229.78892517089844,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_010",
+"x": -72.26990509033203,
+"y": 52.24217224121094,
+"z": 224.56678771972656,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_011",
+"x": -71.79391479492188,
+"y": 52.456417083740234,
+"z": 218.847900390625,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_012",
+"x": -72.00079345703125,
+"y": 52.555763244628906,
+"z": 213.15834045410156,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_013",
+"x": -74.48751831054688,
+"y": 52.57404327392578,
+"z": 207.9362030029297,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_014",
+"x": -78.51229858398438,
+"y": 52.525535583496094,
+"z": 204.28253173828125,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_015",
+"x": -83.78214263916016,
+"y": 52.35756301879883,
+"z": 201.89854431152344,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_016",
+"x": -89.53941345214844,
+"y": 52.322933197021484,
+"z": 201.55380249023438,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_017",
+"x": -95.26473999023438,
+"y": 52.49020004272461,
+"z": 201.90325927734375,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_018",
+"x": -100.91100311279297,
+"y": 52.502601623535156,
+"z": 203.1580047607422,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_019",
+"x": -104.84042358398438,
+"y": 52.61201477050781,
+"z": 207.10488891601562,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_020",
+"x": -100.54042053222656,
+"y": 52.690040588378906,
+"z": 188.7928466796875,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_021",
+"x": -93.54373168945312,
+"y": 52.7526741027832,
+"z": 188.77511596679688,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_022",
+"x": -104.27879333496094,
+"y": 52.68507766723633,
+"z": 192.70339965820312,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "DryWall_023",
+"x": -102.69410705566406,
+"y": 52.672237396240234,
+"z": 198.5263671875,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "HayStack",
+"x": -133.8000030517578,
+"y": 52.91328811645508,
+"z": 216.60000610351562,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "HayStack_001",
+"x": -79.0,
+"y": 52.166587829589844,
+"z": 226.0,
+"turn": 302.7042204869177,
+"size": 1.1200000047683716
+},
+{
+"model": "HayStack",
+"x": -83.4000015258789,
+"y": 52.06525421142578,
+"z": 228.39999389648438,
+"turn": 245.40844097383535,
+"size": 0.8999999761581421
+},
+{
+"model": "HayStack_001",
+"x": -147.0,
+"y": 52.98212432861328,
+"z": 204.60000610351562,
+"turn": 188.11266146075303,
+"size": 0.8999999761581421
+},
+{
+"model": "Heap",
+"x": -132.2321014404297,
+"y": 52.35073471069336,
+"z": 231.31163024902344,
+"turn": 4.99999985454646,
+"size": 1.0
+},
+{
+"model": "Heap_001",
+"x": -143.5480499267578,
+"y": 52.274044036865234,
+"z": 231.40792846679688,
+"turn": 331.99999979001143,
+"size": 1.0
+},
+{
+"model": "Heap_002",
+"x": -155.8055877685547,
+"y": 52.41653060913086,
+"z": 220.90106201171875,
+"turn": 302.0000006627327,
+"size": 1.0
+},
+{
+"model": "Heap_003",
+"x": -157.73367309570312,
+"y": 52.66042709350586,
+"z": 214.0013427734375,
+"turn": 271.9999998279066,
+"size": 1.0
+},
+{
+"model": "Heap_004",
+"x": -155.69273376464844,
+"y": 52.9155158996582,
+"z": 202.43492126464844,
+"turn": 231.0000066555317,
+"size": 1.0
+},
+{
+"model": "Heap_005",
+"x": -143.20645141601562,
+"y": 53.008338928222656,
+"z": 192.90496826171875,
+"turn": 198.00000232212847,
+"size": 1.0
+},
+{
+"model": "Heap_006",
+"x": -116.36919403076172,
+"y": 52.65230941772461,
+"z": 194.79098510742188,
+"turn": 92.29183149934093,
+"size": 1.0
+},
+{
+"model": "Heap_007",
+"x": -116.09872436523438,
+"y": 52.89092254638672,
+"z": 183.3480224609375,
+"turn": 87.13520943071055,
+"size": 1.0
+},
+{
+"model": "Heap_008",
+"x": -90.97168731689453,
+"y": 51.553184509277344,
+"z": 238.76913452148438,
+"turn": 8.639992932127493,
+"size": 1.0
+},
+{
+"model": "Heap_009",
+"x": -71.17240142822266,
+"y": 50.479393005371094,
+"z": 240.29049682617188,
+"turn": 358.32675274356984,
+"size": 1.0
+},
+{
+"model": "Hesje",
+"x": -93.5,
+"y": 52.25371170043945,
+"z": 221.0,
+"turn": 328.48732058478583,
+"size": 1.0
+},
+{
+"model": "Hesje_001",
+"x": -90.0,
+"y": 52.1361198425293,
+"z": 214.60000610351562,
+"turn": 328.48732058478583,
+"size": 1.0
+},
+{
+"model": "Hesje_002",
+"x": -86.5999984741211,
+"y": 52.26026153564453,
+"z": 208.1999969482422,
+"turn": 328.48732058478583,
+"size": 1.0
+},
+{
+"model": "Hesje",
+"x": -83.0,
+"y": 52.27336502075195,
+"z": 219.8000030517578,
+"turn": 328.48732058478583,
+"size": 1.0
+},
+{
+"model": "Hesje_001",
+"x": -79.4000015258789,
+"y": 52.33747100830078,
+"z": 213.1999969482422,
+"turn": 328.48732058478583,
+"size": 1.0
+},
+{
+"model": "Hurdle",
+"x": -135.7288818359375,
+"y": 52.96357727050781,
+"z": 212.72036743164062,
+"turn": 269.9999974955218,
+"size": 1.0
+},
+{
+"model": "KalePatch",
+"x": -98.5999984741211,
+"y": 52.68836975097656,
+"z": 193.60000610351562,
+"turn": 356.5622533060547,
+"size": 1.0
+},
+{
+"model": "MillSails",
+"x": -117.24842071533203,
+"y": 58.94318389892578,
+"z": 244.49258422851562,
+"turn": 354.2704219633144,
+"size": 1.0
+},
+{
+"model": "SheepFold",
+"x": -137.2452850341797,
+"y": 52.96601104736328,
+"z": 215.69464111328125,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "SheepFold_001",
+"x": -140.50143432617188,
+"y": 52.965999603271484,
+"z": 219.50448608398438,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "SheepFold_002",
+"x": -145.48532104492188,
+"y": 52.96598815917969,
+"z": 218.98629760742188,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "SheepFold_003",
+"x": -147.88809204101562,
+"y": 52.965999603271484,
+"z": 214.58810424804688,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "SheepFold_004",
+"x": -145.6313018798828,
+"y": 52.96601104736328,
+"z": 210.1143341064453,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "SheepFold_005",
+"x": -140.66612243652344,
+"y": 52.96601104736328,
+"z": 209.43283081054688,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "Skeps",
+"x": -92.4000015258789,
+"y": 52.65333557128906,
+"z": 196.60000610351562,
+"turn": 20.053522488069355,
+"size": 1.0
+},
+{
+"model": "Stabbur",
+"x": -106.0,
+"y": 52.075721740722656,
+"z": 233.5,
+"turn": 318.7470371113353,
+"size": 1.0
+},
+{
+"model": "Stabbur_001",
+"x": -133.0,
+"y": 52.82266616821289,
+"z": 188.60000610351562,
+"turn": 193.84223394790993,
+"size": 1.0
+},
+{
+"model": "StoneGate",
+"x": -118.9000015258789,
+"y": 53.52461624145508,
+"z": 170.0,
+"turn": 350.77011351133615,
+"size": 1.0
+},
+{
+"model": "StoneGate",
+"x": -64.0,
+"y": 50.70088577270508,
+"z": 235.89999389648438,
+"turn": 88.56790308082326,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -130.81707763671875,
+"y": 52.39760971069336,
+"z": 225.50909423828125,
+"turn": 0.0,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -139.86459350585938,
+"y": 52.298213958740234,
+"z": 227.1859588623047,
+"turn": 302.7042204869177,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -147.83465576171875,
+"y": 52.31801223754883,
+"z": 223.72047424316406,
+"turn": 245.40844097383535,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -152.70730590820312,
+"y": 52.5440673828125,
+"z": 216.21725463867188,
+"turn": 188.11266146075303,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -152.55116271972656,
+"y": 52.84183120727539,
+"z": 207.27203369140625,
+"turn": 130.8168819476707,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -147.41961669921875,
+"y": 52.98868942260742,
+"z": 199.9434356689453,
+"turn": 73.52110243458839,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -139.33348083496094,
+"y": 52.967159271240234,
+"z": 196.7582244873047,
+"turn": 16.225322921506063,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -130.81707763671875,
+"y": 52.719661712646484,
+"z": 198.49090576171875,
+"turn": 318.92954340842374,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -117.5999984741211,
+"y": 52.7072639465332,
+"z": 188.60000610351562,
+"turn": 261.6337638953414,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -117.5999984741211,
+"y": 52.58018112182617,
+"z": 205.1999969482422,
+"turn": 204.33798438225904,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -105.19999694824219,
+"y": 52.262786865234375,
+"z": 220.0,
+"turn": 147.04220486917677,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -81.4000015258789,
+"y": 51.25772476196289,
+"z": 238.60000610351562,
+"turn": 89.7464253560945,
+"size": 1.0
+},
+{
+"model": "StreetLampCairn",
+"x": -118.5999984741211,
+"y": 51.96499252319336,
+"z": 237.0,
+"turn": 32.450645843012126,
+"size": 1.0
+},
+{
+"model": "Trough",
+"x": -144.78170776367188,
+"y": 52.96600341796875,
+"z": 215.7465057373047,
+"turn": 298.647887252063,
+"size": 1.0
+},
+{
+"model": "TurfBank",
+"x": -134.38812255859375,
+"y": 52.323760986328125,
+"z": 232.4840087890625,
+"turn": 4.99999985454646,
+"size": 1.0
+},
+{
+"model": "TurfBank_001",
+"x": -146.12721252441406,
+"y": 52.237911224365234,
+"z": 231.14649963378906,
+"turn": 331.99999979001143,
+"size": 1.0
+},
+{
+"model": "TurfBank_002",
+"x": -155.44435119628906,
+"y": 52.34670639038086,
+"z": 223.3284912109375,
+"turn": 302.0000006627327,
+"size": 1.0
+},
+{
+"model": "TurfBank_003",
+"x": -158.7968292236328,
+"y": 52.708866119384766,
+"z": 211.63699340820312,
+"turn": 271.9999998279066,
+"size": 1.0
+},
+{
+"model": "TurfBank_004",
+"x": -155.03836059570312,
+"y": 52.92963409423828,
+"z": 200.06961059570312,
+"turn": 231.0000066555317,
+"size": 1.0
+},
+{
+"model": "TurfBank_005",
+"x": -145.7918243408203,
+"y": 53.00532531738281,
+"z": 192.71456909179688,
+"turn": 198.00000232212847,
+"size": 1.0
+},
+{
+"model": "TurfBank_006",
+"x": -115.30000305175781,
+"y": 52.62908172607422,
+"z": 197.0,
+"turn": 92.29183149934093,
+"size": 1.0
+},
+{
+"model": "TurfBank_007",
+"x": -115.0,
+"y": 52.8709716796875,
+"z": 181.0,
+"turn": 87.13520943071055,
+"size": 1.0
+},
+{
+"model": "TurfBank_008",
+"x": -88.5999984741211,
+"y": 51.53318405151367,
+"z": 239.39999389648438,
+"turn": 8.639992932127493,
+"size": 1.0
+},
+{
+"model": "TurfBank_009",
+"x": -73.5999984741211,
+"y": 50.45938491821289,
+"z": 241.1999969482422,
+"turn": 358.32675274356984,
+"size": 1.0
+},
+{
+"model": "Well",
+"x": -131.60000610351562,
+"y": 52.76502227783203,
+"z": 203.60000610351562,
+"turn": 331.3521102434588,
+"size": 1.0
+},
+{
+"model": "Windmill",
+"x": -117.5,
+"y": 51.793182373046875,
+"z": 247.0,
+"turn": 354.2704219633144,
+"size": 1.0
+},
+{
+"model": "WoolLine",
+"x": -131.0,
+"y": 52.69723129272461,
+"z": 221.60000610351562,
+"turn": 328.48732058478583,
+"size": 1.0
+}
+],
+"tiles": [
+"Ground_00",
+"Ground_10",
+"Ground_20",
+"Ground_30",
+"Ground_01",
+"Ground_11",
+"Ground_21",
+"Ground_31",
+"Ground_02",
+"Ground_12",
+"Ground_22",
+"Ground_32",
+"Ground_03",
+"Ground_13",
+"Ground_23",
+"Ground_33"
+],
+"waters": [],
+"carpet": [],
+"stills": [],
+"golden": [],
+"slots": [
+{
+"mesh": "Bush_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_001_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_001_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_003_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_003_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_002_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Bush_002_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Clump0_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump0_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump1_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump1_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump2_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump2_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump9_L0",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Clump9_L1",
+"use": [
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_001_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_001_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_001_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_001_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_001_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_001_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_002_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_002_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_002_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_002_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_002_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_002_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_002_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_003_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_003_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_003_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_003_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_003_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_003_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_003_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_004_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_004_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_004_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_004_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_004_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_004_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_004_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_005_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_005_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_005_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_005_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_005_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_005_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_005_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_006_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_006_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_006_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_006_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_006_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_006_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_006_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_007_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_007_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_007_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_007_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_007_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_007_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_007_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_008_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_008_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_008_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_008_L0",
+"use": [
+"World",
+"Glass",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_008_L1",
+"use": [
+"World",
+"Glass",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_008_L2",
+"use": [
+"World",
+"Glass",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_008_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Cottage_turf_009_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Cottage_turf_009_Room",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Cottage_turf_009_RoomBlock",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Cottage_turf_009_L0",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_009_L1",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_009_L2",
+"use": [
+"World",
+"Glass",
+"Leaves",
+"Blade"
+]
+},
+{
+"mesh": "Cottage_turf_009_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "DairyBench_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DairyBench_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DairyBench_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DairyBench_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_dairy_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_dairy_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_dairy_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_dairy_003_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_dairy_004_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_dairy_005_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_dairy_006_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_dairy_007_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_weaver_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Door_weaver_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_001_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_001_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_002_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_002_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_003_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_003_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_003_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_003_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_004_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_004_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_004_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_004_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_005_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_005_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_005_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_005_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_006_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_006_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_006_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_006_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_007_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_007_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_007_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_007_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_008_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_008_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_008_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_008_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_009_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_009_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_009_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_009_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_010_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_010_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_010_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_010_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_011_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_011_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_011_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_011_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_012_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_012_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_012_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_012_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_013_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_013_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_013_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_013_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_014_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_014_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_014_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_014_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_015_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_015_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_015_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_015_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_016_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_016_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_016_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_016_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_017_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_017_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_017_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_017_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_018_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_018_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_018_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_018_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_019_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_019_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_019_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_019_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_020_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_020_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_020_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_020_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_021_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_021_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_021_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_021_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_022_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_022_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_022_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_022_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_023_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_023_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_023_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "DryWall_023_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Flower_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Flower_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Flower_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerBell_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerClover_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerClover_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "FlowerSeed_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "FlowerSeed_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "HayStack_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "HayStack_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "HayStack_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "HayStack_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "HayStack_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "HayStack_001_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "HayStack_001_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "HayStack_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_001_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_001_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_002_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_002_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_003_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_003_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_003_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_003_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_004_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_004_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_004_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_004_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_005_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_005_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_005_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_005_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_006_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_006_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_006_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_006_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_007_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_007_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_007_L2",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Heap_007_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_008_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_008_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_008_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Heap_008_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_009_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_009_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_009_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heap_009_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Heather_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Heather_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Heather_001_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Heather_001_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Heather_002_L0",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Heather_002_L1",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Hesje_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_001_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_001_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_002_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_002_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hesje_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hurdle_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Hurdle_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "KalePatch_L0",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "KalePatch_L1",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "KalePatch_L2",
+"use": [
+"World",
+"Cut"
+]
+},
+{
+"mesh": "KalePatch_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "MillSails_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "MillSails_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "MillSails_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "MillSails_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Rock_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_001_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_001_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_001_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_002_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_002_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_002_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_003_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_003_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_003_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_003_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_004_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_004_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_004_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_004_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_005_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_005_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_005_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "SheepFold_005_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Skeps_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Skeps_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Skeps_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Skeps_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Spruce_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_001_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Spruce_002_L3",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Stabbur_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Stabbur_L0",
+"use": [
+"World",
+"Glass",
+"Blade",
+"Cut"
+]
+},
+{
+"mesh": "Stabbur_L1",
+"use": [
+"World",
+"Glass",
+"Blade",
+"Cut"
+]
+},
+{
+"mesh": "Stabbur_L2",
+"use": [
+"World",
+"Blade",
+"Cut"
+]
+},
+{
+"mesh": "Stabbur_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Stabbur_001_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Stabbur_001_L0",
+"use": [
+"World",
+"Glass",
+"Blade",
+"Cut"
+]
+},
+{
+"mesh": "Stabbur_001_L1",
+"use": [
+"World",
+"Glass",
+"Blade",
+"Cut"
+]
+},
+{
+"mesh": "Stabbur_001_L2",
+"use": [
+"World",
+"Blade",
+"Cut"
+]
+},
+{
+"mesh": "Stabbur_001_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StoneGate_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StoneGate_L0",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StoneGate_L1",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StoneGate_L2",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StoneGate_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StreetLampCairn_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "StreetLampCairn_L0",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "StreetLampCairn_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Tree_001_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_001_L3",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L0",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L1",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L2",
+"use": [
+"World",
+"Leaves"
+]
+},
+{
+"mesh": "Tree_L3",
+"use": [
+"Leaves"
+]
+},
+{
+"mesh": "Trough_Basin",
+"use": [
+"Basin"
+]
+},
+{
+"mesh": "Trough_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Trough_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_001_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_001_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_001_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_001_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_002_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_002_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_002_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_002_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_003_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_003_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_003_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_003_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_004_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_004_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_004_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_004_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_005_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_005_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_005_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_005_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_006_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_006_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_006_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_006_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_007_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_007_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_007_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_007_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_008_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_008_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_008_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_008_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "TurfBank_009_L0",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_009_L1",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_009_L2",
+"use": [
+"World",
+"Blade"
+]
+},
+{
+"mesh": "TurfBank_009_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Well_Basin",
+"use": [
+"Basin"
+]
+},
+{
+"mesh": "Well_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Well_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Well_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Well_Block",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Windmill_Glow",
+"use": [
+"Glow"
+]
+},
+{
+"mesh": "Windmill_L0",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Windmill_L1",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "Windmill_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "Windmill_Block",
+"use": [
+"World",
+"Glass"
+]
+},
+{
+"mesh": "WoolLine_L0",
+"use": [
+"World"
+]
+},
+{
+"mesh": "WoolLine_L1",
+"use": [
+"World"
+]
+},
+{
+"mesh": "WoolLine_L2",
+"use": [
+"World"
+]
+},
+{
+"mesh": "WoolLine_Block",
+"use": [
+"World"
+]
+}
+]
+}

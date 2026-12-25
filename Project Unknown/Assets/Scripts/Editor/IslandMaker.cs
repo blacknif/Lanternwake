@@ -108,7 +108,7 @@ public class IslandMaker : EditorWindow
 
         // Reuse the island's terrain if it's already in the scene, else make one.
         Terrain terrain = null;
-        foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
+        foreach (Terrain t in Object.FindObjectsByType<Terrain>())
             if (t.terrainData == data) terrain = t;
         if (terrain == null)
         {

@@ -192,7 +192,7 @@ public class SnapjawSummoning : NetworkBehaviour
         for (int k = 0; k < keys.Length; k++)
         {
             if (keys[k] == null || state.IsKeyPlaced(k)) continue;
-            lying ??= FindObjectsByType<WorldItem>(FindObjectsSortMode.None);
+            lying ??= FindObjectsByType<WorldItem>();
             bool found = false;
             foreach (WorldItem w in lying) if (w != null && w.Data == keys[k] && !w.Taken) { found = true; break; }
             if (!found)

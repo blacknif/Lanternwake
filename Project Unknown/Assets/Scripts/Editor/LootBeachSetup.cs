@@ -23,7 +23,7 @@ public static class LootBeachSetup
         if (!Physics.Raycast(ray, out RaycastHit hit, 3000f, ~0, QueryTriggerInteraction.Ignore))
         { EditorUtility.DisplayDialog("Loot Beach", "Point the middle of the Scene view at the island.", "OK"); return; }
 
-        int n = Object.FindObjectsByType<LootBeach>(FindObjectsSortMode.None).Length + 1;
+        int n = Object.FindObjectsByType<LootBeach>().Length + 1;
         var go = new GameObject($"LootBeach_{n}");
         Undo.RegisterCreatedObjectUndo(go, "Add Loot Beach");
         go.transform.position = hit.point;

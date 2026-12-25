@@ -40,7 +40,7 @@ public class SettingsPanel
     {
         (Bind.Forward, "Forward"), (Bind.Back, "Back"), (Bind.Left, "Left"), (Bind.Right, "Right"),
         (Bind.Jump, "Jump / Swim up"), (Bind.Sprint, "Sprint"), (Bind.SwimDown, "Swim down"),
-        (Bind.Interact, "Interact"), (Bind.Use, "Use / Fire"), (Bind.Aim, "Aim / Flare"), (Bind.Reload, "Reload"),
+        (Bind.Interact, "Interact"), (Bind.Use, "Use / Fire"), (Bind.Aim, "Aim / Flare"), (Bind.Reload, "Reload"), (Bind.Inspect, "Inspect"),
         (Bind.Drop, "Drop / Throw"), (Bind.Slot1, "Slot 1"), (Bind.Slot2, "Slot 2"), (Bind.Slot3, "Slot 3"),
         (Bind.Radar, "Radar"), (Bind.Mute, "Mute mic"),
     };

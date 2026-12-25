@@ -70,8 +70,10 @@ public class PlayerFootsteps : MonoBehaviour
     // What's underfoot: the terrain's strongest paint at that spot, or wood for anything built.
     private static string Underfoot(RaycastHit hit)
     {
-        if (!(hit.collider is TerrainCollider)) return "wood";
-        SurfaceKind kind = Surface.OfTerrain(hit);
+        SurfaceKind kind;
+        if (hit.collider is TerrainCollider) kind = Surface.OfTerrain(hit);
+        else if (Surface.IsIslandGround(hit, out MeshIsland isle)) kind = isle.KindAt(hit.point);
+        else return "wood";
         return kind == SurfaceKind.Grass ? "grass" : kind == SurfaceKind.Rock ? "rock" : "sand";
     }
 }

@@ -258,7 +258,7 @@ public static class ItemTools
             w.projectileModel = MakeBulletPlaceholder();
         });
 
-        ItemData gun = CreateItem(MakeRevolverPlaceholder(), "Revolver", heavy: false, displayName: "Revolver", value: 0);
+        ItemData gun = CreateItem(WeaponModelSetup.Ready("Revolver", out GameObject model) ? model : MakeRevolverPlaceholder(), "Revolver", heavy: false, displayName: "Revolver", value: 0);
         ApplyHoldPreset(gun, hand: new Vector3(0.18f, -0.15f, 0.38f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
         if (gun.weapon == null) { gun.weapon = revolver; gun.thumbWrap = 2f; gun.handleRadius = 0.018f; EditorUtility.SetDirty(gun); }
         if (revolver.recoilDegrees <= 0f) { revolver.recoilDegrees = 2.5f; EditorUtility.SetDirty(revolver); }   // step 1b (made before it existed)
@@ -348,7 +348,7 @@ public static class ItemTools
         });
         if (Mathf.Approximately(blade.shotInterval, 0.3f) || Mathf.Approximately(blade.shotInterval, 0.45f))
         { blade.shotInterval = 0.6f; EditorUtility.SetDirty(blade); }   // 13 / 16 Dec: slower, heavier swing
-        ItemData knife = CreateItem(MakeKnifePlaceholder(), "Knife", heavy: false, displayName: "Knife", value: 0);
+        ItemData knife = CreateItem(WeaponModelSetup.Ready("Knife", out GameObject model) ? model : MakeKnifePlaceholder(), "Knife", heavy: false, displayName: "Knife", value: 0);
         ApplyHoldPreset(knife, hand: new Vector3(0.2f, -0.13f, 0.4f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
         if (knife.weapon == null) { knife.weapon = blade; knife.thumbWrap = 1.8f; knife.handleRadius = 0.016f; EditorUtility.SetDirty(knife); }
         MakeIcon(knife);
@@ -391,7 +391,7 @@ public static class ItemTools
             w.comboLength = 3; w.finisherMultiplier = 2f; w.comboResetSeconds = 0.9f;
         });
         if (!blade.canParry) { blade.canParry = true; blade.drawFlourish = true; EditorUtility.SetDirty(blade); }   // 18 Dec: parry + draw twirl
-        ItemData cutlass = CreateItem(MakeCutlassPlaceholder(), "Cutlass", heavy: false, displayName: "Cutlass", value: 0);
+        ItemData cutlass = CreateItem(WeaponModelSetup.Ready("Cutlass", out GameObject model) ? model : MakeCutlassPlaceholder(), "Cutlass", heavy: false, displayName: "Cutlass", value: 0);
         ApplyHoldPreset(cutlass, hand: new Vector3(0.2f, -0.15f, 0.4f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
         if (cutlass.weapon == null) { cutlass.weapon = blade; cutlass.thumbWrap = 1.8f; cutlass.handleRadius = 0.017f; EditorUtility.SetDirty(cutlass); }
         MakeIcon(cutlass);
@@ -438,7 +438,7 @@ public static class ItemTools
         });
         // 21 Dec (Jovan's reference): held in both hands, the left at the end of the haft below the right.
         if (axe.secondHandAlong == 0f || Mathf.Approximately(axe.secondHandAlong, 0.22f)) { axe.secondHandAlong = -0.22f; EditorUtility.SetDirty(axe); }
-        ItemData item = CreateItem(MakeBoardingAxePlaceholder(), "BoardingAxe", heavy: false, displayName: "Boarding Axe", value: 0);
+        ItemData item = CreateItem(WeaponModelSetup.Ready("BoardingAxe", out GameObject model) ? model : MakeBoardingAxePlaceholder(), "BoardingAxe", heavy: false, displayName: "Boarding Axe", value: 0);
         // Held across the view like Jovan's reference: right fist half way up the haft, low right of centre; the haft
         // leaning over to the right with the head up at the edge of the view; the left hand at the foot, near the bottom.
         Vector3 axeHand = new Vector3(0.14f, -0.06f, 0.42f), axeHold = new Vector3(0f, -0.25f, 0f), axeTurn = new Vector3(15f, 0f, -48f);
@@ -496,7 +496,7 @@ public static class ItemTools
         });
         // 21 Dec: the left hand couldn't reach a fore-end that far out (it floated by the action): held closer in.
         if (gun.secondHandPoint == new Vector3(0f, 0.034f, 0.22f)) { gun.secondHandPoint = CoachGun.ForeEndInItem; EditorUtility.SetDirty(gun); }
-        ItemData item = CreateItem(MakeCoachShotgunPlaceholder(), "CoachShotgun", heavy: false, displayName: "Coach Shotgun", value: 0);
+        ItemData item = CreateItem(WeaponModelSetup.Ready("CoachShotgun", out GameObject model) ? model : MakeCoachShotgunPlaceholder(), "CoachShotgun", heavy: false, displayName: "Coach Shotgun", value: 0);
         // Shouldered: the right fist nearer the middle and closer to you, so the left hand reaches the fore-end.
         Vector3 shotgunHand = new Vector3(0.12f, -0.14f, 0.27f);
         ApplyHoldPreset(item, hand: shotgunHand, hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
@@ -535,7 +535,7 @@ public static class ItemTools
             w.secondHandTurn = (Quaternion.AngleAxis(90f, Vector3.forward) * Quaternion.AngleAxis(90f, Vector3.right)).eulerAngles;
             w.aimDownSights = true; w.aimZoom = 1.4f; w.aimWalk = 0.6f;
         });
-        ItemData item = CreateItem(MakeLeverRiflePlaceholder(), "LeverRifle", heavy: false, displayName: "Lever Rifle", value: 0);
+        ItemData item = CreateItem(WeaponModelSetup.Ready("LeverRifle", out GameObject model) ? model : MakeLeverRiflePlaceholder(), "LeverRifle", heavy: false, displayName: "Lever Rifle", value: 0);
         ApplyHoldPreset(item, hand: new Vector3(0.12f, -0.14f, 0.27f), hold: Vector3.zero, viewScale: 1f, grip: 0.9f);
         if (item.weapon == null) { item.weapon = rifle; item.thumbWrap = 2f; item.handleRadius = 0.016f; EditorUtility.SetDirty(item); }
         // Aimed: the sights' line through the middle of your view (the fist sits a palm's width right of the stock's middle).
@@ -608,7 +608,7 @@ public static class ItemTools
         for (int i = 0; i < 2; i++)
         {
             Vector3 c = CoachGun.Chambers[i];
-            AddShape(barrels, PrimitiveType.Cylinder, new Vector3(c.x, c.y, 0.25f), new Vector3(0.022f, 0.25f, 0.022f), iron, new Vector3(90f, 0f, 0f));
+            AddShape(barrels, PrimitiveType.Cylinder, new Vector3(c.x, c.y, c.z + 0.25f), new Vector3(0.022f, 0.25f, 0.022f), iron, new Vector3(90f, 0f, 0f));
             var shell = new GameObject(CoachGun.ShellNames[i]);
             shell.transform.SetParent(barrels.transform, false);
             shell.transform.localPosition = c;
@@ -863,7 +863,7 @@ public static class ItemTools
         AssetDatabase.SaveAssets();
 
         int handed = 0;
-        foreach (MonoBehaviour b in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (MonoBehaviour b in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
         {
             if (!(b is Lighthouse) && !(b is LensStand)) continue;
             var so = new SerializedObject(b);
@@ -1246,7 +1246,7 @@ public static class ItemTools
     {
         int moved = 0;
         Transform group = null;
-        foreach (CreatureSpawner s in Object.FindObjectsByType<CreatureSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (CreatureSpawner s in Object.FindObjectsByType<CreatureSpawner>(FindObjectsInactive.Include))
         {
             if (s.transform.parent != null) continue;
             group = SpawnerGroup(s.gameObject.scene);
@@ -1290,7 +1290,7 @@ public static class ItemTools
         at.y = sea;
 
         int n = 1;
-        foreach (CreatureSpawner existing in Object.FindObjectsByType<CreatureSpawner>(FindObjectsSortMode.None))
+        foreach (CreatureSpawner existing in Object.FindObjectsByType<CreatureSpawner>())
             if (existing.name.StartsWith($"{kind}Spawner")) n++;
         var go = new GameObject($"{kind}Spawner_{n}");   // the name is its save id: keep it unique
         Undo.RegisterCreatedObjectUndo(go, $"Add {kind} Spawner");
@@ -1360,7 +1360,7 @@ public static class ItemTools
     // ==================================================================== building an item
 
     // Makes (or updates, keeping your edits to name/value) the ItemData, the world prefab and the held prefab.
-    private static ItemData CreateItem(GameObject model, string itemName, bool heavy, string displayName = null, int value = 1)
+    internal static ItemData CreateItem(GameObject model, string itemName, bool heavy, string displayName = null, int value = 1)
     {
         EnsureFolders();
         string dataPath = $"{DataFolder}/{itemName}.asset";
@@ -1532,11 +1532,23 @@ public static class ItemTools
     // ==================================================================== icons
 
     // Photographs the held model twice (on black, then on white): the difference gives a clean transparent background.
-    private static void MakeIcon(ItemData item)
+    internal static void MakeIcon(ItemData item)
     {
         if (item == null || item.heldModel == null) return;
         EnsureFolders();
-        Texture2D onBlack = Shoot(item.heldModel, Color.black), onWhite = Shoot(item.heldModel, Color.white);
+        // A brand-new material's shader is still being prepared the first time it's drawn, which left the first picture
+        // empty and the icon grey (22 Dec): wait for it, and throw one picture away.
+        bool wasAsync = ShaderUtil.allowAsyncCompilation;
+        ShaderUtil.allowAsyncCompilation = false;
+        Texture2D onBlack, onWhite;
+        try
+        {
+            Texture2D warmUp = Shoot(item.heldModel, Color.black);
+            if (warmUp != null) Object.DestroyImmediate(warmUp);
+            onBlack = Shoot(item.heldModel, Color.black);
+            onWhite = Shoot(item.heldModel, Color.white);
+        }
+        finally { ShaderUtil.allowAsyncCompilation = wasAsync; }
         if (onBlack == null || onWhite == null) { Debug.LogWarning($"[ItemTools] Couldn't draw an icon for {item.name}."); return; }
 
         var icon = new Texture2D(onBlack.width, onBlack.height, TextureFormat.RGBA32, false);

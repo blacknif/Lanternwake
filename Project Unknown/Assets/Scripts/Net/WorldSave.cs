@@ -274,7 +274,7 @@ public class WorldSave : MonoBehaviour
     private static List<BoatItemSave> SaveBoatItems()
     {
         var list = new List<BoatItemSave>();
-        foreach (WorldItem item in FindObjectsByType<WorldItem>(FindObjectsSortMode.None))
+        foreach (WorldItem item in FindObjectsByType<WorldItem>())
         {
             if (!item.IsSpawned || item.Taken || item.Data == null || item.StuckOn == null || item.StuckOn.ParentTarget == null) continue;
             Transform boat = item.StuckOn.ParentTarget.transform;
@@ -299,7 +299,7 @@ public class WorldSave : MonoBehaviour
     private static List<BoatItemSave> SaveLooseItems()
     {
         var list = new List<BoatItemSave>();
-        foreach (WorldItem item in FindObjectsByType<WorldItem>(FindObjectsSortMode.None))
+        foreach (WorldItem item in FindObjectsByType<WorldItem>())
         {
             if (list.Count >= MaxLooseItems) break;
             if (!item.IsSpawned || item.Taken || item.Data == null || item.StuckOn != null || item.WashedUp) continue;
@@ -348,7 +348,7 @@ public class WorldSave : MonoBehaviour
         Transform boat = deck.ParentTarget.transform;
 
         Bounds area = HullBounds(deck);
-        foreach (WorldItem item in FindObjectsByType<WorldItem>(FindObjectsSortMode.None))
+        foreach (WorldItem item in FindObjectsByType<WorldItem>())
         {
             if (!item.IsSpawned || item.Taken) continue;
             Vector3 at = item.transform.position;

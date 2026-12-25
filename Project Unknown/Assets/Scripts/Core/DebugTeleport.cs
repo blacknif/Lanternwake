@@ -5,7 +5,6 @@
 //   F7 / Shift+F7 - host only: the boat goes there too (moored at a dock, or out on deep water facing the place) and
 //                   you're put on its deck. Anyone already aboard rides along.
 // Made by itself when the game starts; nothing to add to a scene.
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections.Generic;
 using FishNet;
 using UnityEngine;
@@ -28,6 +27,7 @@ public class DebugTeleport : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Create()
     {
+        if (!Debug.isDebugBuild) return;   // true in the Editor and development builds: a release build never makes it
         if (instance != null) return;
         var go = new GameObject("DebugTeleport");
         DontDestroyOnLoad(go);
@@ -171,4 +171,3 @@ public class DebugTeleport : MonoBehaviour
         return false;
     }
 }
-#endif

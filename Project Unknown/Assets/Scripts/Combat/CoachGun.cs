@@ -3,7 +3,8 @@
 // left hand goes for each shell, the shell in its fingers, and the spent shells flying out. PlayerWeapons runs the
 // reload (the host loads each shell) and calls this on every PC to show it.
 // A model for it (the stand-in from Lanternwake → Combat → Create Coach Shotgun, or a real one later) needs a child
-// named "Barrels" whose pivot is the hinge, with "Shell_L" and "Shell_R" inside it at the chambers. Points here are in
+// named "Barrels" whose pivot is the hinge, with "Shell_L" and "Shell_R" inside it at the chambers; it may have "Hammer_L",
+// "Hammer_R", "Trigger_L" and "Trigger_R" too (each turning about its own X). Points here are in
 // the item's own space (metres: right, up, forward; the grip at the pivot, barrels along +Z).
 using System.Collections.Generic;
 using UnityEngine;
@@ -14,18 +15,22 @@ public static class CoachGun
 
     public const string BarrelsName = "Barrels";
     public static readonly string[] ShellNames = { "Shell_L", "Shell_R" };
-    public static readonly Vector3 Hinge = new Vector3(0f, 0.05f, 0.08f);                // item space: where the barrels pivot
-    public static readonly Vector3[] Chambers = { new Vector3(-0.012f, 0.012f, 0f), new Vector3(0.012f, 0.012f, 0f) };   // in Barrels
+    public static readonly Vector3 Hinge = new Vector3(0f, 0.036f, 0.112f);              // item space: where the barrels pivot, low and forward so the chambers rise clear
+    public static readonly Vector3[] Chambers = { new Vector3(-0.012f, 0.026f, -0.032f), new Vector3(0.012f, 0.026f, -0.032f) };   // in Barrels
     // In Barrels: the wooden fore-end under them, and where the left hand holds it by default (close to the action, so
     // the arm reaches it without stretching; the weapon's Second Hand Point overrides it).
-    public static readonly Vector3 ForeEnd = new Vector3(0f, -0.016f, 0.1f);
-    public static readonly Vector3 ForeEndGrip = new Vector3(0f, -0.018f, 0.06f);
+    public static readonly Vector3 ForeEnd = new Vector3(0f, -0.002f, 0.068f);
+    public static readonly Vector3 ForeEndGrip = new Vector3(0f, -0.004f, 0.028f);
     public static readonly Vector3 Pocket = new Vector3(-0.07f, -0.22f, -0.04f);         // item space: where a new shell comes from
-    public const float OpenAngle = 38f;                                                  // degrees the barrels drop
+    public const float OpenAngle = 42f;                                                  // degrees the barrels drop
     public const float ShellLength = 0.06f;
 
     /// <summary>Where the left hand holds while it isn't loading (item space), the fore-end with the barrels shut.</summary>
     public static Vector3 ForeEndInItem => InItem(ForeEndGrip, 0f);
+
+    /// <summary>The left hand's fore-end hold (item space) with the barrels dropped this far.</summary>
+    public static Vector3 ForeAt(WeaponData w, float angle) =>
+        Hinge + Quaternion.Euler(angle, 0f, 0f) * ((w.secondHandPoint != Vector3.zero ? w.secondHandPoint : ForeEndInItem) - Hinge);
 
     // A point on the barrels, in the item's space, with them dropped this far.
     private static Vector3 InItem(Vector3 barrelsPoint, float angle) => Hinge + Quaternion.Euler(angle, 0f, 0f) * barrelsPoint;
@@ -87,12 +92,14 @@ public static class CoachGun
     }
 
     // ---- the parts on a held copy of the gun (your view's, and your Keeper's for everyone else) ----
-    private class Parts { public Transform barrels; public Quaternion rest; public GameObject[] shells; public GameObject handShell; }
+    private class Parts { public Transform barrels; public Quaternion rest; public GameObject[] shells; public GameObject handShell; public Transform[] hammers = new Transform[2], triggers = new Transform[2]; public Quaternion[] hammerRest = new Quaternion[2], triggerRest = new Quaternion[2]; }
     private static readonly Dictionary<Transform, Parts> parts = new Dictionary<Transform, Parts>();
 
     /// <summary>Poses a held copy: barrels dropped by angle, loaded chambers showing their shells, and a shell in the
-    /// left hand's fingers if it's carrying one.</summary>
-    public static void Pose(GameObject visual, float angle, int loaded, bool shellInHand, Vector3 shellAt, Quaternion shellTurn)
+    /// left hand's fingers if it's carrying one. hammers: each side's, degrees back = minus; pulled: whose trigger is
+    /// pulled, by how much.</summary>
+    public static void Pose(GameObject visual, float angle, int loaded, bool shellInHand, Vector3 shellAt, Quaternion shellTurn,
+                            float[] hammers, int pulled, float trigger, GameObject roundModel)
     {
         if (visual == null) return;
         Parts p = Find(visual.transform);
@@ -100,9 +107,15 @@ public static class CoachGun
         p.barrels.localRotation = p.rest * Quaternion.Euler(angle, 0f, 0f);
         for (int i = 0; i < p.shells.Length; i++)
             if (p.shells[i] != null && p.shells[i].activeSelf != (i < loaded)) p.shells[i].SetActive(i < loaded);
+        for (int i = 0; i < 2; i++)
+        {
+            if (p.hammers[i] != null) p.hammers[i].localRotation = p.hammerRest[i] * Quaternion.Euler(hammers[i], 0f, 0f);
+            if (p.triggers[i] != null) p.triggers[i].localRotation = p.triggerRest[i] * Quaternion.Euler(i == pulled ? trigger : 0f, 0f, 0f);
+        }
         if (shellInHand && p.handShell == null)
         {
-            p.handShell = MakeShell(visual.transform, withCollider: false);
+            p.handShell = roundModel != null ? RevolverLooks.MakeRound(roundModel, visual.transform, spent: false, withCollider: false)
+                                             : MakeShell(visual.transform, withCollider: false);
             p.handShell.name = "Shell (in hand)";
             MatchShadows(p.handShell, visual);
         }
@@ -121,6 +134,13 @@ public static class CoachGun
         if (barrels == null) { parts[root] = null; return null; }   // not a break-open model
         p = new Parts { barrels = barrels, rest = barrels.localRotation, shells = new GameObject[ShellNames.Length] };
         for (int i = 0; i < ShellNames.Length; i++) { Transform s = Child(barrels, ShellNames[i]); p.shells[i] = s != null ? s.gameObject : null; }
+        for (int i = 0; i < 2; i++)
+        {
+            p.hammers[i] = Child(root, i == 0 ? "Hammer_L" : "Hammer_R");
+            p.triggers[i] = Child(root, i == 0 ? "Trigger_L" : "Trigger_R");
+            if (p.hammers[i] != null) p.hammerRest[i] = p.hammers[i].localRotation;
+            if (p.triggers[i] != null) p.triggerRest[i] = p.triggers[i].localRotation;
+        }
         parts[root] = p;
         return p;
     }
@@ -132,7 +152,7 @@ public static class CoachGun
     }
 
     /// <summary>The spent shells (chambers from..from+count-1) thrown out of a held copy as it breaks open.</summary>
-    public static void Eject(GameObject visual, int from, int count, bool inView)
+    public static void Eject(GameObject visual, int from, int count, bool inView, GameObject roundModel)
     {
         if (visual == null) return;
         Transform v = visual.transform;
@@ -140,7 +160,9 @@ public static class CoachGun
         for (int i = from; i < from + count && i < Chambers.Length; i++)
         {
             // From the EffectPool. Your own view's copy is drawn small and near: it just drops away (no collider).
-            GameObject shell = EffectPool.Get(inView ? "Shell (view)" : "Shell", inView ? (System.Func<GameObject>)MakeViewShell : MakeWorldShell,
+            GameObject shell = EffectPool.Get((roundModel != null ? roundModel.name : "Shell") + (inView ? " (view)" : ""),
+                                              roundModel != null ? () => Thrown(RevolverLooks.MakeRound(roundModel, null, spent: true, withCollider: !inView, length: ShellLength, radius: 0.01f))
+                                              : inView ? (System.Func<GameObject>)MakeViewShell : MakeWorldShell,
                                               v.TransformPoint(InItem(Chambers[i], OpenAngle)), v.rotation * Quaternion.Euler(OpenAngle, 0f, 0f));
             shell.transform.localScale = Vector3.one * scale;
             var body = shell.GetComponent<Rigidbody>();

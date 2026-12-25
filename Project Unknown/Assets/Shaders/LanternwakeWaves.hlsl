@@ -98,4 +98,90 @@ float LanternwakeWaveHeight(float2 xz)
     return _LW_SeaLevel + LanternwakeDisplacement(rest).y;
 }
 
+// ---- Rivers and lakes (LanternwakeRiver.shadergraph: the sea's graph with these two functions in it) ----
+
+// Like LanternwakeWaves_float, but the surface stays at the river's own height. In the last metre above the sea it picks up
+// the sea's waves, so the two surfaces move together where they meet.
+void LanternwakeRiver_float(float3 PositionWS, out float3 PositionOS, out float3 NormalOS, out float3 Displacement)
+{
+#if defined(SHADERGRAPH_PREVIEW)
+    PositionOS = TransformWorldToObject(PositionWS);
+    NormalOS = float3(0, 1, 0);
+    Displacement = float3(0, 0, 0);
+#else
+    float share = 1.0 - smoothstep(0.0, 0.9, PositionWS.y - _LW_SeaLevel);
+    float3 seaPosition, seaNormal, d;
+    LanternwakeWaves_float(PositionWS, seaPosition, seaNormal, d);
+    Displacement = d * share;
+    PositionOS = TransformWorldToObject(PositionWS + Displacement);
+    NormalOS = normalize(lerp(TransformWorldToObjectNormal(float3(0, 1, 0)), seaNormal, share));
+#endif
+}
+
+// Soft blobs of light and dark, 0-1, one blob per unit.
+float LanternwakeBlobs(float2 p)
+{
+    float2 c = floor(p), f = p - c;
+    f = f * f * (3.0 - 2.0 * f);
+    float4 n = frac(sin(float4(dot(c, float2(127.1, 311.7)), dot(c + float2(1, 0), float2(127.1, 311.7)),
+                               dot(c + float2(0, 1), float2(127.1, 311.7)), dot(c + 1.0, float2(127.1, 311.7)))) * 43758.5453);
+    return lerp(lerp(n.x, n.y, f.x), lerp(n.z, n.w, f.x), f.y);
+}
+
+// Only where URP's lighting is loaded (the underwater pass includes this file without it).
+#if defined(UNIVERSAL_LIGHTING_INCLUDED) || defined(SHADERGRAPH_PREVIEW)
+// The river's own touches on top of the sea's water. The model carries what they need (unity_pack.py):
+//   River   b = how steeply it falls here, a = white water (lasts a few metres below a fall)
+//   Depth   y = 1 on the river, going to 0 where it has become the sea
+//   Along   x = metres down the river, y = metres across it: foam is drawn on these, so it follows every bend
+void LanternwakeRiverFoam_float(float4 Colour, float Alpha, float4 River, float4 Depth, float4 Along, float3 PositionWS,
+    out float4 OutColour, out float OutAlpha)
+{
+    OutColour = Colour;
+    OutAlpha = Alpha;
+#if !defined(SHADERGRAPH_PREVIEW)
+    float t = _Time.y, fall = saturate(River.b), white = saturate(River.a), inland = saturate(Depth.y);
+    float2 p = Along.xy;
+
+    // Everything wobbles a little, so nothing looks ruled with a pen.
+    float2 bend = float2(LanternwakeBlobs(p * 0.7 + 3.0), LanternwakeBlobs(p * 0.7 + 19.0)) - 0.5;
+
+    // Falling: long ribbons at three sizes, the thin ones faster.
+    float ribbons = LanternwakeBlobs(float2(p.x * 0.45 - t * 1.4, p.y * 2.6 + bend.y * 1.6)) * 0.34
+                  + LanternwakeBlobs(float2(p.x * 0.90 - t * 2.8, p.y * 5.6 + bend.y * 2.4 + 7.0)) * 0.36
+                  + LanternwakeBlobs(float2(p.x * 2.00 - t * 5.4, p.y * 11.0 + 31.0)) * 0.30;
+    float lie = 0.62 - 0.17 * smoothstep(0.1, 0.7, fall);
+    float falling = smoothstep(lie, lie + 0.07, ribbons) * smoothstep(0.04, 0.25, fall);
+
+    // Below a fall, and where the river pushes into the sea: round froth that thins out as it drifts off.
+    float meet = saturate(1.0 - abs(inland - 0.45) * 2.2) * step(0.001, inland);
+    float churn = max(white, meet * 0.55);
+    float froth = LanternwakeBlobs(float2(p.x * 1.7 - t * 1.3, p.y * 2.0) + bend * 1.6) * 0.42
+                + LanternwakeBlobs(float2(p.x * 3.6 - t * 2.3, p.y * 4.2 + 11.0) + bend * 2.0) * 0.34
+                + LanternwakeBlobs(float2(p.x * 8.0 - t * 3.8, p.y * 9.0 + 5.0)) * 0.24;
+    float edge = 0.80 - 0.27 * churn;
+    froth = smoothstep(edge, edge + 0.07, froth) * smoothstep(0.03, 0.3, churn);
+
+    // Foam is lit by the day like everything else, but never brighter than the sea's own foam.
+    Light sun = GetMainLight();
+    float3 light = saturate(SampleSH(float3(0, 1, 0)) + sun.color * saturate(sun.direction.y));
+    float3 foam = float3(0.94, 0.98, 0.98) * light;
+    float far = saturate(1.5 - distance(PositionWS, _WorldSpaceCameraPos) / 220.0);
+
+    OutColour.rgb = lerp(OutColour.rgb, foam, 0.20 * white);                                  // the water itself goes milky
+    OutColour.rgb = lerp(OutColour.rgb, foam, saturate(max(falling * 0.85, froth * 0.75)) * far);
+    OutAlpha = Alpha * smoothstep(0.0, 0.85, inland);                                         // melts into the sea
+
+    // Seen from below (you dived in the lake): the same bright ceiling as the sea's (LanternwakeOceanUnderside).
+    float3 face = cross(ddy(PositionWS), ddx(PositionWS)), toCamera = normalize(_WorldSpaceCameraPos - PositionWS);
+    if (face.y * dot(face, toCamera) < 0.0)
+    {
+        float up = saturate(-toCamera.y);
+        OutColour.rgb = float3(0.42, 0.76, 0.78) * (1.0 + 0.7 * up * up) * light;
+        OutAlpha = lerp(0.55, 0.9, up);
+    }
+#endif
+}
+#endif
+
 #endif

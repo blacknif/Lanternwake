@@ -32,11 +32,13 @@ MonoBehaviour:
   hipSpreadDegrees: 2.5
   aimDownSights: 1
   aimHandPosition: {x: 0.0030000005, y: -0.072, z: 0.26}
+  aimPitch: 0
   aimZoom: 1.4
   aimWalk: 0.6
   pellets: 1
   spreadDegrees: 0
-  projectileModel: {fileID: 3309402522114556606, guid: 20d381b0dbfc65b47a58afe346f89fa9, type: 3}
+  projectileModel: {fileID: 919132149155446097, guid: 76da04907e8f7d64db0671cc635600ed, type: 3}
+  roundModel: {fileID: 919132149155446097, guid: f2c3700642d49a34ab0b3ba16728e623, type: 3}
   stickSeconds: 0.05
   tethered: 0
   ropeLength: 25

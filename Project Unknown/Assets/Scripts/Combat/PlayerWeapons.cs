@@ -82,8 +82,9 @@ public class PlayerWeapons : NetworkBehaviour
     private Vector3 head;                        // every PC: where the harpoon is drawn
     private bool headShown;
     private GameObject headLook;
-    private LineRenderer rope;
-    private static Material ropeMaterial;
+    private HarpoonLooks.Rope rope;
+    private float ropeSag;                       // every PC: how much it hangs, as a share of its length
+    private Vector3 flightShift;                 // every PC: shots start at your eyes, so it's drawn leaving the barrel instead at first
 
     private Harpoon State => (Harpoon)harpoon.Value;
     // For the control hints (ControlHints): what the harpoon can do right now.
@@ -158,7 +159,13 @@ public class PlayerWeapons : NetworkBehaviour
         {
             // Aiming: the gun comes up to the middle of your view, its sights on what you're looking at.
             if (w.aimDownSights && aimBlend > 0f)
-                offset += (w.aimHandPosition - held.handPosition) * (aimBlend * aimBlend * (3f - 2f * aimBlend));
+            {
+                float k = aimBlend * aimBlend * (3f - 2f * aimBlend);
+                offset += (w.aimHandPosition - held.handPosition) * k;
+                turn *= Quaternion.Euler(-w.aimPitch * k, 0f, 0f);
+            }
+            ShowPose(w, lastFire < drawnAt, ref offset, ref turn);   // pulled out, and the inspect
+            if (w.tethered && !harpoonOut) offset += HarpoonLooks.HomePush(Time.time - homeAt);
             // The Revolver being loaded: brought up and turned so you look into its open cylinder.
             if (w.reloadPerShell && w.shellLoad == ShellLoad.TopBreak)
             {
@@ -182,8 +189,21 @@ public class PlayerWeapons : NetworkBehaviour
             Quaternion whole;
             if (up) w.RaisePose(Mathf.Clamp01((Time.time - (base.IsOwner ? localRaiseStart : raiseSeenAt)) / w.chargeSeconds), rest, out offset, out whole);
             else w.ChopPose(Time.time - chopAt, chopCharge, rest, out offset, out whole);
-            turn = Quaternion.Inverse(rest) * whole;
+            // Pulled out, and the inspect: turned about your view's own axes, as it's held leaning over.
+            Quaternion shown = Quaternion.identity;
+            ShowPose(w, !up && chopAt < drawnAt, ref offset, ref shown);
+            turn = Quaternion.Inverse(rest) * shown * whole;
             return;
+        }
+        // A blade sits turned a little in the hand, so you see its flat. That fades out for a swing, a guard and the inspect.
+        WeaponShow blade = WeaponShow.For(w);
+        if (blade != null)
+        {
+            float age = lastWeapon == w ? Time.time - lastFire : 99f, swing = w.SwingSeconds(comboStep);
+            float share = age < swing ? Mathf.Max(1f - age / 0.12f, 1f - (swing - age) / 0.15f, 0f) : 1f;
+            share *= 1f - guardBlend;
+            if (inspectBlend > 0f) share *= 1f - blade.Taken(inspectAge) * inspectBlend;
+            turn = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(blade.rest), share * share * (3f - 2f * share));
         }
         if (w.canParry)
         {
@@ -191,7 +211,7 @@ public class PlayerWeapons : NetworkBehaviour
             // A natural parry: the hand up in front of your chest, the blade upright and leaning across, the elbow out
             // to the right (GuardElbow) so the arm comes in from the side.
             offset += w.guardHandMove * k;
-            turn = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(w.guardBladeAngle), k);
+            turn *= Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(w.guardBladeAngle), k);
             float r = 1f - (Time.time - parriedAt) / 0.3f;
             if (r > 0f && r <= 1f)
             {
@@ -210,6 +230,73 @@ public class PlayerWeapons : NetworkBehaviour
                 offset += new Vector3(0f, 0.05f, 0.05f) * Mathf.Sin(a * Mathf.PI);
             }
         }
+        ShowPose(w, lastFire < drawnAt && !Guarding, ref offset, ref turn);
+    }
+
+    // Being pulled out (drawing: nothing has cut that short), and the inspect, added to the hand's pose.
+    private void ShowPose(WeaponData w, bool drawing, ref Vector3 offset, ref Quaternion turn)
+    {
+        WeaponShow show = WeaponShow.For(w);
+        if (show == null) return;
+        if (drawing && Time.time - drawnAt < WeaponShow.DrawSeconds)
+        {
+            show.Draw(Time.time - drawnAt, out Vector3 dm, out Vector3 dt);
+            offset += dm;
+            turn *= Quaternion.Euler(dt);
+        }
+        if (inspectBlend <= 0f) return;
+        show.Inspect(inspectAge, out Vector3 im, out Vector3 it);
+        offset += im * inspectBlend;
+        turn *= Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(it), inspectBlend);
+    }
+
+    /// <summary>How closed the right hand's fingers are round it (1 = tight): open while a knife is in the air.</summary>
+    public float GripClosed(ItemData held)
+    {
+        WeaponShow show = held != null && inspectBlend > 0f ? WeaponShow.For(held.weapon) : null;
+        if (show == null) return 1f;
+        show.InHand(inspectAge, out _, out _, out _, out float closed);
+        return Mathf.Lerp(1f, closed, inspectBlend);
+    }
+
+    // Every PC: a blade tossed, or an axe rolled in the palms, moves by itself on both held copies. (PlayerInventory has
+    // just put them back in the fist this frame.)
+    private void PoseInHand()
+    {
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        WeaponData w = held != null ? held.weapon : null;
+        WeaponShow show = w != null && (inspectBlend > 0f || w.IsCharged) ? WeaponShow.For(w) : null;
+        if (show == null) return;
+        Quaternion q = Quaternion.identity;
+        Vector3 about = Vector3.zero;
+        float lift = 0f;
+        if (inspectBlend > 0f)
+        {
+            show.InHand(inspectAge, out q, out about, out lift, out _);
+            q = Quaternion.Slerp(Quaternion.identity, q, inspectBlend);
+        }
+        if (w.IsCharged)   // at rest its cheek is turned to you; edge forward again as it goes up
+        {
+            bool up = base.IsOwner ? localRaising : raising.Value;
+            float age = Time.time - chopAt;
+            float share = up ? 1f - (Time.time - (base.IsOwner ? localRaiseStart : raiseSeenAt)) / 0.2f
+                        : age < w.chopSeconds ? 1f - (w.chopSeconds - age) / 0.15f : 1f;
+            share = Mathf.Clamp01(share);
+            if (!up && age < w.chopSeconds && chopCharge < 0.35f) share = Mathf.Max(share, Mathf.Clamp01(1f - age / 0.1f));   // a quick tap: not all the way round yet
+            q = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(show.rest), share * share * (3f - 2f * share)) * q;
+        }
+        Quaternion hold = Quaternion.Euler(held.holdRotation);
+        Vector3 thrown = Quaternion.Inverse(Quaternion.Euler(held.handRotation) * HandMotion(held)) * Vector3.up * (lift * inspectBlend);
+        Turn(inventory.ViewVisual, held.viewScale);
+        Turn(inventory.HandVisual, 1f);
+
+        void Turn(GameObject copy, float scale)
+        {
+            if (copy == null) return;
+            Transform t = copy.transform;
+            t.localPosition += thrown + hold * (about - q * about) * scale;
+            t.localRotation = hold * q * Quaternion.Inverse(hold) * t.localRotation;
+        }
     }
 
     /// <summary>Which way the right elbow points right now (the hands' own frame), given its normal way: swung out to the
@@ -217,6 +304,12 @@ public class PlayerWeapons : NetworkBehaviour
     public Vector3 GuardElbow(ItemData held, Vector3 normal)
     {
         WeaponData w = held != null ? held.weapon : null;
+        if (w != null && w.CanInspect && inspectBlend > 0f)
+        {
+            // Turning the gun over: the elbow swings the other way to the muzzle, so the wrist isn't doing it all.
+            WeaponShow.For(w).Inspect(inspectAge, out _, out Vector3 t);
+            normal += Vector3.left * (t.y / 75f * 0.8f * inspectBlend);
+        }
         if (w == null || !w.canParry || guardBlend <= 0f) return normal;
         return Vector3.Lerp(normal, w.guardElbow, guardBlend * guardBlend * (3f - 2f * guardBlend));
     }
@@ -228,10 +321,81 @@ public class PlayerWeapons : NetworkBehaviour
         if (held != drawnItem)
         {
             drawnItem = held;
-            if (held != null && held.weapon != null && held.weapon.drawFlourish) drawnAt = Time.time;
+            if (held != null && held.weapon != null && (held.weapon.drawFlourish || held.weapon.CanInspect)) drawnAt = Time.time;
+            harpoonOut = false;   // put away while it was out: it's simply loaded, no knock
+            hammerShown = barrelHammers[0] = barrelHammers[1] = 0f;   // the thumb cocks it as it comes out
         }
+        UpdateInspect(held);
         bool up = Guarding && held != null && held.weapon != null && held.weapon.canParry;
         guardBlend = Mathf.MoveTowards(guardBlend, up ? 1f : 0f, Time.deltaTime / 0.12f);
+    }
+
+    // ---- the inspect (F): press to show the gun off once; hold to keep turning it over until you let go ----
+    private bool inspecting, inspectHeld;   // every PC
+    private float inspectAge, inspectStart = -100f, inspectBlend;
+    private int inspectWay = 1;             // held: which way through the turn it's going
+    private ItemData inspected;
+
+    private void InspectInput(WeaponData w)
+    {
+        if (!w.CanInspect) return;
+        // Wanting to shoot (even an empty gun) or aim comes first: the inspect ends there and then.
+        bool shoot = Keybinds.Pressed(Bind.Use), aim = localAim || Keybinds.Pressed(Bind.Aim);
+        if (inspecting && (shoot || aim)) { SetInspect(false, false); InspectServerRpc(false, false); }
+        if (shoot && w.IsGun) inspectBlend = 0f;   // the gun's straight before the shot leaves it
+        if (shoot || aim) return;
+        if (!inspecting && Keybinds.Pressed(Bind.Inspect) && Time.time - Mathf.Max(lastFire, chopAt) > Mathf.Max(w.SwingSeconds(comboStep), w.IsCharged ? w.chopSeconds : 0f)) { SetInspect(true, true); InspectServerRpc(true, true); }
+        else if (inspecting && inspectHeld && !Keybinds.Held(Bind.Inspect)) { SetInspect(true, false); InspectServerRpc(true, false); }
+    }
+
+    // It's only looks, so the host just passes it on.
+    [ServerRpc]
+    private void InspectServerRpc(bool on, bool holding) => InspectObserversRpc(on, holding);
+    [ObserversRpc(ExcludeOwner = true)]
+    private void InspectObserversRpc(bool on, bool holding) => SetInspect(on, holding);
+
+    private void SetInspect(bool on, bool holding)
+    {
+        if (on && !inspecting && holding)
+        {
+            inspectAge = 0f; inspectWay = 1; inspectStart = Time.time;
+            inspected = inventory != null ? inventory.HeldItem : null;
+            inspecting = true;
+        }
+        if (!on) inspecting = false;
+        inspectHeld = on && holding;
+        if (!inspectHeld) inspectWay = 1;   // let go: on to the end from here
+    }
+
+    // Every PC: move it along. A shot, aiming, a reload or swapping item ends it at once (each PC sees those for itself).
+    private void UpdateInspect(ItemData held)
+    {
+        if (inspecting)
+        {
+            WeaponData w = held != null ? held.weapon : null;
+            bool stop = w == null || !w.CanInspect || held != inspected || lastFire >= inspectStart || chopAt >= inspectStart ||
+                        (w.reloadPerShell && ShownStep(w, out _) != CoachGun.Step.None) ||
+                        (w.canParry && Guarding) || (w.IsCharged && (base.IsOwner ? localRaising : raising.Value));
+            if (!stop && base.IsOwner && HandsBlocked) { stop = true; InspectServerRpc(false, false); }   // only you know you're in a menu
+            if (!stop && !base.IsOwner && aiming.Value) stop = true;   // yours ends in InspectInput
+            if (stop) { inspecting = false; inspectHeld = false; }
+        }
+        if (inspecting)
+        {
+            WeaponShow show = WeaponShow.For(held.weapon);
+            float was = inspectAge, shut = show.shutAt + WeaponShow.ShutSeconds;
+            inspectAge += Time.deltaTime * inspectWay;
+            if (inspectHeld && inspectAge >= show.holdTo) { inspectAge = show.holdTo; inspectWay = -1; }
+            else if (inspectHeld && inspectWay < 0 && inspectAge <= show.holdFrom) { inspectAge = show.holdFrom; inspectWay = 1; }
+            if (was < show.breakAt && inspectAge >= show.breakAt) PlaySound(WeaponSounds.Click(0));
+            if (was < shut && inspectAge >= shut) PlaySound(WeaponSounds.Click(2));
+            foreach (float at in show.swishes) if (was < at && inspectAge >= at) PlaySound(WeaponSounds.Swish);
+            if (inspectAge >= show.Seconds) inspecting = false;
+        }
+        // Cut short, it eases back in a blink; otherwise it's simply all there.
+        inspectBlend = inspecting ? 1f : Mathf.MoveTowards(inspectBlend, 0f, Time.deltaTime / 0.1f);
+        // A shot: straight at once. (A swing's wind-up has time to ease out of it.)
+        if (held != inspected || (lastFire >= inspectStart && held != null && held.weapon != null && held.weapon.IsGun)) inspectBlend = 0f;
     }
 
     // Owner: hold right mouse with a cutlass to guard (no swinging while you do, and you walk at half speed).
@@ -397,9 +561,8 @@ public class PlayerWeapons : NetworkBehaviour
     {
         base.OnStopClient();
         if (!base.IsOwner) return;
-        // Leaving: the HUD back to a plain dot and the view to its own field of view.
+        // Leaving: the HUD's rounds away and the view to its own field of view.
         GameHud.SetRounds(0, 0, false);
-        GameHud.SetSight(GameHud.Sight.Dot);
         if (zoomed && view != null) view.fieldOfView = GameSettings.FieldOfView;
         zoomed = false;
     }
@@ -408,7 +571,7 @@ public class PlayerWeapons : NetworkBehaviour
     private float nextMarker;   // host: a shotgun's pellets landing together send one marker, not eight
 
     /// <summary>Host: one of this player's hits landed (bullets call it from HarpoonFlight). It hurt something: a small
-    /// amber × on their crosshair; it finished it off: a big one.</summary>
+    /// amber × in the middle of their screen; it finished it off: a big one.</summary>
     public void ServerHitLanded(HitResult result)
     {
         if (!IsServerInitialized || result == HitResult.None || Owner == null || !Owner.IsValid) return;
@@ -420,7 +583,7 @@ public class PlayerWeapons : NetworkBehaviour
     [TargetRpc]
     private void HitMarkerTargetRpc(NetworkConnection conn, bool kill) => GameHud.ShowHitMarker(kill ? GameHud.HitMark.Kill : GameHud.HitMark.Hit);
 
-    // Owner: the ring round the crosshair: an axe's charge filling as you raise it, or how much of the harpoon's rope is
+    // Owner: the ring in the middle of the screen: an axe's charge filling as you raise it, or how much of the harpoon's rope is
     // out while it's hooked (coral near the end). Nothing otherwise (a gun's reload shows in the rounds column: Jovan
     // 21 Dec, a reload ring was one thing too many).
     private void UpdateRingHud(WeaponData w)
@@ -453,8 +616,7 @@ public class PlayerWeapons : NetworkBehaviour
         return localLoaded;
     }
 
-    // Owner: the held gun's rounds beside the hotbar, and how far the crosshair's ticks spread (none while aiming
-    // down the sights: the gun's own sights do it). Anything else: the plain dot.
+    // Owner: the held gun's rounds beside the hotbar. No crosshair: you aim with the gun's own sights.
     private void UpdateGunHud()
     {
         WeaponData w = HeldWeapon;
@@ -468,16 +630,12 @@ public class PlayerWeapons : NetworkBehaviour
         }
         GameHud.SetRounds(loaded, gun && w.UsesAmmo ? w.magazineSize : 0, gun && w.pellets > 1, loading);
         UpdateRingHud(w);
-        if (!gun) GameHud.SetSight(GameHud.Sight.Dot);
-        else if (w.aimDownSights && aimBlend > 0.5f) GameHud.SetSight(GameHud.Sight.None);
-        else GameHud.SetSight(GameHud.Sight.Gun, Mathf.Max(w.hipSpreadDegrees * (1f - aimBlend), w.pellets > 1 ? w.spreadDegrees : 0f),
-                              view != null ? view.fieldOfView : 60f);
     }
 
     private void OnDestroy()
     {
         if (headLook != null) Destroy(headLook);
-        if (rope != null) Destroy(rope.gameObject);
+        if (rope != null) rope.Destroy();
     }
 
     private void Update()
@@ -497,12 +655,14 @@ public class PlayerWeapons : NetworkBehaviour
     private void LateUpdate()
     {
         DrawHarpoon(Time.deltaTime);   // after the hands have moved
+        PoseInHand();
         PoseBreakOpen();
         ShowHarpoonTier();
     }
 
     // Every PC: brass bands on a held Harpoon Gun for the crew's Harpoon tier (2 at Tier 2; 3 and a muzzle ring at
-    // Tier 3), on your view's copy and your Keeper's. Placed for the stand-in's barrel; a real model brings its own.
+    // Tier 3), on your view's copy and your Keeper's. Placed on the real model's bare barrel (build_harpoongun.py): between
+    // the fore-end, the reel's collar and the front sight.
     private static readonly Dictionary<Transform, int> tierShown = new Dictionary<Transform, int>();
     private static Material bandBrass;
     private void ShowHarpoonTier()
@@ -512,6 +672,33 @@ public class PlayerWeapons : NetworkBehaviour
         int tier = BoatUpgrades.Tier(UpgradeLine.Harpoon);
         Bands(inventory.ViewVisual, tier);
         Bands(inventory.HandVisual, tier);
+        PoseHarpoonGun(held);
+    }
+
+    // Every PC: the gun's own moving parts (HarpoonLooks) on both held copies: the hammer and trigger, the reel turning
+    // with the rope, the harpoon sliding home and the hammer drawn back after it.
+    private float reelTurn, ropeWas;          // the reel's turn (degrees); how much rope was out last frame
+    private bool harpoonOut, harpoonCocked;
+    private float homeAt = -100f;             // when the harpoon last came home
+    private void PoseHarpoonGun(ItemData held)
+    {
+        bool loaded = State == Harpoon.Ready && !localFlying;
+        if (loaded && harpoonOut) { homeAt = Time.time; harpoonCocked = false; PlaySound(WeaponSounds.Click(2)); }   // it knocks home
+        harpoonOut = !loaded;
+        float sinceHome = Time.time - homeAt;
+        if (loaded && !harpoonCocked && sinceHome > HarpoonLooks.CockAfter)
+        {
+            harpoonCocked = true;
+            if (sinceHome < 1f) PlaySound(WeaponSounds.Click(1));
+        }
+        if (loaded) reelTurn = HarpoonLooks.Settle(reelTurn, Time.deltaTime);
+        float cocked = HarpoonLooks.Hammer(lastWeapon == held.weapon ? Time.time - lastFire : 99f, loaded, sinceHome, Time.time - drawnAt, out float pulled);
+        hammerShown = Mathf.MoveTowards(hammerShown, cocked, Time.deltaTime * (cocked > hammerShown ? RevolverLooks.DropSpeed : RevolverLooks.CockSpeed));
+        float turn = reelTurn;
+        if (inspectBlend > 0f) turn += WeaponShow.For(held.weapon).Open(inspectAge) * inspectBlend;   // thumbed round against its spring
+        float outBy = HarpoonLooks.Out(sinceHome);
+        HarpoonLooks.Pose(inventory.ViewVisual, loaded, outBy, hammerShown, pulled, turn);
+        HarpoonLooks.Pose(inventory.HandVisual, loaded, outBy, hammerShown, pulled, turn);
     }
 
     private static void Bands(GameObject visual, int tier)
@@ -528,9 +715,9 @@ public class PlayerWeapons : NetworkBehaviour
         var root = new GameObject("Tier Bands").transform;
         root.gameObject.layer = visual.layer;
         root.SetParent(v, false);
-        float[] zs = tier >= 3 ? new[] { 0.0f, 0.18f, 0.36f } : new[] { 0.08f, 0.3f };
-        foreach (float z in zs) Band(root, new Vector3(0f, 0.08f, z), 0.064f, 0.012f);
-        if (tier >= 3) Band(root, new Vector3(0f, 0.08f, 0.47f), 0.07f, 0.02f);   // muzzle ring
+        float[] zs = tier >= 3 ? new[] { 0.262f, 0.318f, 0.342f } : new[] { 0.262f, 0.33f };
+        foreach (float z in zs) Band(root, new Vector3(0f, 0.08f, z), 0.054f, 0.005f);
+        if (tier >= 3) Band(root, new Vector3(0f, 0.08f, 0.3825f), 0.06f, 0.006f);   // muzzle ring
         CoachGun.MatchShadows(root.gameObject, visual);   // your own Keeper's copy is shadow-only: so are its bands
     }
 
@@ -567,9 +754,24 @@ public class PlayerWeapons : NetworkBehaviour
             point = w.shellLoad == ShellLoad.LoadingGate ? LeverRifle.LeftHand(step, age, w, insertFromForeEnd, out _, out _, out _)
                   : w.shellLoad == ShellLoad.TopBreak ? RevolverLooks.LeftHand(step, age, w, insertChamber, insertFromForeEnd, cylinderShown * 360f / RevolverLooks.Chambers, out _, out _, out _)
                   : CoachGun.LeftHand(step, age, w, insertChamber, insertFromForeEnd, out _, out _, out _);
+            // The barrels dropped for show: the left hand goes down with them.
+            if (inspectBlend > 0f && w.shellLoad == ShellLoad.BreakOpen) point = CoachGun.ForeAt(w, WeaponShow.For(w).Open(inspectAge) * inspectBlend);
+        }
+        if (SupportHand(w) > 0f)   // aiming a Revolver: round the right hand
+        {
+            float k = SupportHand(w);
+            point = Vector3.Lerp(point, RevolverLooks.SupportAt, k);
+            turn = Quaternion.Slerp(turn, holdTurn * RevolverLooks.SupportTurn, k);
         }
         inGrip = fist + held.holdPosition + holdTurn * (point * scale);
     }
+
+    // How far the left hand has come up to steady a Revolver being aimed (0..1).
+    private float SupportHand(WeaponData w) =>
+        w.aimDownSights && w.reloadPerShell && w.shellLoad == ShellLoad.TopBreak && w == HeldWeapon ? aimBlend * aimBlend * (3f - 2f * aimBlend) : 0f;
+
+    /// <summary>How thick what the left hand closes round is (m): the handle, or the right hand on it.</summary>
+    public float SecondRadius(ItemData held) => held.weapon.tethered ? HarpoonLooks.ForeEndRadius : Mathf.Lerp(held.handleRadius, RevolverLooks.SupportRadius, SupportHand(held.weapon));
 
     // ---- a break-open gun's shell-by-shell reload ----
     private CoachGun.Step serverStep;         // host: where the reload is
@@ -582,6 +784,8 @@ public class PlayerWeapons : NetworkBehaviour
     private int ejectFrom, ejectCount;        // every PC: spent shells still to throw out as it opens
     private bool reloadStartedEmpty;          // every PC: nothing was in it (a lever rifle works its lever at the end)
     private float caseAt = -1f;               // every PC: a lever rifle's spent case flies out at this time
+    private readonly float[] barrelHammers = new float[2];   // every PC: the Coach Shotgun's, left and right
+    private float hammerShown;   // every PC: the Revolver's hammer (degrees back = minus)
     private float cylinderTurns, cylinderShown;   // every PC: chambers the Revolver's cylinder has clicked round (one a shot)
 
     // What the reload looks like right now (a finished Closing counts as nothing).
@@ -685,27 +889,42 @@ public class PlayerWeapons : NetworkBehaviour
         {
             caseAt = -1f;
             PlaySound(WeaponSounds.Click(2));   // the lever's clack
-            if (base.IsOwner) LeverRifle.EjectCase(inventory.ViewVisual, inView: true);
-            else LeverRifle.EjectCase(inventory.HandVisual, inView: false);
+            if (base.IsOwner) LeverRifle.EjectCase(inventory.ViewVisual, inView: true, w.roundModel);
+            else LeverRifle.EjectCase(inventory.HandVisual, inView: false, w.roundModel);
         }
         if (w.shellLoad == ShellLoad.LoadingGate || !w.reloadPerShell)
         {
             float lever = LeverRifle.LeverAngle(lastWeapon == w ? Time.time - lastFire : 99f, step, age, reloadStartedEmpty);
             LeverRifle.LeftHand(step, age, w, insertFromForeEnd, out bool hasRound, out Vector3 roundAt, out Quaternion roundTurn);
-            LeverRifle.Pose(inventory.ViewVisual, lever, hasRound, roundAt, roundTurn);
-            LeverRifle.Pose(inventory.HandVisual, lever, hasRound, roundAt, roundTurn);
+            WeaponShow show = inspectBlend > 0f ? WeaponShow.For(w) : null;
+            if (show != null) lever += show.Open(inspectAge) * inspectBlend;   // the lever worked for show: nothing's thrown out
+            float cocked = LeverRifle.Hammer(lastWeapon == w ? Time.time - lastFire : 99f, Time.time - drawnAt > 0.28f, out float pulled);
+            hammerShown = Mathf.MoveTowards(hammerShown, cocked, Time.deltaTime * (cocked > hammerShown ? RevolverLooks.DropSpeed : RevolverLooks.CockSpeed));
+            LeverRifle.Pose(inventory.ViewVisual, lever, hasRound, roundAt, roundTurn, hammerShown, pulled, w.roundModel);
+            LeverRifle.Pose(inventory.HandVisual, lever, hasRound, roundAt, roundTurn, hammerShown, pulled, w.roundModel);
             if (step == CoachGun.Step.Inserting && !insertClicked && age >= w.shellSeconds * 0.9f) { insertClicked = true; PlaySound(WeaponSounds.Click(1)); }
             return;
         }
         float angle = CoachGun.BarrelAngle(step, age, w);
         CoachGun.LeftHand(step, age, w, insertChamber, insertFromForeEnd, out bool inHand, out Vector3 shellAt, out Quaternion shellTurn);
         int loaded = inventory.Slot(inventory.Selected).Loaded;
-        CoachGun.Pose(inventory.ViewVisual, angle, loaded, inHand, shellAt, shellTurn);
-        CoachGun.Pose(inventory.HandVisual, angle, loaded, inHand, shellAt, shellTurn);
+        if (inspectBlend > 0f) angle += WeaponShow.For(w).Open(inspectAge) * inspectBlend;
+        // Each barrel's hammer sits back while it has a shell to fire (the right one goes first). Your own count: the
+        // host's reply comes a moment after the shot.
+        int toFire = base.IsOwner && localLoaded >= 0 ? localLoaded : loaded;
+        float sinceShot = Time.time - lastFire;
+        for (int i = 0; i < 2; i++)
+        {
+            float hammer = step == CoachGun.Step.None && i < toFire && Time.time - drawnAt > 0.28f ? RevolverLooks.CockedAngle : 0f;
+            barrelHammers[i] = Mathf.MoveTowards(barrelHammers[i], hammer, Time.deltaTime * (hammer > barrelHammers[i] ? RevolverLooks.DropSpeed : RevolverLooks.CockSpeed));
+        }
+        RevolverLooks.Hammer(sinceShot, 0f, false, out float trigger);
+        CoachGun.Pose(inventory.ViewVisual, angle, loaded, inHand, shellAt, shellTurn, barrelHammers, toFire, trigger, w.roundModel);
+        CoachGun.Pose(inventory.HandVisual, angle, loaded, inHand, shellAt, shellTurn, barrelHammers, toFire, trigger, w.roundModel);
         if (ejectCount > 0 && step == CoachGun.Step.Opening && age >= w.openSeconds * 0.6f)
         {
-            if (base.IsOwner) CoachGun.Eject(inventory.ViewVisual, ejectFrom, ejectCount, inView: true);
-            else CoachGun.Eject(inventory.HandVisual, ejectFrom, ejectCount, inView: false);
+            if (base.IsOwner) CoachGun.Eject(inventory.ViewVisual, ejectFrom, ejectCount, inView: true, w.roundModel);
+            else CoachGun.Eject(inventory.HandVisual, ejectFrom, ejectCount, inView: false, w.roundModel);
             ejectCount = 0;
         }
         if (step == CoachGun.Step.Inserting && !insertClicked && age >= w.shellSeconds * 0.9f)
@@ -730,19 +949,29 @@ public class PlayerWeapons : NetworkBehaviour
         }
         float spin = cylinderShown * 360f / RevolverLooks.Chambers;   // held still while it's open
         float angle = RevolverLooks.BreakAngle(step, age, w);
+        if (inspectBlend > 0f)   // flicked open and spun for show: nothing's thrown out
+        {
+            angle += WeaponShow.For(w).Open(inspectAge) * inspectBlend;
+            spin += WeaponShow.For(w).Spin(inspectAge) * inspectBlend;
+        }
         bool open = step != CoachGun.Step.None && !(step == CoachGun.Step.Opening && age < w.openSeconds * 0.85f);
         if (ejectCount > 0 && step == CoachGun.Step.Opening && age >= w.openSeconds * 0.85f)
         {
-            if (base.IsOwner) RevolverLooks.Eject(inventory.ViewVisual, ejectFrom, ejectCount, spin, inView: true);
-            else RevolverLooks.Eject(inventory.HandVisual, ejectFrom, ejectCount, spin, inView: false);
+            if (base.IsOwner) RevolverLooks.Eject(inventory.ViewVisual, ejectFrom, ejectCount, spin, inView: true, w.roundModel);
+            else RevolverLooks.Eject(inventory.HandVisual, ejectFrom, ejectCount, spin, inView: false, w.roundModel);
             ejectCount = 0;
         }
         bool casesOut = open || step == CoachGun.Step.Inserting || step == CoachGun.Step.Closing;
         bool home = step == CoachGun.Step.Inserting && age >= w.shellSeconds * 0.9f;
         int live = inventory.Slot(inventory.Selected).Loaded;
         RevolverLooks.LeftHand(step, age, w, insertChamber, insertFromForeEnd, spin, out bool inHand, out Vector3 roundAt, out Quaternion roundTurn);
-        RevolverLooks.Pose(inventory.ViewVisual, angle, spin, live, casesOut, home ? insertChamber : -1, inHand, roundAt, roundTurn);
-        RevolverLooks.Pose(inventory.HandVisual, angle, spin, live, casesOut, home ? insertChamber : -1, inHand, roundAt, roundTurn);
+        // (Your own count: the host's reply to your last shot comes a moment later, and would cock an empty gun.)
+        bool ready = step == CoachGun.Step.None && Time.time - drawnAt > 0.28f && (base.IsOwner && localLoaded >= 0 ? localLoaded : live) > 0;
+        float hammer = RevolverLooks.Hammer(Time.time - lastFire, w.shotInterval, ready, out float trigger);
+        // Never a jump: after a reload it's drawn back at the thumb's pace.
+        hammerShown = Mathf.MoveTowards(hammerShown, hammer, Time.deltaTime * (hammer > hammerShown ? RevolverLooks.DropSpeed : RevolverLooks.CockSpeed));
+        RevolverLooks.Pose(inventory.ViewVisual, angle, spin, live, casesOut, home ? insertChamber : -1, inHand, roundAt, roundTurn, hammerShown, trigger, w.roundModel);
+        RevolverLooks.Pose(inventory.HandVisual, angle, spin, live, casesOut, home ? insertChamber : -1, inHand, roundAt, roundTurn, hammerShown, trigger, w.roundModel);
         if (home && !insertClicked) { insertClicked = true; PlaySound(WeaponSounds.Click(1)); }
     }
 
@@ -752,17 +981,17 @@ public class PlayerWeapons : NetworkBehaviour
     {
         WeaponData w = held != null ? held.weapon : null;
         if (w == null || w.HasSecondHand || !UsesSecondHand(held)) return normal;
-        return new Vector3(-0.5f, -1f, -0.2f);
+        return Vector3.Lerp(new Vector3(-0.5f, -1f, -0.2f), normal, SupportHand(w));
     }
 
     /// <summary>Whether the left hand is on this weapon right now: a two-handed one always, the Revolver while it's
-    /// being loaded (FirstPersonHands, KeeperHold).</summary>
+    /// being loaded or aimed (FirstPersonHands, KeeperHold).</summary>
     public bool UsesSecondHand(ItemData held)
     {
         WeaponData w = held != null ? held.weapon : null;
         if (w == null) return false;
         if (w.HasSecondHand) return true;
-        return w.reloadPerShell && w.shellLoad == ShellLoad.TopBreak && w == HeldWeapon && ShownStep(w, out _) != CoachGun.Step.None;
+        return w.reloadPerShell && w.shellLoad == ShellLoad.TopBreak && w == HeldWeapon && (aimBlend > 0f || ShownStep(w, out _) != CoachGun.Step.None);
     }
 
     // Weapons are put away while steering, swimming, climbing, downed, in a menu or looking at the radar / map.
@@ -789,7 +1018,7 @@ public class PlayerWeapons : NetworkBehaviour
         if (reelSent) { reelSent = false; ReelServerRpc(false); }
         if (localRaising && (blocked || !w.IsCharged)) { localRaising = false; RaiseServerRpc(false); }   // put away mid-raise
         if (blocked) return;
-        if (w.IsCharged) { AxeInput(w); return; }
+        if (w.IsCharged) { InspectInput(w); AxeInput(w); return; }
 
         ItemSlot slot = inventory.Slot(inventory.Selected);
         LoadedNow();   // the host's count, if it arrived
@@ -801,6 +1030,7 @@ public class PlayerWeapons : NetworkBehaviour
             return;
         }
         if (w.UsesAmmo && Keybinds.Pressed(Bind.Reload)) ReloadServerRpc();
+        InspectInput(w);
 
         bool pull = w.automatic ? Keybinds.Held(Bind.Use) : Keybinds.Pressed(Bind.Use);
         if (!pull || Time.time < nextShotLocal) return;
@@ -845,6 +1075,7 @@ public class PlayerWeapons : NetworkBehaviour
         bool wantReel = !blocked && State == Harpoon.Hooked && Keybinds.Held(Bind.Use);
         if (wantReel != reelSent) { reelSent = wantReel; ReelServerRpc(wantReel); }
         if (blocked) return;
+        if (State == Harpoon.Ready && !localFlying && Time.time - homeAt > 0.5f) InspectInput(w);   // F: only with the harpoon home
 
         if (State == Harpoon.Ready && !localFlying && Keybinds.Pressed(Bind.Use) && Time.time >= nextShotLocal)
         {
@@ -852,6 +1083,7 @@ public class PlayerWeapons : NetworkBehaviour
             Vector3 origin = view.transform.position + view.transform.forward * muzzleForward;
             Vector3 dir = view.transform.forward;
             StartLocalFlight(w, origin, dir);
+            if (movement != null) movement.Kick(HarpoonLooks.KickDegrees);
             FireServerRpc(origin, dir);
         }
         else if ((State == Harpoon.Hooked && Keybinds.Pressed(Bind.Aim)) ||
@@ -1319,7 +1551,7 @@ public class PlayerWeapons : NetworkBehaviour
         {
             if (IsServerInitialized) head = sPos;                     // the host draws the one that counts
             else if (localFlying) StepLocal(w, dt);
-            else head = Muzzle();                                     // a guest who missed the shot itself
+            else head = HarpoonHome();                                // a guest who missed the shot itself
         }
         else if (state == Harpoon.Hooked)
         {
@@ -1328,18 +1560,64 @@ public class PlayerWeapons : NetworkBehaviour
             else show = false;
         }
         else if (state == Harpoon.Stuck) head = anchor.Value;
-        else if (state == Harpoon.Returning) head = Vector3.MoveTowards(head, Muzzle(), (w != null ? w.returnSpeed : 35f) * dt);
+        else if (state == Harpoon.Returning) head = Vector3.MoveTowards(head, HarpoonHome(), (w != null ? w.returnSpeed : 35f) * dt);
         else { show = false; localFlying = false; }
 
         show &= w != null;
         if (!show) { SetHarpoonVisible(false); return; }
+        bool justFired = !headShown;
         SetHarpoonVisible(true, w);
+        GameObject gun = GunShown(out Vector3 eye, out float handScale);
+        Vector3 home = HarpoonHome();
+        if (justFired) { flightShift = home - head; ropeWas = 0f; ropeSag = 0f; }
+        flightShift *= Mathf.Exp(-10f * dt);
+        if (state != Harpoon.Ready && state != Harpoon.Flying) flightShift = Vector3.zero;
+        Vector3 at = head + flightShift;
+
+        // Its point always away from the gun: it's wound in by the ring behind its head, tail first, back into the barrel.
+        Vector3 along = at - home;
+        if (along.sqrMagnitude > 0.04f) headLook.transform.rotation = Quaternion.LookRotation(along);
+        else if (gun != null) headLook.transform.rotation = gun.transform.rotation;
+        Vector3 ring = at + headLook.transform.rotation * HarpoonLooks.Ring;
         Vector3 from = Muzzle();
-        Vector3 along = head - from;
-        if (along.sqrMagnitude > 0.0004f) headLook.transform.rotation = Quaternion.LookRotation(state == Harpoon.Returning ? -along : along);
-        headLook.transform.position = head;
-        rope.SetPosition(0, from);
-        rope.SetPosition(1, head);
+        if (gun != null) from = LifeSize(gun.transform.TransformPoint(HarpoonLooks.OffReel(gun.transform.InverseTransformPoint(ring))), eye, handScale);
+        float size = HarpoonLooks.Rope.DrawnSize(Vector3.Distance(at, from), handScale);
+        headLook.transform.position = handScale < 1f ? eye + (at - eye) * size : at;
+        headLook.transform.localScale = Vector3.one * (handScale < 1f ? size : 1f);
+
+        // It hangs a little, and pulls straight while it's wound in with something on it. (Only you and the host know the
+        // key is held: everyone else sees it by the rope getting shorter.)
+        float length = Vector3.Distance(ring, from), longer = length - ropeWas;
+        ropeWas = length;
+        bool pulling = state == Harpoon.Hooked && ((base.IsOwner && reelSent) || (IsServerInitialized && reelHeld) || longer < -0.5f * dt);
+        float sag = pulling ? 0f : state == Harpoon.Hooked && w.Rope - length < 0.5f ? 0.003f : state == Harpoon.Returning ? 0.012f : 0.03f;
+        ropeSag = Mathf.MoveTowards(ropeSag, sag, dt * (sag < ropeSag ? 0.25f : 0.06f));
+        reelTurn = HarpoonLooks.Turn(reelTurn, longer, dt);
+        rope.Draw(ring, from, ropeSag, eye, handScale);
+    }
+
+    // The gun as this PC shows it: in your own hands (drawn smaller and nearer to your eyes than life, FirstPersonHands) or
+    // in your Keeper's for everyone else. Null while it's not out.
+    private GameObject GunShown(out Vector3 eye, out float handScale)
+    {
+        bool mine = base.IsOwner && view != null;
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        GameObject gun = held == null || held.weapon == null || !held.weapon.tethered ? null : mine ? inventory.ViewVisual : inventory.HandVisual;
+        Camera cam = mine ? view : Camera.main;
+        eye = cam != null ? cam.transform.position : transform.position;
+        handScale = mine && gun != null ? Mathf.Min(1f, gun.transform.lossyScale.x / Mathf.Max(0.01f, held.viewScale)) : 1f;
+        return gun;
+    }
+
+    // Where a point on your own hands' gun would be at life size: on the same line from your eyes, so it looks the same.
+    private static Vector3 LifeSize(Vector3 drawn, Vector3 eye, float handScale) =>
+        handScale < 1f ? eye + (drawn - eye) / handScale : drawn;
+
+    // Where the harpoon sits in the barrel, at life size.
+    private Vector3 HarpoonHome()
+    {
+        GameObject gun = GunShown(out Vector3 eye, out float handScale);
+        return gun != null ? LifeSize(gun.transform.TransformPoint(HarpoonLooks.Home), eye, handScale) : Muzzle();
     }
 
     // This PC's copy flies on; once it lands or is spent it waits there for the host's word.
@@ -1350,7 +1628,7 @@ public class PlayerWeapons : NetworkBehaviour
         head = lPos;
     }
 
-    // Where the rope leaves the gun: in front of your view for you, at the gun hand for everyone else.
+    // Where the rope leaves if the gun itself isn't showing: in front of your view for you, at the gun hand for everyone else.
     private Vector3 Muzzle()
     {
         if (base.IsOwner && view != null)
@@ -1365,21 +1643,12 @@ public class PlayerWeapons : NetworkBehaviour
         {
             headLook = new GameObject("Harpoon");
             HarpoonFlight.MakeLook(w, headLook.transform);
-            if (ropeMaterial == null)
-            {
-                ropeMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                ropeMaterial.SetColor("_BaseColor", new Color(0.55f, 0.45f, 0.3f));
-            }
-            rope = new GameObject("HarpoonRope").AddComponent<LineRenderer>();
-            rope.sharedMaterial = ropeMaterial;
-            rope.positionCount = 2;
-            rope.startWidth = rope.endWidth = 0.015f;
-            rope.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rope = new HarpoonLooks.Rope();
         }
         if (headLook == null || headShown == on) return;
         headShown = on;
         headLook.SetActive(on);
-        rope.gameObject.SetActive(on);
+        rope.Show(on);
     }
 
     // Host: the first thing a swing reaches that can take a hit (players and our own boat don't count). widthScale /

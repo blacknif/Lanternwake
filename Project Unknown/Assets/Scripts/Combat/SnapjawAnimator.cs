@@ -529,7 +529,7 @@ public class SnapjawAnimator : MonoBehaviour
     {
         Transform best = null;
         float bestSq = lookRange * lookRange;
-        foreach (PlayerIdentity p in FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None))
+        foreach (PlayerIdentity p in FindObjectsByType<PlayerIdentity>())
         {
             if (p == null) continue;
             if (p.TryGetComponent(out PlayerHealth h) && h.IsDowned) continue;

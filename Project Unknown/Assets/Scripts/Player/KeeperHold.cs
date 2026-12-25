@@ -128,14 +128,14 @@ public class KeeperHold : MonoBehaviour
         Vector3 elbow = weapons != null ? weapons.GuardElbow(lastItem, elbowDirection) : elbowDirection;   // crewmates see the guard's elbow too
         Vector3 pole = right.Upper.position + body.rotation * elbow;
         right.Solve(gripPos, gripRot, pole, weight, forearmTwist);
-        if (lastItem.handleRadius > 0f) right.Wrap(lastItem.handleRadius, weight);   // round the handle, on its surface
+        if (lastItem.handleRadius > 0f) right.Wrap(lastItem.handleRadius, weight * (weapons != null ? weapons.GripClosed(lastItem) : 1f));   // round the handle, on its surface
         else right.Curl(lastItem.grip * weight, lastItem.thumbWrap);
         if (left != null && weapons != null && weapons.UsesSecondHand(lastItem))   // a two-handed weapon, or the Revolver being loaded
         {
             // A two-handed weapon (the axe): the left hand along the handle from the right, so crewmates see both hands on it.
             weapons.SecondHand(lastItem, 1f, out Vector3 at, out Quaternion turn);
             Vector3 mirroredElbow = new Vector3(-elbowDirection.x, elbowDirection.y, elbowDirection.z);
-            left.HoldSameHandle(right, at, turn, lastItem.handleRadius, left.Upper.position + body.rotation * weapons.SecondElbow(lastItem, mirroredElbow), weight, forearmTwist);
+            left.HoldSameHandle(right, at, turn, weapons.SecondRadius(lastItem), left.Upper.position + body.rotation * weapons.SecondElbow(lastItem, mirroredElbow), weight, forearmTwist);
         }
     }
 

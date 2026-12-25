@@ -138,7 +138,7 @@ public static class RadarSetup
 
         // Islands on the radar: every terrain gets a RadarTarget named after it (the name the chart uses).
         int islands = 0;
-        foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include))
         {
             if (t.GetComponent<RadarTarget>() != null) continue;
             RadarTarget target = Undo.AddComponent<RadarTarget>(t.gameObject);

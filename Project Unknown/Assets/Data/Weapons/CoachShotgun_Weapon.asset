@@ -20,6 +20,8 @@ MonoBehaviour:
   reloadSeconds: 1.2
   maxAmmo: 24
   reloadPerShell: 1
+  shellLoad: 0
+  leverAction: 0
   openSeconds: 0.35
   shellSeconds: 0.55
   closeSeconds: 0.25
@@ -27,9 +29,16 @@ MonoBehaviour:
   projectileGravity: 1
   range: 20
   underwaterRange: 1
+  hipSpreadDegrees: 0
+  aimDownSights: 1
+  aimHandPosition: {x: 0.004999999, y: -0.085, z: 0.29}
+  aimPitch: 0.4
+  aimZoom: 1.15
+  aimWalk: 0.65
   pellets: 8
   spreadDegrees: 6
-  projectileModel: {fileID: 1405758944911367507, guid: 8b8eb58cf7b08d54281ab47a7aa3f36d, type: 3}
+  projectileModel: {fileID: 919132149155446097, guid: e080cba4301d7184886f636632087447, type: 3}
+  roundModel: {fileID: 919132149155446097, guid: 80d270219163e7141af0981e94939f72, type: 3}
   stickSeconds: 0.05
   tethered: 0
   ropeLength: 25

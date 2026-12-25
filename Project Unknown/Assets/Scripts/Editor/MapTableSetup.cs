@@ -123,7 +123,7 @@ public static class MapTableSetup
         so.ApplyModifiedPropertiesWithoutUndo();
 
         string mapNote = AddCrewMap(boat);
-        if (Object.FindObjectsByType<RadarTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 0)
+        if (Object.FindObjectsByType<RadarTarget>(FindObjectsInactive.Include).Length == 0)
             Debug.LogWarning("[MapTableSetup] No RadarTarget on the islands: run Lanternwake → Boat → Add Radar Next To Helm, or the map won't name places or show bought charts.");
 
         Selection.activeGameObject = root.gameObject;
@@ -145,7 +145,7 @@ public static class MapTableSetup
         CrewMap map = Undo.AddComponent<CrewMap>(chart.gameObject);
         Vector2 centre = new Vector2(boat.position.x, boat.position.z);
         string where = "the boat";
-        foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include))
             if (t.terrainData != null && t.name.IndexOf("Driftwood", System.StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 Vector3 p = t.transform.position, s = t.terrainData.size;

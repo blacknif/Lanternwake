@@ -10,6 +10,8 @@
 // to the cradle.
 // The host decides; everyone sees it through two SyncVars. Lanternwake → World → Add Shallows Lighthouse At Scene View
 // builds a placeholder tower with one.
+// Every region has its own: only the first (the Shallows) moves the story stage on, the others remember "<region> relit".
+// Lanternfall's stands inside the great lens (Lanternwake → World → Mistwood → 3. Add Lanternfall Light).
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
@@ -40,6 +42,10 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     [SerializeField] private ItemData lensShard;
     [Tooltip("Which shard this is on the Lens Stand (the Shallows = 1).")]
     [SerializeField, Range(1, 3)] private int lensOrder = 1;
+    [Tooltip("The story stage this one belongs to (the Shallows = 2). 0 = it doesn't touch the story stage, only its own save flag.")]
+    [SerializeField, Min(0)] private int storyStage = 2;
+    [Tooltip("Where the Lens Shard appears. Empty = above the heart.")]
+    [SerializeField] private Transform shardSpot;
     [Tooltip("The map fills in the region's weather box; with no box, this many metres round the lighthouse (X, Z).")]
     [SerializeField] private Vector2 revealSize = new Vector2(900f, 900f);
 
@@ -87,6 +93,15 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     public Stage Now => (Stage)stage.Value;
     public string Region => region;
     private string HeartFlag => $"{region} heart placed";
+    private string RelitFlag => $"{region} relit";
+
+    /// <summary>This region's lighthouse in the open scene, or null.</summary>
+    public static Lighthouse Of(string region)
+    {
+        foreach (Lighthouse l in FindObjectsByType<Lighthouse>())
+            if (l.region == region) return l;
+        return null;
+    }
 
     private void Awake()
     {
@@ -123,8 +138,9 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         {
             if (!WorldSave.IsLoaded && WorldSave.Instance != null) return;
             checkedSave = true;
+            WorldSave save = WorldSave.Instance;
             bool relit = (WeatherSync.Instance != null && WeatherSync.Instance.IsRelit(region)) ||
-                         (WorldSave.Instance != null && WorldSave.Instance.StoryStage >= 2);
+                         (save != null && (save.HasFlag(RelitFlag) || (storyStage > 0 && save.StoryStage >= storyStage)));
             if (relit) { stage.Value = (byte)Stage.Lit; progress.Value = 1f; }
             else if (WorldSave.Instance != null && WorldSave.Instance.HasFlag(HeartFlag)) stage.Value = (byte)Stage.HeartIn;
             nextShardCheck = Time.time + 8f;   // let hotbars and boat items come back from the save first
@@ -162,12 +178,12 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     private void PlaceServerRpc(NetworkConnection caller = null)
     {
         NetworkObject player = caller?.FirstObject;
-        if (player == null || Now != Stage.Dark || !CanReach(player.transform)) return;
+        if (emberHeart == null || player == null || Now != Stage.Dark || !CanReach(player.transform)) return;
         if (!player.TryGetComponent(out PlayerInventory inventory) || !inventory.TakeCarried(emberHeart)) return;
         stage.Value = (byte)Stage.HeartIn;
         progress.Value = 0f;
         if (WorldSave.Instance != null) { WorldSave.Instance.SetFlag(HeartFlag); WorldSave.Instance.SaveNow(); }
-        Debug.Log($"[Lighthouse] The Ember Heart is in the {region} lamp. Hold E together to wake it.", this);
+        Debug.Log($"[Lighthouse] The {emberHeart.displayName} is in the {region} lamp. Hold E together to wake it.", this);
     }
 
     [ServerRpc(RequireOwnership = false)]
@@ -186,7 +202,7 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         holders.Clear();
         if (WeatherSync.Instance != null)
         {
-            WeatherSync.Instance.SetRegionRelit(region, true);
+            if (WeatherSync.Instance.HasRegion(region)) WeatherSync.Instance.SetRegionRelit(region, true);
             Bounds area;
             bool hasArea = WeatherSync.Instance.AreaBounds(region, out area);
             if (CrewMap.Instance != null)
@@ -199,7 +215,8 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         SpawnShard();
         if (WorldSave.Instance != null)
         {
-            WorldSave.Instance.StoryStage = Mathf.Max(WorldSave.Instance.StoryStage, 2);
+            WorldSave.Instance.SetFlag(RelitFlag);
+            if (storyStage > 0) WorldSave.Instance.StoryStage = Mathf.Max(WorldSave.Instance.StoryStage, storyStage);
             WorldSave.Instance.SaveNow();
         }
         RelitObserversRpc();
@@ -210,7 +227,7 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     private void SpawnShard()
     {
         if (lensShard == null || lensShard.worldPrefab == null) { Debug.LogWarning("[Lighthouse] No Lens Shard item set (Create Lens Shard Item).", this); return; }
-        Vector3 from = heart != null ? heart.transform.position + Vector3.up * 0.4f : transform.position + transform.forward * 3f + Vector3.up * 1.5f;
+        Vector3 from = shardSpot != null ? shardSpot.position : heart != null ? heart.transform.position + Vector3.up * 0.4f : transform.position + transform.forward * 3f + Vector3.up * 1.5f;
         GameObject go = WorldItem.FromPool(lensShard.worldPrefab, from, Quaternion.identity);
         ServerManager.Spawn(go);
         if (go.TryGetComponent(out WorldItem w)) w.Launch(Vector3.up * 2.5f + transform.forward * 1.2f);
@@ -224,7 +241,7 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         if (lensShard == null || Time.time < nextShardCheck) return;
         nextShardCheck = Time.time + 10f;
         if (LensStand.Instance == null || LensStand.Instance.Placed >= lensOrder) return;
-        foreach (WorldItem w in FindObjectsByType<WorldItem>(FindObjectsSortMode.None))
+        foreach (WorldItem w in FindObjectsByType<WorldItem>())
             if (w != null && w.Data == lensShard && !w.Taken) return;
         foreach (PlayerIdentity p in PlayerIdentity.OnServer)
             if (p != null && p.TryGetComponent(out PlayerInventory inv) && inv.CarryingHeavy && inv.HeldItem == lensShard) return;
@@ -239,7 +256,7 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         Now == Stage.HeartIn || (Now == Stage.Dark && Carrying(who));
 
     public string GetPrompt(PlayerInteractor who) =>
-        Now == Stage.HeartIn ? "Light the lamp" : Now == Stage.Dark && Carrying(who) ? "Place the Ember Heart" : null;
+        Now == Stage.HeartIn ? "Light the lamp" : Now == Stage.Dark && Carrying(who) ? $"Place the {emberHeart.displayName}" : null;
 
     public void Interact(PlayerInteractor who)
     {
@@ -249,7 +266,7 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
     public void SetHolding(PlayerInteractor who, bool holding) => HoldServerRpc(holding);
 
     private bool Carrying(PlayerInteractor who) =>
-        who != null && who.Inventory != null && who.Inventory.CarryingHeavy && who.Inventory.HeldItem == emberHeart;
+        emberHeart != null && who != null && who.Inventory != null && who.Inventory.CarryingHeavy && who.Inventory.HeldItem == emberHeart;
 
     // ============ Everyone: how it looks ============
     [ObserversRpc(RunLocally = true)]
@@ -333,10 +350,11 @@ public class Lighthouse : NetworkBehaviour, IInteractable, ISharedHold
         stage.Value = (byte)Stage.Dark;
         progress.Value = 0f;
         holders.Clear();
-        if (WeatherSync.Instance != null) WeatherSync.Instance.SetRegionRelit(region, false);
+        if (WeatherSync.Instance != null && WeatherSync.Instance.HasRegion(region)) WeatherSync.Instance.SetRegionRelit(region, false);
         if (WorldSave.Instance != null)
         {
-            WorldSave.Instance.StoryStage = Mathf.Min(WorldSave.Instance.StoryStage, 1);
+            if (storyStage > 0) WorldSave.Instance.StoryStage = Mathf.Min(WorldSave.Instance.StoryStage, storyStage - 1);
+            WorldSave.Instance.ClearFlag(RelitFlag);
             WorldSave.Instance.ClearFlag(HeartFlag);
         }
         Debug.Log($"[Lighthouse] {region} lighthouse put out (test). The map and chart keep what they showed.", this);

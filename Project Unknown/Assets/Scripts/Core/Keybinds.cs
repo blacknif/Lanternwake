@@ -11,7 +11,7 @@ public enum Bind
 {
     Forward, Back, Left, Right, Jump, Sprint, SwimDown,
     Interact, Drop, Use, Aim, Reload,
-    Slot1, Slot2, Slot3, Mute, Radar,
+    Slot1, Slot2, Slot3, Mute, Radar, Inspect,
 }
 
 public static class Keybinds
@@ -37,6 +37,7 @@ public static class Keybinds
         Binding.Of(Key.Space), Binding.Of(Key.LeftShift), Binding.Of(Key.LeftCtrl),
         Binding.Of(Key.E), Binding.Of(Key.G), Binding.Mouse(0), Binding.Mouse(1), Binding.Of(Key.R),
         Binding.Of(Key.Digit1), Binding.Of(Key.Digit2), Binding.Of(Key.Digit3), Binding.Of(Key.M), Binding.Of(Key.Tab),
+        Binding.Of(Key.F),
     };
 
     private static readonly Binding[] current = new Binding[Count];
