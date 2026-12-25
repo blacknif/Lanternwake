@@ -169,6 +169,7 @@ public static class CoachGun
             body.linearVelocity = v.TransformDirection(new Vector3((i == 0 ? -0.4f : 0.4f), 1.6f, -1.2f)) * (inView ? 1f : 1f);
             body.angularVelocity = Random.insideUnitSphere * 12f;
             EffectPool.ReleaseAfter(shell, inView ? 0.8f : 4f);
+            Effects.Wisp(shell.transform.position, 0.8f * v.lossyScale.x, 10f);   // smoke out of the open barrel
         }
     }
 

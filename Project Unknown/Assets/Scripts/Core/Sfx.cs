@@ -18,6 +18,7 @@ public static class Sfx
     // Unity drops the highest numbers first when too many sounds play (0 = never, default 128).
     private static int PriorityOf(string name) =>
         name.StartsWith("snapjaw") ? 20 :
+        name == "shot" ? 30 :
         name.StartsWith("creature") || name.StartsWith("eel") || name.StartsWith("crab") || name.StartsWith("harpoon") ? 60 :
         name.StartsWith("step") || name == "swim" || name == "boat_creak" ? 220 :
         name.StartsWith("ui") ? 40 : 128;

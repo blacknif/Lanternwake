@@ -323,10 +323,20 @@ public class PlayerWeapons : NetworkBehaviour
             drawnItem = held;
             if (held != null && held.weapon != null && (held.weapon.drawFlourish || held.weapon.CanInspect)) drawnAt = Time.time;
             harpoonOut = false;   // put away while it was out: it's simply loaded, no knock
+            soon.Clear();
+            if (trail != null) trail.Clear();
+            if (held != null && held.weapon != null && held.weapon.IsGun) PlaySound(WeaponSounds.Part("gun_draw"), 0.5f);
+            else if (IsBlade(held))
+            {
+                PlaySound(WeaponSounds.Part(held.weapon.IsCharged ? "gun_draw" : "blade_draw"), held.weapon.canParry ? 0.6f : 0.4f);
+                Trail.Glint(0.3f);
+            }
             hammerShown = barrelHammers[0] = barrelHammers[1] = 0f;   // the thumb cocks it as it comes out
         }
         UpdateInspect(held);
         bool up = Guarding && held != null && held.weapon != null && held.weapon.canParry;
+        if (up && !guardWasUp) PlaySound(WeaponSounds.Part("blade_guard"), 0.4f);
+        guardWasUp = up;
         guardBlend = Mathf.MoveTowards(guardBlend, up ? 1f : 0f, Time.deltaTime / 0.12f);
     }
 
@@ -387,9 +397,11 @@ public class PlayerWeapons : NetworkBehaviour
             inspectAge += Time.deltaTime * inspectWay;
             if (inspectHeld && inspectAge >= show.holdTo) { inspectAge = show.holdTo; inspectWay = -1; }
             else if (inspectHeld && inspectWay < 0 && inspectAge <= show.holdFrom) { inspectAge = show.holdFrom; inspectWay = 1; }
-            if (was < show.breakAt && inspectAge >= show.breakAt) PlaySound(WeaponSounds.Click(0));
-            if (was < shut && inspectAge >= shut) PlaySound(WeaponSounds.Click(2));
-            foreach (float at in show.swishes) if (was < at && inspectAge >= at) PlaySound(WeaponSounds.Swish);
+            if (was < show.breakAt && inspectAge >= show.breakAt) PlaySound(OpenSound(held.weapon));
+            if (was < shut && inspectAge >= shut) PlaySound(ShutSound(held.weapon));
+            if (show.spinAt > 0f && was < show.spinAt && inspectAge >= show.spinAt) PlaySound(WeaponSounds.Part("cylinder_spin"), 0.7f);
+            foreach (float at in show.swishes) if (was < at && inspectAge >= at) PlaySound(WeaponSounds.SwishOf(held.weapon), 0.6f);
+            if (IsBlade(held) && was < 0.95f && inspectAge >= 0.95f && inspectWay > 0) Trail.Glint(0f);
             if (inspectAge >= show.Seconds) inspecting = false;
         }
         // Cut short, it eases back in a blink; otherwise it's simply all there.
@@ -498,7 +510,7 @@ public class PlayerWeapons : NetworkBehaviour
         parriedAt = Time.time;
         parryWasPerfect = perfect;
         PlaySound(WeaponSounds.Clang);
-        MuzzleFlash.Play(at, Vector3.up);
+        MuzzleFlash.Clash(at, transform.forward + Vector3.up * 0.4f, perfect);
     }
 
     // Furthest a swing bends toward a creature (view metres): sideways, and down / up.
@@ -547,7 +559,11 @@ public class PlayerWeapons : NetworkBehaviour
         movement = GetComponent<PlayerMovement>();
         keeper = GetComponent<KeeperAnimator>();
         // Guests keep flying their own copy while the host's is in the air; once it lands (or comes back) the host's word counts.
-        harpoon.OnChange += (_, next, _) => { if (next != (byte)Harpoon.Flying && next != (byte)Harpoon.Ready) localFlying = false; };
+        harpoon.OnChange += (_, next, asServer) =>
+        {
+            if (!asServer && (next == (byte)Harpoon.Hooked || next == (byte)Harpoon.Stuck)) PlaySound(WeaponSounds.Part("rope_taut"), 0.7f);
+            if (next != (byte)Harpoon.Flying && next != (byte)Harpoon.Ready) localFlying = false;
+        };
         raising.OnChange += (_, next, _) => { if (next) raiseSeenAt = Time.time; };
     }
 
@@ -650,6 +666,7 @@ public class PlayerWeapons : NetworkBehaviour
         UpdateAim();
         if (base.IsOwner) UpdateGunHud();
         UpdateReelSound();
+        PlayWaiting();
     }
 
     private void LateUpdate()
@@ -658,6 +675,8 @@ public class PlayerWeapons : NetworkBehaviour
         PoseInHand();
         PoseBreakOpen();
         ShowHarpoonTier();
+        UpdateWisp();
+        UpdateTrail();
     }
 
     // Every PC: brass bands on a held Harpoon Gun for the crew's Harpoon tier (2 at Tier 2; 3 and a muzzle ring at
@@ -683,13 +702,13 @@ public class PlayerWeapons : NetworkBehaviour
     private void PoseHarpoonGun(ItemData held)
     {
         bool loaded = State == Harpoon.Ready && !localFlying;
-        if (loaded && harpoonOut) { homeAt = Time.time; harpoonCocked = false; PlaySound(WeaponSounds.Click(2)); }   // it knocks home
+        if (loaded && harpoonOut) { homeAt = Time.time; harpoonCocked = false; PlaySound(WeaponSounds.Part("harpoon_home", 2)); }   // it knocks home
         harpoonOut = !loaded;
         float sinceHome = Time.time - homeAt;
         if (loaded && !harpoonCocked && sinceHome > HarpoonLooks.CockAfter)
         {
             harpoonCocked = true;
-            if (sinceHome < 1f) PlaySound(WeaponSounds.Click(1));
+            if (sinceHome < 1f) PlaySound(WeaponSounds.Part("gun_cock", 1), 0.7f);
         }
         if (loaded) reelTurn = HarpoonLooks.Settle(reelTurn, Time.deltaTime);
         float cocked = HarpoonLooks.Hammer(lastWeapon == held.weapon ? Time.time - lastFire : 99f, loaded, sinceHome, Time.time - drawnAt, out float pulled);
@@ -864,13 +883,16 @@ public class PlayerWeapons : NetworkBehaviour
             case CoachGun.Step.Opening:
                 ejectFrom = b; ejectCount = a;
                 reloadStartedEmpty = b == 0;
-                if (w == null || w.shellLoad != ShellLoad.LoadingGate) PlaySound(WeaponSounds.Click(0));   // a lever rifle just turns over
+                if (w == null || w.shellLoad != ShellLoad.LoadingGate) PlaySound(OpenSound(w));   // a lever rifle just turns over
                 break;
             case CoachGun.Step.Inserting:
                 insertChamber = a; insertFromForeEnd = b == 1; insertClicked = false;
                 break;
             case CoachGun.Step.Closing:
-                if (w == null || w.shellLoad != ShellLoad.LoadingGate || reloadStartedEmpty) PlaySound(WeaponSounds.Click(2));   // shut, or a work of the lever
+                // As it really shuts, not as the hands start; an empty lever rifle works its lever.
+                if (w == null) break;
+                if (w.shellLoad != ShellLoad.LoadingGate) PlaySoon(w.closeSeconds * 0.6f, ShutSound(w), 1f);
+                else if (reloadStartedEmpty) LeverSounds(0.05f);
                 break;
         }
     }
@@ -891,6 +913,7 @@ public class PlayerWeapons : NetworkBehaviour
             PlaySound(WeaponSounds.Click(2));   // the lever's clack
             if (base.IsOwner) LeverRifle.EjectCase(inventory.ViewVisual, inView: true, w.roundModel);
             else LeverRifle.EjectCase(inventory.HandVisual, inView: false, w.roundModel);
+            PlaySoon(0.55f, WeaponSounds.Part("case_drop"), 0.35f);
         }
         if (w.shellLoad == ShellLoad.LoadingGate || !w.reloadPerShell)
         {
@@ -902,7 +925,7 @@ public class PlayerWeapons : NetworkBehaviour
             hammerShown = Mathf.MoveTowards(hammerShown, cocked, Time.deltaTime * (cocked > hammerShown ? RevolverLooks.DropSpeed : RevolverLooks.CockSpeed));
             LeverRifle.Pose(inventory.ViewVisual, lever, hasRound, roundAt, roundTurn, hammerShown, pulled, w.roundModel);
             LeverRifle.Pose(inventory.HandVisual, lever, hasRound, roundAt, roundTurn, hammerShown, pulled, w.roundModel);
-            if (step == CoachGun.Step.Inserting && !insertClicked && age >= w.shellSeconds * 0.9f) { insertClicked = true; PlaySound(WeaponSounds.Click(1)); }
+            if (step == CoachGun.Step.Inserting && !insertClicked && age >= w.shellSeconds * 0.9f) { insertClicked = true; PlaySound(WeaponSounds.Part("round_gate", 1)); }
             return;
         }
         float angle = CoachGun.BarrelAngle(step, age, w);
@@ -918,6 +941,7 @@ public class PlayerWeapons : NetworkBehaviour
             float hammer = step == CoachGun.Step.None && i < toFire && Time.time - drawnAt > 0.28f ? RevolverLooks.CockedAngle : 0f;
             barrelHammers[i] = Mathf.MoveTowards(barrelHammers[i], hammer, Time.deltaTime * (hammer > barrelHammers[i] ? RevolverLooks.DropSpeed : RevolverLooks.CockSpeed));
         }
+        ListenForCock(Mathf.Min(barrelHammers[0], barrelHammers[1]));   // both together, after a reload
         RevolverLooks.Hammer(sinceShot, 0f, false, out float trigger);
         CoachGun.Pose(inventory.ViewVisual, angle, loaded, inHand, shellAt, shellTurn, barrelHammers, toFire, trigger, w.roundModel);
         CoachGun.Pose(inventory.HandVisual, angle, loaded, inHand, shellAt, shellTurn, barrelHammers, toFire, trigger, w.roundModel);
@@ -925,12 +949,13 @@ public class PlayerWeapons : NetworkBehaviour
         {
             if (base.IsOwner) CoachGun.Eject(inventory.ViewVisual, ejectFrom, ejectCount, inView: true, w.roundModel);
             else CoachGun.Eject(inventory.HandVisual, ejectFrom, ejectCount, inView: false, w.roundModel);
+            for (int i = 0; i < ejectCount; i++) PlaySoon(0.45f + i * 0.09f, WeaponSounds.Part("shell_drop"), 0.4f);
             ejectCount = 0;
         }
         if (step == CoachGun.Step.Inserting && !insertClicked && age >= w.shellSeconds * 0.9f)
         {
             insertClicked = true;
-            PlaySound(WeaponSounds.Click(1));
+            PlaySound(WeaponSounds.Part("shell_in", 1));
         }
     }
 
@@ -959,6 +984,7 @@ public class PlayerWeapons : NetworkBehaviour
         {
             if (base.IsOwner) RevolverLooks.Eject(inventory.ViewVisual, ejectFrom, ejectCount, spin, inView: true, w.roundModel);
             else RevolverLooks.Eject(inventory.HandVisual, ejectFrom, ejectCount, spin, inView: false, w.roundModel);
+            for (int i = 0; i < Mathf.Min(ejectCount, 4); i++) PlaySoon(0.42f + i * 0.07f, WeaponSounds.Part("case_drop"), 0.35f);
             ejectCount = 0;
         }
         bool casesOut = open || step == CoachGun.Step.Inserting || step == CoachGun.Step.Closing;
@@ -970,9 +996,10 @@ public class PlayerWeapons : NetworkBehaviour
         float hammer = RevolverLooks.Hammer(Time.time - lastFire, w.shotInterval, ready, out float trigger);
         // Never a jump: after a reload it's drawn back at the thumb's pace.
         hammerShown = Mathf.MoveTowards(hammerShown, hammer, Time.deltaTime * (hammer > hammerShown ? RevolverLooks.DropSpeed : RevolverLooks.CockSpeed));
+        ListenForCock(hammerShown);
         RevolverLooks.Pose(inventory.ViewVisual, angle, spin, live, casesOut, home ? insertChamber : -1, inHand, roundAt, roundTurn, hammerShown, trigger, w.roundModel);
         RevolverLooks.Pose(inventory.HandVisual, angle, spin, live, casesOut, home ? insertChamber : -1, inHand, roundAt, roundTurn, hammerShown, trigger, w.roundModel);
-        if (home && !insertClicked) { insertClicked = true; PlaySound(WeaponSounds.Click(1)); }
+        if (home && !insertClicked) { insertClicked = true; PlaySound(WeaponSounds.Part("round_in", 1), 0.8f); }
     }
 
     /// <summary>Which way the left elbow points (the hands' own frame), given its normal way: tucked down while it loads
@@ -1043,14 +1070,18 @@ public class PlayerWeapons : NetworkBehaviour
             lastFire = Time.time;
             lastWeapon = w;
             swingReach = ReachToward(view.transform, w);
-            PlaySound(WeaponSounds.Swish);
+            SwingSound(w, step);
             localLand = new PendingSwing { weapon = w, step = step, eyes = view.transform.position, dir = view.transform.forward, at = Time.time + w.HitDelay(step) };
             BladeServerRpc(view.transform.position, view.transform.forward, (byte)step, swingReach);
             return;
         }
         if (w.UsesAmmo && localLoaded <= 0)
         {
-            if (Keybinds.Pressed(Bind.Use)) GameHud.RoundsEmpty();                // the empty shells blink
+            if (Keybinds.Pressed(Bind.Use))                                       // the empty shells blink, the hammer falls on nothing
+            {
+                GameHud.RoundsEmpty();
+                if (ShownStep(w, out _) == CoachGun.Step.None) PlaySound(WeaponSounds.Part("gun_dry", 1), 0.7f);
+            }
             if (slot.Ammo > 0 && Keybinds.Pressed(Bind.Use)) ReloadServerRpc();   // empty: click = reload
             return;
         }
@@ -1175,6 +1206,7 @@ public class PlayerWeapons : NetworkBehaviour
             serverNextShot = Time.time + w.shotInterval;
             lastFire = Time.time; lastWeapon = w;
             PlaySound(FireClip(w));
+            if (!base.IsOwner) ShotLooks(w, dir);   // the owner's own PC already showed it
             ShotObserversRpc(origin, dir);
             return;
         }
@@ -1215,7 +1247,7 @@ public class PlayerWeapons : NetworkBehaviour
         serverLastSwing = Time.time;
         serverBladeWeapon = w;
         serverNextShot = Time.time + w.SwingSeconds(s);
-        if (!base.IsOwner) { comboStep = s; lastFire = Time.time; lastWeapon = w; swingReach = reach; PlaySound(WeaponSounds.Swish); }
+        if (!base.IsOwner) { comboStep = s; lastFire = Time.time; lastWeapon = w; swingReach = reach; SwingSound(w, s); }
 
         // The hit lands as the blade cuts through, after the wind-up (ServerBladeLand), aimed where you looked as you swung.
         bool riposte = Time.time <= riposteUntil;   // the first swing after a perfect parry
@@ -1248,9 +1280,17 @@ public class PlayerWeapons : NetworkBehaviour
         WeaponData w = p.weapon;
         float damage = w.IsCharged ? w.damage * Mathf.Lerp(w.tapShare, 1f, p.charge)
                      : w.damage * (w.IsFinisher(p.step) ? w.finisherMultiplier : 1f) * (p.riposte ? w.riposteMultiplier : 1f);
-        if (!FindSwingTarget(w, p.eyes, p.dir, width, reach, out IDamageable target, out Vector3 point)) return;
+        if (!FindSwingTarget(w, p.eyes, p.dir, width, reach, out IDamageable target, out Vector3 point))
+        {
+            if (!SwingWall(w, p.eyes, p.dir, reach, out RaycastHit wall)) return;
+            SurfaceKind kind = Surface.Of(wall);
+            if (!base.IsOwner) WallLooks(w, kind, wall.point, wall.normal, wall.collider.transform);   // the owner shows its own
+            BladeWallObserversRpc((byte)kind, wall.point, wall.normal);
+            return;
+        }
         ServerHitLanded(target.TakeHit(new HitInfo { damage = damage, kind = w.killType, point = point, direction = p.dir, attacker = NetworkObject }));
         PlayHitSound(w, point);
+        if (!base.IsOwner) HitLooks(w, point);
         BladeHitObserversRpc(point);
         Debug.Log($"[Weapons] {w.name} hit something at {point} for {damage:0.#}.");
         // A full-power chop knocks the creature back (over a quarter of a second, so it slides rather than jumps).
@@ -1292,7 +1332,7 @@ public class PlayerWeapons : NetworkBehaviour
         chopAt = Time.time;
         chopCharge = charge;
         nextShotLocal = Time.time + w.chopSeconds;
-        PlaySound(WeaponSounds.Swish);
+        PlaySound(WeaponSounds.SwishOf(w));
         localLand = new PendingSwing { weapon = w, eyes = view.transform.position, dir = view.transform.forward, at = Time.time + w.ChopHitDelay, charge = charge };
         ChopServerRpc(view.transform.position, view.transform.forward, charge);
     }
@@ -1319,7 +1359,7 @@ public class PlayerWeapons : NetworkBehaviour
         // No more charge than the host saw it held for (plus a little for lag).
         charge = Mathf.Min(Mathf.Clamp01(charge), Mathf.Clamp01((Time.time - serverRaiseStart + 0.15f) / w.chargeSeconds));
         serverNextShot = Time.time + w.chopSeconds;
-        if (!base.IsOwner) { chopAt = Time.time; chopCharge = charge; PlaySound(WeaponSounds.Swish); }
+        if (!base.IsOwner) { chopAt = Time.time; chopCharge = charge; PlaySound(WeaponSounds.SwishOf(w)); }
         serverLand = new PendingSwing { weapon = w, eyes = eyes, dir = dir, at = Time.time + w.ChopHitDelay, charge = charge };
         ChopObserversRpc(charge);
     }
@@ -1330,7 +1370,7 @@ public class PlayerWeapons : NetworkBehaviour
         if (IsServerInitialized) return;   // the host has shown it already
         chopAt = Time.time;
         chopCharge = charge;
-        PlaySound(WeaponSounds.Swish);
+        PlaySound(WeaponSounds.SwishOf(HeldWeapon));
     }
 
     // Owner: the moment your swing lands, felt straight away (a guest doesn't wait for the host): if the blade meets a
@@ -1344,7 +1384,14 @@ public class PlayerWeapons : NetworkBehaviour
         localLand = default;
         if (HeldWeapon != p.weapon || HandsBlocked) return;
         BladeShape(p.weapon, p.step, out float width, out float reach);
-        if (!FindSwingTarget(p.weapon, p.eyes, p.dir, width, reach, out _, out Vector3 point)) return;
+        if (!FindSwingTarget(p.weapon, p.eyes, p.dir, width, reach, out _, out Vector3 point))
+        {
+            if (!SwingWall(p.weapon, p.eyes, p.dir, reach, out RaycastHit wall)) return;
+            WallLooks(p.weapon, Surface.Of(wall), wall.point, wall.normal, wall.collider.transform);
+            if (p.weapon.IsCharged) chopAt += HitStopSeconds;
+            return;
+        }
+        HitLooks(p.weapon, point);
         if (p.weapon.IsCharged) chopAt += HitStopSeconds;          // the axe bites and sticks for a moment
         else if (lastWeapon == p.weapon) lastFire += HitStopSeconds;   // the swing's clock stops: the blade sticks for a moment
         if (!IsServerInitialized) PlayHitSound(p.weapon, point);   // the host hears it from its own hit
@@ -1356,7 +1403,71 @@ public class PlayerWeapons : NetworkBehaviour
     {
         if (IsServerInitialized) return;   // the host played it already
         WeaponData w = HeldWeapon;
-        if (w != null) PlayHitSound(w, point);
+        if (w == null) return;
+        PlayHitSound(w, point);
+        HitLooks(w, point);
+    }
+
+    [ObserversRpc(ExcludeOwner = true)]
+    private void BladeWallObserversRpc(byte kind, Vector3 point, Vector3 normal)
+    {
+        if (IsServerInitialized) return;   // the host showed it already
+        WeaponData w = HeldWeapon;
+        if (w != null) WallLooks(w, (SurfaceKind)kind, point, normal, null);
+    }
+
+    // ---- what a blade looks and sounds like, on every PC ----
+    private static bool IsBlade(ItemData item) => item != null && item.weapon != null && (item.weapon.IsCombo || item.weapon.IsCharged);
+
+    private BladeTrail trail;
+    private bool guardWasUp, wasFullyRaised;
+    private BladeTrail Trail => trail != null ? trail : trail = BladeTrail.Make(base.IsOwner && view != null ? view.transform : transform);
+
+    // After the hands have moved: the streak behind the edge, and the glint when an axe is all the way up.
+    private void UpdateTrail()
+    {
+        ItemData held = inventory != null ? inventory.HeldItem : null;
+        if (!IsBlade(held)) return;
+        WeaponData w = held.weapon;
+        GameObject blade = base.IsOwner && view != null ? inventory.ViewVisual : inventory.HandVisual;
+        if (blade == null) return;
+        bool raised = base.IsOwner ? localRaising : raising.Value;
+        bool full = w.IsCharged && raised && Time.time - (base.IsOwner ? localRaiseStart : raiseSeenAt) >= w.chargeSeconds;
+        if (full && !wasFullyRaised) Trail.Glint(0f, atTip: true);
+        wasFullyRaised = full;
+        float age = w.IsCharged ? (raised ? -1f : Time.time - chopAt) : lastWeapon == w ? Time.time - lastFire : -1f;
+        bool stab = w.IsFinisher(comboStep);
+        Trail.Step(w, blade.transform, age >= 0f && w.Cutting(age, comboStep), stab, w.IsCharged ? Mathf.Lerp(0.55f, 1f, chopCharge) : stab ? 1f : 0.9f);
+    }
+
+    // The whoosh comes with the cut, not with the wind-up before it (its loudest moment is about 0.08 s in).
+    private void SwingSound(WeaponData w, int step) => PlaySoon(Mathf.Max(0f, w.HitDelay(step) - 0.08f), WeaponSounds.SwishOf(w), w.IsFinisher(step) ? 1f : 0.85f);
+
+    // It lands on a creature: a nick of light and pale wisps, no blood.
+    private void HitLooks(WeaponData w, Vector3 point)
+    {
+        if (!w.IsCombo && !w.IsCharged) return;
+        Vector3 back = transform.position + Vector3.up * 1.5f - point;
+        Effects.Play("Hit Creature", point, Effects.Facing(back), 1.6f, w.IsCharged ? 1f : w.canParry ? 0.75f : 0.55f);
+    }
+
+    // Nothing alive in the way, but a wall, a tree or the ground.
+    private static bool SwingWall(WeaponData w, Vector3 eyes, Vector3 dir, float reach, out RaycastHit wall)
+    {
+        wall = default;
+        return (w.IsCombo || w.IsCharged) && Physics.Raycast(eyes, dir, out wall, w.meleeRange * reach, HarpoonFlight.Mask, QueryTriggerInteraction.Ignore);
+    }
+
+    private void WallLooks(WeaponData w, SurfaceKind kind, Vector3 at, Vector3 normal, Transform on)
+    {
+        float size = w.IsCharged ? 1.1f : w.canParry ? 0.6f : 0.4f;
+        string graph = kind == SurfaceKind.Wood ? "Hit Wood" : kind == SurfaceKind.Sand ? "Hit Sand" : kind == SurfaceKind.Grass ? "Hit Grass" : "Hit Stone";
+        Effects.Play(graph, at, Effects.Facing(normal), 1.6f, size);
+        if (kind == SurfaceKind.Rock) Effects.Play("Clash", at, Effects.Facing(normal), 1f, size * 0.7f);   // steel on stone
+        bool chop = w.IsCharged && kind == SurfaceKind.Wood;
+        AudioClip own = chop ? Sfx.Clip("chop_wood") : kind == SurfaceKind.Rock ? Sfx.Clip("blade_stone") : null;
+        if (own != null) Sfx.PlayClip(own, "blade_wall", at, w.IsCharged ? 1f : 0.6f, 35f, 0.08f);
+        else Sfx.PlayClip(WeaponSounds.Impact(kind), "blade_wall", at, w.IsCharged ? 0.8f : 0.45f, 30f, 0.1f);
     }
 
     private float serverLastSwing = -100f;
@@ -1372,7 +1483,7 @@ public class PlayerWeapons : NetworkBehaviour
         swingReach = reach;
         lastFire = Time.time;
         lastWeapon = w;
-        PlaySound(WeaponSounds.Swish);
+        SwingSound(w, step);
     }
 
     [ServerRpc]
@@ -1513,14 +1624,85 @@ public class PlayerWeapons : NetworkBehaviour
     {
         lastFire = Time.time;
         lastWeapon = w;
-        if (visible) PlaySound(FireClip(w));
-        if (visible && w.killType == KillType.Gun) MuzzleFlash.Play(Muzzle(), dir);
+        if (visible) ShotSounds(w);
+        if (visible && w.killType == KillType.Gun) ShotLooks(w, dir);
         if (visible && w.leverAction) caseAt = Time.time + LeverRifle.CycleSeconds * 0.45f;   // out as the lever comes down
         if (visible && w.shellLoad == ShellLoad.TopBreak && w.reloadPerShell) cylinderTurns += 1f;   // the hammer turns the cylinder on
         if (w.IsGun)
             for (int p = 0; p < Mathf.Max(1, w.pellets); p++)   // a shotgun: its pellets, in the same spread on every PC
                 HarpoonFlight.Launch(w, origin, w.PelletDirection(dir, p), authoritative, visible, NetworkObject, p);
         else if (authoritative) Swing(w, origin - dir * muzzleForward, dir, w.damage, 1f, 1f);
+    }
+
+    // Every PC: fire and smoke at the end of the barrel, and a moment later a thread of smoke that stays with it.
+    private void ShotLooks(WeaponData w, Vector3 dir)
+    {
+        shotTip = MuzzleFlash.Tip(w);
+        // The Coach Shotgun fires its right barrel first, then the left: whichever hammer is still back.
+        if (w.pellets > 1) shotTip.x += barrelHammers[1] < RevolverLooks.CockedAngle * 0.5f || barrelHammers[0] > RevolverLooks.CockedAngle * 0.5f ? MuzzleFlash.BarrelApart : -MuzzleFlash.BarrelApart;
+        if (UnderSea(OnGun(shotTip))) { wispAt = -1f; return; }   // no fire or smoke under water
+        flash = MuzzleFlash.Play(w, OnGun(shotTip), AlongBarrel(dir));
+        flashUntil = Time.time + 0.05f;
+        flashDir = dir;
+        if (MuzzleFlash.HasGap(w)) MuzzleFlash.PlayGap(w, OnGun(MuzzleFlash.CylinderGap), GunRight(dir));
+        wispAt = Time.time + 0.25f;
+        wispWeapon = w;
+    }
+
+    private static bool UnderSea(Vector3 at) => Ocean.Instance != null && at.y < Ocean.Instance.GetHeight(at);
+
+    // The way the barrel points as this PC shows it: fire leaves along it. If the arms are caught mid-move, the shot's own way.
+    private Vector3 AlongBarrel(Vector3 dir)
+    {
+        GameObject gun = GunShown(out _, out _, anyGun: true);
+        return gun != null && Vector3.Angle(gun.transform.forward, dir) < 25f ? gun.transform.forward : dir;
+    }
+    private Vector3 GunRight(Vector3 dir)
+    {
+        GameObject gun = GunShown(out _, out _, anyGun: true);
+        return gun != null ? gun.transform.right : Vector3.Cross(Vector3.up, dir).normalized;
+    }
+
+    private Vector3 shotTip, flashDir;
+    private float flashUntil;
+    private UnityEngine.VFX.VisualEffect flash;
+
+    // After the hands have moved: the fire stays on the barrel while it burns (you may be running, turning or sailing),
+    // then lets go, so the smoke is left behind in the air.
+    private void UpdateWisp()
+    {
+        if (flash != null)
+        {
+            if (Time.time > flashUntil) flash = null;
+            else flash.transform.SetPositionAndRotation(OnGun(shotTip), Effects.Facing(AlongBarrel(flashDir)));
+        }
+        if (wispAt > 0f && Time.time >= wispAt)
+        {
+            wispAt = -1f;
+            if (HeldWeapon == wispWeapon)
+            {
+                wisp = Effects.Wisp(OnGun(shotTip), wispWeapon.pellets > 1 ? 1.4f : 1f, 16f * wispWeapon.shotSmoke);
+                wispUntil = Time.time + 1f;
+            }
+        }
+        if (wisp == null) return;
+        if (Time.time > wispUntil || HeldWeapon != wispWeapon) { wisp = null; return; }   // it finishes by itself, and goes back to the pool
+        wisp.transform.position = OnGun(shotTip);
+    }
+    private float wispAt = -1f, wispUntil;
+    private WeaponData wispWeapon;
+    private UnityEngine.VFX.VisualEffect wisp;
+
+    // A point on the gun as this PC shows it (item space), at life size.
+    private Vector3 OnGun(Vector3 point)
+    {
+        GameObject gun = GunShown(out Vector3 eye, out float handScale, anyGun: true);
+        if (gun == null) return Muzzle();
+        Vector3 at = LifeSize(gun.transform.TransformPoint(point), eye, handScale);
+        // Right up against a wall, life size would be inside it: keep it on this side.
+        if (handScale < 1f && Physics.Linecast(eye, at, out RaycastHit wall, HarpoonFlight.Mask, QueryTriggerInteraction.Ignore))
+            at = eye + (at - eye) * Mathf.Max(0.1f, (wall.distance - 0.05f) / Mathf.Max(0.01f, Vector3.Distance(eye, at)));
+        return at;
     }
 
     // This PC's own copy of the harpoon's flight, shown until the host says where it landed.
@@ -1531,8 +1713,9 @@ public class PlayerWeapons : NetworkBehaviour
         lastWeapon = w;
         localFlying = true;
         lPos = origin; lVel = dir.normalized * w.projectileSpeed; lFlown = lUnder = 0f;
-        lLanded = false;
+        lLanded = landShown = false;
         if (!IsServerInitialized) PlaySound(FireClip(w));
+        if (base.IsOwner || !IsServerInitialized) ShotLooks(w, dir);   // the host shows a guest's with its sound
     }
 
     // Where the harpoon is drawn on this PC, and the rope from the gun to it.
@@ -1573,11 +1756,13 @@ public class PlayerWeapons : NetworkBehaviour
         flightShift *= Mathf.Exp(-10f * dt);
         if (state != Harpoon.Ready && state != Harpoon.Flying) flightShift = Vector3.zero;
         Vector3 at = head + flightShift;
+        HarpoonLanding(state, at, home, justFired);
 
         // Its point always away from the gun: it's wound in by the ring behind its head, tail first, back into the barrel.
         Vector3 along = at - home;
         if (along.sqrMagnitude > 0.04f) headLook.transform.rotation = Quaternion.LookRotation(along);
         else if (gun != null) headLook.transform.rotation = gun.transform.rotation;
+        if (state == Harpoon.Stuck) headLook.transform.rotation *= HarpoonLooks.Quiver(Time.time - landedAt);
         Vector3 ring = at + headLook.transform.rotation * HarpoonLooks.Ring;
         Vector3 from = Muzzle();
         if (gun != null) from = LifeSize(gun.transform.TransformPoint(HarpoonLooks.OffReel(gun.transform.InverseTransformPoint(ring))), eye, handScale);
@@ -1598,11 +1783,11 @@ public class PlayerWeapons : NetworkBehaviour
 
     // The gun as this PC shows it: in your own hands (drawn smaller and nearer to your eyes than life, FirstPersonHands) or
     // in your Keeper's for everyone else. Null while it's not out.
-    private GameObject GunShown(out Vector3 eye, out float handScale)
+    private GameObject GunShown(out Vector3 eye, out float handScale, bool anyGun = false)
     {
         bool mine = base.IsOwner && view != null;
         ItemData held = inventory != null ? inventory.HeldItem : null;
-        GameObject gun = held == null || held.weapon == null || !held.weapon.tethered ? null : mine ? inventory.ViewVisual : inventory.HandVisual;
+        GameObject gun = held == null || held.weapon == null || !(anyGun || held.weapon.tethered) ? null : mine ? inventory.ViewVisual : inventory.HandVisual;
         Camera cam = mine ? view : Camera.main;
         eye = cam != null ? cam.transform.position : transform.position;
         handScale = mine && gun != null ? Mathf.Min(1f, gun.transform.lossyScale.x / Mathf.Max(0.01f, held.viewScale)) : 1f;
@@ -1623,9 +1808,60 @@ public class PlayerWeapons : NetworkBehaviour
     // This PC's copy flies on; once it lands or is spent it waits there for the host's word.
     private void StepLocal(WeaponData w, float dt)
     {
-        if (w != null && !lLanded && HarpoonFlight.Step(w, ref lPos, ref lVel, ref lFlown, ref lUnder, dt, out _, out bool spent) | spent)
-            lLanded = true;
+        if (w != null && !lLanded)
+        {
+            bool hitIt = HarpoonFlight.Step(w, ref lPos, ref lVel, ref lFlown, ref lUnder, dt, out RaycastHit hit, out bool spent);
+            if (hitIt) ShowLanding(hit, lVel);   // at once: waiting for the host would look late
+            lLanded = hitIt || spent;
+        }
         head = lPos;
+    }
+
+    // ---- what the harpoon does where it lands, worked out by every PC from the harpoon it draws ----
+    private const float HarpoonSize = 1.5f;      // next to a bullet's hit
+    private Harpoon landState;                   // the state last frame
+    private bool landShown;                      // this shot's landing has been shown
+    private float landedAt = -100f;
+    private Vector3 drawnWas, landNormal;        // where it was drawn last frame; which way the surface faces
+    private SurfaceKind landKind;
+
+    private void HarpoonLanding(Harpoon state, Vector3 at, Vector3 home, bool justFired)
+    {
+        if (justFired) { landState = Harpoon.Ready; drawnWas = at; }
+        bool flying = state == Harpoon.Flying || (state == Harpoon.Ready && localFlying), landed = state == Harpoon.Hooked || state == Harpoon.Stuck;
+        // Down through the sea: a tall splash. Back up through it: a small one.
+        if ((flying || (landed && landState != state)) && HarpoonFlight.IntoSea(drawnWas, at, out Vector3 sea)) HarpoonSplash(sea, HarpoonSize, 0.9f);
+        else if (state == Harpoon.Returning && HarpoonFlight.IntoSea(at, drawnWas, out sea)) HarpoonSplash(sea, 0.8f, 0.4f);
+
+        if (landed && landState != state && !landShown)
+        {
+            // The host's word is only a point: look at what's there, along the way it flew.
+            Vector3 way = (at - home).normalized;
+            if (HarpoonFlight.Nearest(at - way * 0.5f, way, out RaycastHit hit)) ShowLanding(hit, way);
+        }
+        // Pulled out again: a few more bits come with it.
+        if (state == Harpoon.Returning && landState == Harpoon.Stuck && landShown && !UnderSea(drawnWas)) BulletImpact.Chips(landKind, drawnWas, landNormal, 0.7f);
+        if (state == Harpoon.Returning) landShown = false;
+        landState = state;
+        drawnWas = at;
+    }
+
+    private void ShowLanding(RaycastHit hit, Vector3 going)
+    {
+        landShown = true;
+        landedAt = Time.time;
+        landKind = Surface.Of(hit);
+        landNormal = hit.normal;
+        bool alive = landKind == SurfaceKind.Creature, wet = UnderSea(hit.point);
+        if (!wet) BulletImpact.Play(landKind, hit.point, hit.normal, alive ? 1.2f : HarpoonSize, true, hit.collider.transform, going);
+        string sound = alive ? "harpoon_creature" : landKind == SurfaceKind.Rock ? "harpoon_stone" : landKind == SurfaceKind.Wood ? "harpoon_wood" : "harpoon_ground";
+        Sfx.Play(sound, hit.point, wet ? 0.45f : 0.9f, 40f);
+    }
+
+    private static void HarpoonSplash(Vector3 at, float size, float volume)
+    {
+        BulletImpact.Play(SurfaceKind.Water, at, Vector3.up, size, false);
+        Sfx.Play("harpoon_splash", at, volume, 40f);
     }
 
     // Where the rope leaves if the gun itself isn't showing: in front of your view for you, at the gun hand for everyone else.
@@ -1688,13 +1924,14 @@ public class PlayerWeapons : NetworkBehaviour
 
     private static void PlayHitSound(WeaponData w, Vector3 point)
     {
-        if (w.hitSound != null) SoundMix.PlayAt(w.hitSound, point);
-        else Sfx.Play(w.killType == KillType.Blade ? "creature_hit" : "hammer_hit", point, 0.8f, 25f);
+        if (w.hitSound != null) { SoundMix.PlayAt(w.hitSound, point); return; }
+        if (w.IsCombo || w.IsCharged) Sfx.Play(w.IsCharged ? "axe_hit" : "blade_hit", point, 0.9f, 30f);
+        Sfx.Play(w.killType == KillType.Blade ? "creature_hit" : "hammer_hit", point, 0.8f, 25f);
     }
 
     // The weapon's own sound if it has one, else a shared one: a gunshot for guns (WeaponSounds), the harpoon's for the rest.
     private static AudioClip FireClip(WeaponData w) =>
-        w.fireSound != null ? w.fireSound : w.killType == KillType.Gun ? (w.pellets > 1 ? WeaponSounds.Blast : WeaponSounds.Shot)
+        w.fireSound != null ? w.fireSound : w.killType == KillType.Gun ? WeaponSounds.ShotOf(w)
         : w.tethered || w.UsesAmmo ? Sfx.Clip("harpoon_fire") : null;
 
     // The rope winding in: while the harpoon comes back by itself (everyone), or while you hold to reel (you).
@@ -1706,7 +1943,60 @@ public class PlayerWeapons : NetworkBehaviour
         if (reelSound != null) reelSound.volume = Mathf.MoveTowards(reelSound.volume, reeling ? 0.5f : 0f, Time.deltaTime * 4f);
     }
 
-    private void PlaySound(AudioClip clip)
+    // ---- a gun's own noises ----
+    private const float ShotCarries = 160f;   // metres: a gunshot is heard much farther than anything else on it
+
+    // The shot, and what the gun does by itself right after it.
+    private void ShotSounds(WeaponData w)
+    {
+        if (w.killType != KillType.Gun) { PlaySound(FireClip(w)); return; }
+        Sfx.PlayClip(FireClip(w), "shot", base.IsOwner && view != null ? view.transform.position : Muzzle(), 1f, ShotCarries, 0.03f);
+        if (w.leverAction) LeverSounds(0.1f);
+        else if (w.pellets <= 1) PlaySoon(0.1f, WeaponSounds.Part("cylinder_turn"), 0.45f);
+    }
+
+    // The lever pushed down (the bolt slides back, the hammer cocks), then pulled up (the bolt shuts).
+    private void LeverSounds(float after)
+    {
+        PlaySoon(after, WeaponSounds.Part("lever_down", 0), 0.8f);
+        PlaySoon(after + LeverRifle.CycleSeconds * 0.6f, WeaponSounds.Part("lever_up", 2), 0.8f);
+    }
+
+    private static AudioClip OpenSound(WeaponData w) =>
+        w != null && w.leverAction ? WeaponSounds.Part("lever_down", 0)
+        : w != null && w.tethered ? WeaponSounds.Part("reel_click", 0)
+        : w != null && w.pellets <= 1 ? WeaponSounds.Part("revolver_open", 0) : WeaponSounds.Click(0);
+    private static AudioClip ShutSound(WeaponData w) =>
+        w != null && w.leverAction ? WeaponSounds.Part("lever_up", 2)
+        : w != null && w.tethered ? WeaponSounds.Part("harpoon_home", 2)
+        : w != null && w.pellets <= 1 ? WeaponSounds.Part("revolver_close", 2) : WeaponSounds.Click(2);
+
+    // The thumb drawing a hammer back: heard as the hammer you can see gets there.
+    private bool hammerBack;
+    private void ListenForCock(float angle)
+    {
+        bool back = angle < RevolverLooks.CockedAngle * 0.9f;
+        if (back && !hammerBack) PlaySound(WeaponSounds.Part("gun_cock"), 0.55f);
+        if (back || angle > RevolverLooks.CockedAngle * 0.3f) hammerBack = back;
+    }
+
+    // Sounds that come a moment later (a case landing, the lever coming back up). Forgotten if you swap what you hold.
+    private readonly List<(float at, AudioClip clip, float volume)> soon = new List<(float at, AudioClip clip, float volume)>();
+    private void PlaySoon(float seconds, AudioClip clip, float volume)
+    {
+        if (clip != null) soon.Add((Time.time + seconds, clip, volume));
+    }
+    private void PlayWaiting()
+    {
+        for (int i = soon.Count - 1; i >= 0; i--)
+        {
+            if (Time.time < soon[i].at) continue;
+            PlaySound(soon[i].clip, soon[i].volume);
+            soon.RemoveAt(i);
+        }
+    }
+
+    private void PlaySound(AudioClip clip, float volume = 1f)
     {
         if (clip == null) return;
         if (sound == null)
@@ -1721,6 +2011,6 @@ public class PlayerWeapons : NetworkBehaviour
             SoundMix.Route(sound, SoundChannel.Effects);
         }
         sound.pitch = Random.Range(0.96f, 1.04f);
-        sound.PlayOneShot(clip);
+        sound.PlayOneShot(clip, volume);
     }
 }

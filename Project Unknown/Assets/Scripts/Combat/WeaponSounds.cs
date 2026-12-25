@@ -14,6 +14,21 @@ public static class WeaponSounds
     /// <summary>A shotgun's blast (a "shotgun" file if there is one, else a made-up one: deeper and longer than the gunshot).</summary>
     public static AudioClip Blast => Sfx.Has("shotgun") ? Sfx.Clip("shotgun") : MadeBlast();
 
+    /// <summary>This gun's own shot: a file "shot_revolver" / "shot_rifle" / "shot_shotgun", else the shared one.</summary>
+    public static AudioClip ShotOf(WeaponData w)
+    {
+        AudioClip own = Sfx.Clip(w.pellets > 1 ? "shot_shotgun" : w.leverAction ? "shot_rifle" : "shot_revolver");
+        return own != null ? own : w.pellets > 1 ? Blast : Shot;
+    }
+
+    /// <summary>One of a gun's small moving parts, by file name ("gun_cock", "lever_down"…). Without a file: one of the
+    /// made-up knocks (fallback, see Click), or nothing at all (-1).</summary>
+    public static AudioClip Part(string file, int fallback = -1)
+    {
+        AudioClip clip = Sfx.Clip(file);
+        return clip != null ? clip : fallback >= 0 ? Click(fallback) : null;
+    }
+
     private static AudioClip MadeBlast()
     {
         if (madeBlast != null) return madeBlast;
@@ -120,6 +135,13 @@ public static class WeaponSounds
 
     /// <summary>A blade cutting the air (the file if there is one, else the made-up one).</summary>
     public static AudioClip Swish => Sfx.Has("swish") ? Sfx.Clip("swish") : MadeSwish();
+
+    /// <summary>This blade's own whoosh: "swish_knife" / "swish_cutlass" / "swish_axe", else the shared one.</summary>
+    public static AudioClip SwishOf(WeaponData w)
+    {
+        AudioClip own = w == null ? null : Sfx.Clip(w.IsCharged ? "swish_axe" : w.canParry ? "swish_cutlass" : "swish_knife");
+        return own != null ? own : Swish;
+    }
 
     private static AudioClip MadeSwish()
     {

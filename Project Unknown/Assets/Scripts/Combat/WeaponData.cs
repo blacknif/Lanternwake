@@ -76,6 +76,12 @@ public class WeaponData : ScriptableObject
     [Tooltip("Seconds a shot stays stuck in what it hit.")]
     [Min(0f)] public float stickSeconds = 10f;
 
+    [Header("Effects")]
+    [Tooltip("How big the fire and smoke of a shot are. 1 = made for this gun.")]
+    [Range(0.3f, 2.5f)] public float shotSize = 1f;
+    [Tooltip("How much smoke a shot leaves. 1 = made for this gun, 0 = none.")]
+    [Range(0f, 3f)] public float shotSmoke = 1f;
+
     [Header("Rope (the harpoon)")]
     [Tooltip("The shot stays tied to the gun by a rope: hit a creature and it's hooked (hold left mouse to reel it in, " +
              "right mouse to let go); a miss reels back by itself. No ammo: the one harpoon comes back.")]
@@ -229,6 +235,13 @@ public class WeaponData : ScriptableObject
     private const float SwingWindUp = 0.38f, SwingCutEnd = 0.62f;
     /// <summary>How long after the click a blade's swing actually lands (s): as the blade cuts through.</summary>
     public float HitDelay(int step) => SwingSeconds(step) * (SwingWindUp + 0.2f * (SwingCutEnd - SwingWindUp));
+    /// <summary>The blade is really cutting (when its streak of light shows), not winding up or coming back.</summary>
+    public bool Cutting(float age, int step)
+    {
+        if (IsCharged) return age > ChopHitDelay * 0.35f && age < ChopHitDelay + 0.03f;
+        float t = age / SwingSeconds(step);
+        return IsCombo && t > SwingWindUp - 0.02f && t < SwingCutEnd + 0.04f;
+    }
     /// <summary>Which way a swipe cuts: +1 right-to-left (the first), -1 left-to-right, 0 for the stab.</summary>
     public float SwipeSide(int step) => IsFinisher(step) ? 0f : step % 2 == 0 ? 1f : -1f;
 

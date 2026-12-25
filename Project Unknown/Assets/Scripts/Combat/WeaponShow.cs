@@ -12,7 +12,7 @@ public class WeaponShow
     private Vector3 drawFrom, drawTurn;     // pulled out: where the hand starts (view metres) and how it's turned (degrees)
     private float drawPast;                 // how far it swings past level before it settles (degrees of pitch)
     private (float at, Vector3 move, Vector3 turn)[] keys;   // seconds in, hand moved (view metres), turned (pitch, yaw, roll)
-    private float breakOver, openAngle, spinAt;
+    public float breakOver, openAngle, spinAt;
     public float breakAt = -1f, shutAt = -1f;   // -1 = nothing on it opens (the blades)
     // The weapon moving in the hand by itself: when, for how long, turned by (degrees, its own axes), about which point
     // of it, thrown how high (metres), and how far the fingers stay closed round it (1 = tight). Turns add up.

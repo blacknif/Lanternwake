@@ -237,6 +237,7 @@ public static class RevolverLooks
             body.linearVelocity = v.TransformDirection(-inward * 1.3f + Vector3.up * 0.4f) + Random.insideUnitSphere * 0.25f;
             body.angularVelocity = Random.insideUnitSphere * 12f;
             EffectPool.ReleaseAfter(c, inView ? 0.8f : 4f);
+            if (i % 3 == 0) Effects.Wisp(at, 0.5f * v.lossyScale.x, 8f);   // smoke out of the open cylinder
         }
     }
 }

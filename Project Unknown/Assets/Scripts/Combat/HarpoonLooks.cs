@@ -41,6 +41,14 @@ public static class HarpoonLooks
         return t <= 0f || t >= 1f ? Vector3.zero : new Vector3(0f, 0.003f, -0.018f) * (Mathf.Sin(Mathf.PI * Mathf.Sqrt(t)) * (1f - t * 0.5f));
     }
 
+    /// <summary>Just stuck in something: the shaft quivers about its point and settles.</summary>
+    public static Quaternion Quiver(float sinceLanded)
+    {
+        if (sinceLanded < 0f || sinceLanded > 0.8f) return Quaternion.identity;
+        float shake = 5f * Mathf.Exp(-6f * sinceLanded) * Mathf.Sin(sinceLanded * 75f);
+        return Quaternion.Euler(shake, shake * 0.35f, 0f);
+    }
+
     /// <summary>The reel's turn (degrees) after the rope got `longer` metres longer this frame (shorter = minus). Rope runs
     /// off the bottom of the reel, forward.</summary>
     public static float Turn(float turn, float longer, float dt)

@@ -36,8 +36,8 @@ public class HarpoonFlight : MonoBehaviour
         return false;
     }
 
-    // The nearest thing along this step that isn't our boat.
-    private static bool Nearest(Vector3 from, Vector3 step, out RaycastHit nearest)
+    /// <summary>The nearest thing along this step that isn't our boat.</summary>
+    public static bool Nearest(Vector3 from, Vector3 step, out RaycastHit nearest)
     {
         nearest = default;
         float length = step.magnitude;
@@ -142,13 +142,20 @@ public class HarpoonFlight : MonoBehaviour
     // Went into the sea during this step: a splash about where it crossed the surface.
     private void Splash(Vector3 from, Vector3 to)
     {
+        if (IntoSea(from, to, out Vector3 at)) BulletImpact.Play(SurfaceKind.Water, at, Vector3.up, ImpactSize, ImpactSound);
+    }
+
+    /// <summary>Did this step go down through the sea's surface? at = where.</summary>
+    public static bool IntoSea(Vector3 from, Vector3 to, out Vector3 at)
+    {
+        at = default;
         Ocean ocean = Ocean.Instance;
-        if (ocean == null) return;
+        if (ocean == null) return false;
         float above = from.y - ocean.GetHeight(from), below = ocean.GetHeight(to) - to.y;
-        if (above < 0f || below <= 0f) return;
-        Vector3 at = Vector3.Lerp(from, to, above / (above + below));
+        if (above < 0f || below <= 0f) return false;
+        at = Vector3.Lerp(from, to, above / (above + below));
         at.y = ocean.GetHeight(at);
-        BulletImpact.Play(SurfaceKind.Water, at, Vector3.up, ImpactSize, ImpactSound);
+        return true;
     }
 
     private void Stick(RaycastHit hit)
@@ -173,7 +180,7 @@ public class HarpoonFlight : MonoBehaviour
         SoundMix.PlayAt(weapon.hitSound, hit.point);
         bool underWater = Ocean.Instance != null && hit.point.y < Ocean.Instance.GetHeight(hit.point);   // the splash was enough
         if (ShowsImpact && !underWater)
-            BulletImpact.Play(Surface.Of(hit), hit.point, hit.normal, ImpactSize, ImpactSound);
+            BulletImpact.Play(Surface.Of(hit), hit.point, hit.normal, ImpactSize, ImpactSound, hit.collider.transform, velocity);
         EffectPool.ReleaseAfter(gameObject, weapon.stickSeconds);
     }
 }

@@ -154,6 +154,7 @@ public static class LeverRifle
         body.linearVelocity = v.TransformDirection(new Vector3(1.1f, 1.8f, -0.3f));
         body.angularVelocity = Random.insideUnitSphere * 15f;
         EffectPool.ReleaseAfter(c, inView ? 0.8f : 4f);
+        Effects.Wisp(at, 0.6f * v.lossyScale.x, 8f);   // the case and the open bolt still smoke
     }
 
     /// <summary>A spent brass case from the EffectPool, with physics to throw it (the Revolver's are thrown out of its

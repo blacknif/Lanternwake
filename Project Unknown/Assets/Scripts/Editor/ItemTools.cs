@@ -174,7 +174,7 @@ public static class ItemTools
         MakeIcon(gun);
         AddWeaponsToPlayer();
         AssetDatabase.SaveAssets();
-        Debug.Log("[ItemTools] Harpoon Gun ready (Assets/Prefabs/Items/HarpoonGun, weapons in Assets/Data/Weapons). " +
+        Debug.Log("[ItemTools] Harpoon Gun ready (Assets/Prefabs/Weapons/Harpoon, weapons in Assets/Data/Weapons). " +
                   "Drag a HarpoonGun onto the boat's deck.");
     }
 
@@ -1378,7 +1378,7 @@ public static class ItemTools
         GameObject held = Instantiate(model);
         held.name = itemName + "_Held";
         StripColliders(held);
-        data.heldModel = PrefabUtility.SaveAsPrefabAsset(held, $"{PrefabFolder}/{itemName}_Held.prefab");
+        data.heldModel = PrefabUtility.SaveAsPrefabAsset(held, $"{WeaponPrefabFolders.For(itemName)}/{itemName}_Held.prefab");
         Object.DestroyImmediate(held);
 
         // World: physics + networking around the model. Box collider fitted to the model.
@@ -1397,7 +1397,7 @@ public static class ItemTools
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;   // thrown items don't pass through thin rails
         // Re-saving replaces the prefab's NetworkObject, which would wipe the path hash FishNet gave it (FishNet only
         // hashes newly ADDED prefabs) → "same assetPath hash of 0" errors. Carry the old hash over.
-        string worldPath = $"{PrefabFolder}/{itemName}.prefab";
+        string worldPath = $"{WeaponPrefabFolders.For(itemName)}/{itemName}.prefab";
         var previous = AssetDatabase.LoadAssetAtPath<NetworkObject>(worldPath);
         var nob = root.AddComponent<NetworkObject>();
         if (previous != null && previous.AssetPathHash != 0) nob.SetAssetPathHash(previous.AssetPathHash);
